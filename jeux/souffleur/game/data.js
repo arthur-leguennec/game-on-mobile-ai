@@ -35,12 +35,12 @@ const COLORS = [
 const CLIENTS = [
   { n: 'L’Enfant au bonnet', w: '', t: ['Je veux {un}. Je lui ai déjà trouvé un nom.', 'Tu peux faire {un} ? Il fait noir dans ma chambre.', '{Un}, mais gentil.'] },
   { n: 'La Comtesse de Porcelaine', w: 'vite', c: 'Elle n’attend que 24 secondes', t: ['{Un}. Mon carrosse chauffe.', 'Vite, {un}, avant que mon thé refroidisse.'] },
-  { n: 'Le Scaphandrier', w: 'eau', c: 'Sous l’eau, le verre remonte', t: ['{Un} pour ma cabine. Il faut le souffler dans la mer.', 'En bas, il n’y a personne. Alors {un}.'] },
+  { n: 'Le Scaphandrier', w: 'eau', c: 'Sous l’eau, le verre remonte', t: ['{Un} pour ma cabine. À souffler dans la mer.', 'En bas, il n’y a personne. Alors {un}.'] },
   { n: 'Le Fantôme', w: 'noir', c: 'Dans le noir, fie-toi à la lueur', t: ['{Un}. Éteins, s’il te plaît. Je suis timide.', 'J’avais {un}, de mon vivant.'] },
-  { n: 'Le Nuage', w: 'vent', c: 'Le vent penche le verre : fais tourner', t: ['{Un} ! Pardon pour le courant d’air.', 'J’ai soufflé sur {un}. Il m’en faut un autre.'] },
+  { n: 'Le Nuage', w: 'vent', c: 'Le vent penche le verre : fais tourner', t: ['{Un} ! Pardon pour le courant d’air.', 'J’ai soufflé sur {un}. Je m’en veux.'] },
   { n: 'L’Horloger', w: 'beat', c: 'Ton souffle ne porte que sur le battement', t: ['{Un}. En mesure, je vous prie.', 'Il me manque {un} pour que midi sonne.'] },
   { n: 'La Bibliothécaire', w: 'chut', c: 'Souffle par petites bouffées', t: ['{Un}. Et sans bruit.', 'Page 212, il devrait y avoir {un}.'] },
-  { n: 'Le Géant', w: 'gros', c: 'Deux fois plus de verre', t: ['{Un}. Taille normale. La mienne.', 'J’ai marché sur {un}. Je m’en veux.'] },
+  { n: 'Le Géant', w: 'gros', c: 'Deux fois plus de verre', t: ['{Un}. Taille normale. La mienne.', 'J’ai marché sur {un}. Il ne reste rien.'] },
 ];
 const ART = ['un poisson-lune', 'un hibou', 'un manchot', 'une libellule', 'une méduse', 'une tortue', 'une abeille', 'un chat', 'un poulpe', 'une chenille', 'une clochette', 'une baleine'];
 /* nuits : but = clients contentés ; sp = créatures commandées ; cl = clients ; new = client vedette */
