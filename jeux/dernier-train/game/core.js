@@ -35,7 +35,7 @@ const Core = (() => {
       W: save.train.slice(0, 4).map(t => ({ t, lv: up(t), dark: 0, m: 6 })), S: [], Q: [], sacs: 0, obj: {}, phase: 'quai',
       p: 62, coal: 7 + 2 * up('tender'), w: -1.25, wt: 0, stage: 0, node: null, to: null, prog: 0, len: LEN, t: 0, v: 0, tt: 0,
       lu: 0, homes: [], lost: [], left: 0, boarded: 0, inc: null, sched: [], ibag: [], used: {}, wh: 0, free: 0, offer: null, scene: null, sbag: shuf(D.SCENES.map((_, i) => i)), over: 0, win: 0, silent: 0, moved: 0,
-      st: { fed: 0, moves: 0, incOk: 0, incKo: 0, duo: 0, coalMade: 0 }, lvl: o.lvl != null ? o.lvl : min(9, save.term + floor(save.nights / 4)), duoNew: null, fin: 0,
+      st: { fed: 0, moves: 0, incOk: 0, incKo: 0, duo: 0, coalMade: 0 }, lvl: o.lvl != null ? o.lvl : min(7, save.term + floor(save.nights / 4)), duoNew: null, fin: 0,
     };
     for (let i = 0; i < R.W.length * COL; i++) R.S.push(null);
     R.map = genMap(R); R.node = R.map[0][0];
@@ -140,7 +140,7 @@ const Core = (() => {
     return null;
   }
   function tap(R, i) {                                 // mites, flammes, etoiles, charge
-    const c = R.inc; if (!c || c.t <= 0) return false;
+    const c = R.inc; if (!c || (c.t <= 0 && c.k !== 'feu')) return false;
     if (c.k === 'mites') { const m = c.list[i]; if (m && m.on) { m.on = 0; c.n--; emit(R, 'moth', m.s); if (c.n <= 0) endInc(R, true); return true; } }
     if (c.k === 'feu') { const m = c.list.find(f => f.s === i); if (m) { m.hp--; emit(R, 'splash', i); if (m.hp <= 0) { c.list.splice(c.list.indexOf(m), 1); if (!c.list.length) { R.coal++; endInc(R, true); } } return true; } }
     if (c.k === 'etoiles' && c.n < 12) { c.n++; gain(R, 1); emit(R, 'star'); return true; }
@@ -313,6 +313,10 @@ const Core = (() => {
     const u = D.UPS.find(u => u.k === k), l = s.up[k] || 0; if (l >= D.MAXUP) return false; const c = D.upCost(u, l); if (s.lu < c) return false;
     s.lu -= c; s.up[k] = l + 1; if (l === 0 && ['cuisine', 'serre', 'theatre'].includes(k)) { if (s.train.length < 4) s.train.push(k); else s.train[s.train.lastIndexOf('voiture')] = k; } return true;
   }
-  return { newRun, step, feed, whistle, move, sack, depart, go, choose, tap, next, rel, duoOf, freshSave, nHome, seed, buy, startInc, endInc, loadCost, sackN, inRow, has, TU, DIM, COL, LEGS, WMIN, D, rowOf };
+  /* reprise : la nuit telle qu'elle etait au dernier quai */
+  const PK = p => p && { id: p.d.id, f: p.f, cd: p.cd, faded: p.faded, fast: p.fast };
+  function pack(R) { const o = {}; for (const k in R) if (!['save', 'up', 'ev', 'live', 'S', 'Q', 'node', 'to', 'down', 'inc', 'duoNew', 'sched'].includes(k)) o[k] = R[k]; o.S = R.S.map(PK); o.Q = R.Q.map(PK); o.nx = R.map[R.stage].indexOf(R.node); return JSON.parse(JSON.stringify(o)); }
+  function unpack(save, o) { const b = newRun(save, { nuit: o.nuit, final: o.final }), un = p => p && D.PX[p.id] ? Object.assign(mk(b, D.PX[p.id], p.f), { cd: p.cd, faded: p.faded, fast: p.fast }) : null; Object.assign(b, JSON.parse(JSON.stringify(o))); b.S = o.S.map(un); b.Q = o.Q.map(un).filter(Boolean); b.node = b.map[b.stage][b.nx]; b.to = null; b.sched = []; b.ev = []; if (b.phase === 'route') b.phase = 'carte'; links(b); return b; }
+  return { newRun, pack, unpack, step, feed, whistle, move, sack, depart, go, choose, tap, next, rel, duoOf, freshSave, nHome, seed, buy, startInc, endInc, loadCost, sackN, inRow, has, TU, DIM, COL, LEGS, WMIN, D, rowOf };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

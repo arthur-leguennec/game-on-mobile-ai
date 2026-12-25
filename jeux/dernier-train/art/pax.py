@@ -84,7 +84,7 @@ def net(R, z, k):
     for j in range(5): tube([(-.26, -.29, .1 + j * .08), (0, -.35, .07 + j * .08), (.26, -.29, .1 + j * .08)], .009, m)
 mk("josephe", net, coat="#b4563a", coat2="#7d3326", skin=2, hair="long", hc="#221814", hat="foulard", hatc="#e2b04a", ex=("manches",))
 mk("azur", lambda R, z, k: book(.0, -.33, .36, "#1f6f78"), coat="#1f7d86", coat2="#d8ede6", skin=3, hair="chignon", hc="#1d1514", ex=("lunettes", "col"))
-def kite(R, z, k): prism([(.22, .62), (.38, .82), (.3, 1.12), (.12, .86)], -.12, -.1, paint("#e2583e"), 0); tube([(.2, -.26, .3), (.3, -.2, .5), (.24, -.12, .66)], .006, mat("#eee", .8)); prism([(.22, .62), (.25, .87), (.12, .86)], -.13, -.11, paint("#f0c04a"), 0)
+def kite(R, z, k): prism([(.22, .62), (.38, .82), (.3, 1.12), (.12, .86)], -.12, -.1, paint("#e2583e"), 0); tube([(.2, -.26, .3), (.3, -.2, .5), (.24, -.12, .66)], .006, mat("#eeeeee", .8)); prism([(.22, .62), (.25, .87), (.12, .86)], -.13, -.11, paint("#f0c04a"), 0)
 mk("theo", kite, coat="#5f9a4e", coat2="#f0c04a", skin=1, hair="epis", hc="#5a3520", ex=("echarpe",), band="#e2583e", k=.8)
 def dive(R, z, k): cop = mat("#c97f45", .3, .85); ring((0, 0, z - R * .95), .2, .05, cop, (0, 0, 0)); [ball((.2 * math.cos(i), .2 * math.sin(i), z - R * .85), .02, brass(), seg=8) for i in range(7)]; _cap((0, .03, z + .01), R * 1.25, cop, .28); ball((0, -.02, z + R * 1.22), .05, cop)
 mk("nerea", dive, coat="#7c8a6a", coat2="#4e5d4a", skin=3, hem="#2b2b2b", ex=("boutons",))

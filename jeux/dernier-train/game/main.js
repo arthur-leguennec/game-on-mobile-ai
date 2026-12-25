@@ -26,7 +26,7 @@ const wag = t => ({ t, lv: save.up[t] || 0, dark: 0, m: 9 });
 function title() {
   R = null; litUp(); S.R = demo(save.train.slice(0, 2).map(wag), 6); S.top = 150; S.BT = 210; S.vt = .55; S.panT = 0; S.pan = 0; S.w = -1.7; X.setBiome(['ville', 'mer', 'foret', 'hauts'][save.nights % 4], true);
   const n = C.nHome(save), f = isFin() && !save.end; $('tL').textContent = n ? (n === 1 ? 'Une fenêtre allumée dans la nuit.' : `${n} fenêtres allumées dans la nuit.`) : 'Le monde s’efface. Ramène-les chez eux.';
-  $('bGo').innerHTML = f ? 'Ton billet<small>Aller simple. Chez toi.</small>' : `Départ<small>Nuit ${save.nights + 1}</small>`; $('bGo').classList.toggle('fin', f); $('bSnd').innerHTML = save.snd ? ico('artiste') : '<s>' + ico('artiste') + '</s>'; $('bSnd').style.opacity = save.snd ? 1 : .55;
+  $('bGo').innerHTML = f && !save.run ? 'Ton billet<small>Aller simple. Chez toi.</small>' : save.run ? `Reprendre<small>Le train attend au dernier quai</small>` : `Départ<small>Nuit ${save.nights + 1}</small>`; $('bGo').classList.toggle('fin', f); $('bSnd').innerHTML = save.snd ? ico('artiste') : '<s>' + ico('artiste') + '</s>'; $('bSnd').style.opacity = save.snd ? 1 : .55;
 }
 let dTab = 'loco', dSel = 0;
 function depot() {
@@ -57,13 +57,14 @@ $('carnet').addEventListener('click', e => { const b = e.target.closest('button'
 document.querySelectorAll('.back').forEach(b => { b.innerHTML = ico('up'); b.onclick = () => { Snd.play('tick'); go(b.dataset.go); }; });
 $('bGo').onclick = () => { Snd.init(); start(); }; $('bDep').onclick = () => { Snd.init(); go('depot'); }; $('bCar').onclick = () => { Snd.init(); go('carnet'); }; $('bSnd').onclick = () => { save.snd = save.snd ? 0 : 1; Snd.set(save.snd); Snd.init(); store(); title(); };
 /* ---------------------------------------------------------------- partie */
+const keep = () => { if (R && !R.over && tut < 0 && R.phase !== 'route') save.run = C.pack(R); };
 function start(o) {
-  const f = isFin() && !save.end; R = C.newRun(save, Object.assign({ live: true, final: f }, o)); R.live = true; queue = []; if (modal) close(); ended = 0; go('jeu'); S.R = R; S.top = 0; S.BT = 104; S.pan = 1; S.panT = 1; S.vt = 0; S.v = 0; S.w = -1.7; S.neb = R.nuit === 'brume' ? .85 : 0; litUp(); X.setBiome(R.node.h, true); lastPhase = ''; acc = 0; tut = save.tut ? -1 : 0; seeQuay();
-  cap(R.final ? '<b>La dernière nuit</b>Ce soir, ce sont eux qui te ramènent.' : `<b>${save.nights ? NUITS[R.nuit][0] : 'Première nuit'}</b>${save.nights ? NUITS[R.nuit][1] : 'Derrière le train, le Blanc efface tout.'}`, 3.4); phase();
+  const f = isFin() && !save.end; R = null; const back = !o && save.run; if (back) try { R = C.unpack(save, back); } catch (e) { R = null; } save.run = null; const old = !!R; if (!R) R = C.newRun(save, Object.assign({ live: true, final: f }, o)); R.live = true; queue = []; if (modal) close(); ended = 0; go('jeu'); S.R = R; S.top = 0; S.BT = 104; S.pan = 1; S.panT = 1; S.vt = 0; S.v = 0; S.w = -1.7; S.neb = R.nuit === 'brume' ? .85 : 0; litUp(); X.setBiome(R.node.h, true); lastPhase = ''; acc = 0; tut = save.tut ? -1 : 0; seeQuay();
+  cap(old ? `<b>Nuit ${save.nights + 1}</b>Le train t’attendait.` : R.final ? '<b>La dernière nuit</b>Ce soir, ce sont eux qui te ramènent.' : `<b>${save.nights ? NUITS[R.nuit][0] : 'Première nuit'}</b>${save.nights ? NUITS[R.nuit][1] : 'Derrière le train, le Blanc efface tout.'}`, 3.4); phase();
 }
-const seeQuay = () => { for (const p of R.Q) save.seen[p.d.id] = 1; store(); };
+const seeQuay = () => { keep(); for (const p of R.Q) save.seen[p.d.id] = 1; store(); };
 function phase() {                                                    // l'interface suit la phase du jeu
-  const p = R.phase; app.dataset.p = p === 'route' ? 'route' : p === 'carte' ? 'carte' : 'quai'; if (p === lastPhase) return; lastPhase = p; hideCard(); $('map').classList.toggle('on', p === 'carte'); S.hand = 0;
+  const p = R.phase; app.dataset.p = p === 'route' ? 'route' : p === 'carte' ? 'carte' : 'quai'; if (p === lastPhase) return; lastPhase = p; if (p === 'carte') { caT = toT = 0; $('toast').classList.remove('on'); $('cap').classList.remove('on'); } if (p !== 'route' && p !== 'fin') { keep(); store(); } hideCard(); $('map').classList.toggle('on', p === 'carte'); S.hand = 0;
   if (p === 'carte') drawMap(); if (p === 'route') { S.panT = 0; X.setBiome(R.to.h || R.node.h); } if (p === 'quai') { S.panT = 1; S.vt = 0; }
   if (p === 'objet') push(() => sheet(`<div class="k">Oublié sur une banquette</div><h2>Que gardes-tu ?</h2>${R.offer.map((k, i) => `<button class="ch" data-k="${i}"><b>${OBJ[k][0]}</b><span>${OBJ[k][1]}</span></button>`).join('')}`, k => { C.choose(R, +k); Snd.play('warm'); phase(); }));
   if (p === 'scene') push(scene); plates(); ticket();
@@ -90,7 +91,7 @@ function ticket() {
 }
 /* carte */
 function drawMap() {
-  const el = $('mapIn'), w = el.clientWidth || 330, h = el.clientHeight || 620, ok = C.next(R), px = n => w * [.19, .5, .81][n.x], T = R.map.length - 1, py = c => { const s = R.stage; return c <= s ? h - 40 : c === s + 1 ? h - 172 : h - 172 - (c - s - 1) * (h - 172 - 26) / Math.max(1, T - s - 1); };
+  const el = $('mapIn'), w = el.clientWidth || 330, h = el.clientHeight || 620, ok = C.next(R), px = n => w * [.19, .5, .81][n.x], T = R.map.length - 1, py = c => { const s = R.stage; return c <= s ? h - 40 : c === s + 1 ? h - 172 : h - 300 - (c - s - 2) * (h - 300 - 26) / Math.max(1, T - s - 2); };
   let l = '', d = ''; const br = R.nuit === 'brume';
   for (let c = R.stage; c <= T; c++) R.map[c].forEach((n, i) => {
     const past = c === R.stage; if (past && n !== R.node) return; const re = c === R.stage + 1 && ok.includes(i), hid = br && c > R.stage + 1 && n.k !== 'terminus';
@@ -105,7 +106,7 @@ $('bD').onclick = () => { if (!R || R.phase !== 'quai' || modal) return; if (!R.
 $('bF').onpointerdown = e => { e.preventDefault(); if (!R || modal) return; hideCard(); if (C.feed(R)) { if (tut === 3) { tut = 4; } } else { Snd.play('no'); toast('Plus de charbon. Le prochain quai, vite.'); } };
 $('bW').onpointerdown = e => { e.preventDefault(); if (!R || modal) return; if (!C.whistle(R)) Snd.play('no'); };
 $('bP').onclick = pause; $('bW').children[0].innerHTML = ico('whistle'); $('bF').children[1].innerHTML = ico('fire'); $('bP').innerHTML = ico('pause');
-function pause() { if (!R || modal || R.over) return; sheet(`<h2>Arrêt en pleine voie</h2><p>Le Blanc attend aussi.</p><button class="ok" data-k="r">Reprendre</button><button class="ch" data-k="s"><b>Son : ${save.snd ? 'oui' : 'non'}</b></button><button class="ch" data-k="v"><b>Vibrations : ${save.vib ? 'oui' : 'non'}</b></button><button class="ch" data-k="q"><b>Abandonner la nuit</b><span>Tu gardes les lueurs et les fenêtres.</span></button>`, (k, b) => { if (k === 's') { save.snd = save.snd ? 0 : 1; Snd.set(save.snd); b.firstChild.textContent = 'Son : ' + (save.snd ? 'oui' : 'non'); store(); return false; } if (k === 'v') { save.vib = save.vib ? 0 : 1; b.firstChild.textContent = 'Vibrations : ' + (save.vib ? 'oui' : 'non'); store(); return false; } if (k === 'q') { save.lu += R.lu; save.nights++; store(); R = null; queue = []; setTimeout(() => go('titre'), 70); } }); }
+function pause() { if (!R || modal || R.over) return; sheet(`<h2>Arrêt en pleine voie</h2><p>Le Blanc attend aussi.</p><button class="ok" data-k="r">Reprendre</button><button class="ch" data-k="s"><b>Son : ${save.snd ? 'oui' : 'non'}</b></button><button class="ch" data-k="v"><b>Vibrations : ${save.vib ? 'oui' : 'non'}</b></button>${save.run ? `<button class="ch" data-k="t"><b>Finir plus tard</b><span>Le train attendra au dernier quai.</span></button>` : ""}<button class="ch" data-k="q"><b>Abandonner la nuit</b><span>Tu gardes les lueurs et les fenêtres.</span></button>`, (k, b) => { if (k === 's') { save.snd = save.snd ? 0 : 1; Snd.set(save.snd); b.firstChild.textContent = 'Son : ' + (save.snd ? 'oui' : 'non'); store(); return false; } if (k === 'v') { save.vib = save.vib ? 0 : 1; b.firstChild.textContent = 'Vibrations : ' + (save.vib ? 'oui' : 'non'); store(); return false; } if (k === 't') { keep(); store(); R = null; queue = []; setTimeout(() => go('titre'), 70); } if (k === 'q') { save.lu += R.lu; save.nights++; save.run = null; store(); R = null; queue = []; setTimeout(() => go('titre'), 70); } }); }
 /* fiche */
 function showCard(p, low) {
   card = p; S.sel = p; const d = p.d, P = POW[d.p], c = $('card'); if (R.final) p.say = p.say || RETOURS[Math.random() * RETOURS.length | 0];
@@ -115,11 +116,11 @@ function showCard(p, low) {
 const TAG_I = t => t;
 function hideCard() { card = null; S.sel = null; $('card').classList.remove('on'); }
 /* ---------------------------------------------------------------- le doigt */
-let fd = null; const cv = G.cv, ux = e => (e.clientX - cv.getBoundingClientRect().left) / V.s, uy = e => (e.clientY - cv.getBoundingClientRect().top) / V.s;
+let fd = null, tapT = 0; const fast = v => { if (v) tapT = performance.now(); return v; }, cv = G.cv, ux = e => (e.clientX - cv.getBoundingClientRect().left) / V.s, uy = e => (e.clientY - cv.getBoundingClientRect().top) / V.s;
 cv.addEventListener('pointerdown', e => {
-  Snd.init(); if (fd || !R || modal || R.over) return; const x = ux(e), y = uy(e), c = R.inc && R.inc.t > 0 ? R.inc : null; if (card) hideCard();
-  if (c) { if (c.k === 'etoiles') { if (X.starAt(x, y)) { C.tap(R, 0); return; } } if (c.k === 'mites') { const m = X.mothAt(x, y); if (m >= 0) { C.tap(R, m); return; } } if (c.k === 'neige' && y < S.yG + 20) { C.tap(R, 0); return; } }
-  const h = X.hit(x, y); if (!h) return; if (c && c.k === 'feu' && h.seat !== undefined && C.tap(R, h.seat)) { fd = null; return; }
+  Snd.init(); if (fd || !R || modal || R.over) return; const x = ux(e), y = uy(e), c = R.inc && (R.inc.t > 0 || R.inc.k === 'feu') ? R.inc : null; if (card) hideCard();
+  if (c) { if (c.k === 'etoiles') { if (X.starAt(x, y)) { fast(C.tap(R, 0)); return; } } if (c.k === 'mites') { const m = X.mothAt(x, y); if (m >= 0) { fast(C.tap(R, m)); return; } } if (c.k === 'neige' && y < S.yG + 20) { fast(C.tap(R, 0)); return; } }
+  const h = X.hit(x, y); if (!h) return; if (c && c.k === 'feu' && h.seat !== undefined && fast(C.tap(R, h.seat))) { fd = null; return; }
   if (h.sac && R.phase === 'quai') { if (C.sack(R)) { plates(); ticket(); } return; }
   const from = h.seat !== undefined ? h.seat : h.q !== undefined ? -1 - h.q : null; if (from === null) return; const p = from < 0 ? R.Q[-1 - from] : R.S[from]; if (!p || (R.phase !== 'quai' && R.phase !== 'route')) return;
   fd = { id: e.pointerId, x, y, from, p, on: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (_) { }
@@ -130,7 +131,7 @@ cv.addEventListener('pointermove', e => {
 });
 function drop(e) {
   if (!fd || e.pointerId !== fd.id) return; const f = fd, d = S.drag; fd = null; S.drag = null; const o = S.over; S.over = -1; if (!R) return;
-  if (!f.on) { if (e.type === 'pointerup') showCard(f.p, f.from < 0); return; } if (e.type !== 'pointerup') return;
+  if (!f.on) { if (e.type === 'pointerup' && performance.now() - tapT > 900) showCard(f.p, f.from < 0); return; } if (e.type !== 'pointerup') return;
   const cur = f.from < 0 ? R.Q.indexOf(f.p) : R.S.indexOf(f.p); if (cur < 0) return; const from = f.from < 0 ? -1 - cur : cur;
   if (o >= 0) { if (C.move(R, from, o)) { f.p.x = d.x; f.p.y = d.y; f.p.hop = 0; Snd.play('pop', 2); vib(12); const g = R.obj.gamelle; let k = 0; for (const s of [-1, 1]) { const q = o % 4 + s; if (q < 0 || q > 3) continue; const n = R.S[o + s]; if (n) k += Math.max(0, C.rel(f.p, n, g)) + Math.max(0, C.rel(n, f.p, g)); } if (k) { Snd.play('vibe', 7, .5, 1); X.burst(X.seatX(o % 4), S.yR[o >> 2] - 40, 6 + 4 * k, 1, .6, .3); } if (tut === 4 && from >= 0) endTut(); } }
   else if (from >= 0 && R.phase === 'quai' && uy(e) < S.yG + 30) { f.p.qx = d.x; C.move(R, from, -1 - R.Q.length); Snd.play('pop', -7); }
@@ -163,7 +164,7 @@ function events() {
       case 'cut': S.ghost = { t: 0, S: A[X.wtier({ t: save.train[e.a] || 'voiture', lv: save.up[save.train[e.a]] || 0 })], y: S.yR[e.a], p: e.b }; Snd.play('erase', -5, 1); Snd.play('crack', -6, 1); S.sh = 2; vib([80, 60, 160]); if (R.W.length) toast(e.b.length ? `Le Blanc a pris la voiture de queue, avec ${e.b.map(p => p.d.n).join(', ').replace(/, ([^,]*)$/, ' et $1')}.` : 'Le Blanc a pris la voiture de queue. Elle était vide.', 4.5); break;
       case 'duo': { const d = DUOS[e.a]; X.seatPos(e.c, O); X.burst(O.x + 40, O.y - 40, 18, 1, .7, .35); Snd.play('warm', 7, .9, 1); store(); if (e.b) push(() => sheet(`<div class="k">Rencontre</div><h2>${d[2]}</h2><div class="duo">${face(d[0], 118)}${ico('heart')}${face(d[1], 118)}</div><p>${d[3]}</p><p>${d[4]}</p><p class="fx">${DUOFX[d[5]]}</p><button class="ok">Continuer</button>`)); else toast(`${d[2]} : ${DUOFX[d[5]]}`); break; }
       case 'arrive': arrive(); break; case 'fin2': cap(FIN[0], 6); Snd.play('erase', -8, 1); break; case 'fin3': S.day = 1; S.homesOn = 1; for (const h in HOMES) S.lit[h] = 1; cap(FIN[1].replace('{n}', C.nHome(save)), 7); Snd.play('warm', 0, 1, 1); Snd.play('horn', 0, .6, 1); break;
-      case 'over': store(); setTimeout(() => push(over), R.win ? 900 : 1500); break;
+      case 'over': save.run = null; store(); setTimeout(() => push(over), R.win ? 900 : 1500); break;
     }
   }
   R.ev.length = 0;
@@ -177,7 +178,7 @@ function arrive() {
 }
 function over() {
   if (R.final && R.win) return ending(); const h = [...new Set(R.homes)], lost = R.lost.map(i => PX[i].n); const f = isFin() && !save.end;
-  sheet(`<div class="k">Nuit ${save.nights}</div><h2>${R.win ? 'Terminus' : 'Le Blanc est passé'}</h2><p>${R.win ? (h.length ? 'Le train est arrivé. Pas tout le monde. Mais eux, oui.' : 'Le train est arrivé. Il était bien vide.') : PERDU[Math.random() * PERDU.length | 0]}</p><div class="stat"><div><b>${h.length}</b>${h.length > 1 ? 'rentrés' : 'rentré'}</div><div><b>${R.stage}/${C.LEGS}</b>gares</div><div><b>${R.lu}</b>lueurs</div></div>${h.length ? `<div class="fcs">${h.map(i => face(i, 58)).join('')}</div>` : ''}${lost.length ? `<p style="font-size:17px;color:#6d5d62">Effacés cette nuit : ${lost.join(', ')}. Demain, ils attendront de nouveau sur un quai.</p>` : ''}<button class="ok" data-k="d">Améliorer le train</button><button class="ch" data-k="r"><b>${f ? 'Ton billet est prêt' : 'Repartir'}</b></button>`, k => { R = null; queue = []; setTimeout(() => k === 'd' ? go('depot') : k === 'r' && !f ? (go('titre'), start()) : go('titre'), 70); });
+  sheet(`<div class="k">Nuit ${save.nights}</div><h2>${R.win ? 'Terminus' : 'Nuit effacée'}</h2><p>${R.win ? (h.length ? 'Le train est arrivé. Pas tout le monde. Mais eux, oui.' : 'Le train est arrivé. Il était bien vide.') : PERDU[Math.random() * PERDU.length | 0]}</p><div class="stat"><div><b>${h.length}</b>${h.length > 1 ? 'rentrés' : 'rentré'}</div><div><b>${R.stage}/${C.LEGS}</b>gares</div><div><b>${R.lu}</b>lueurs</div></div>${h.length ? `<div class="fcs">${h.map(i => face(i, 58)).join('')}</div>` : ''}${lost.length ? `<p style="font-size:17px;color:#6d5d62">Effacés cette nuit : ${lost.join(', ')}. ${lost.length > 1 ? 'Demain, ils attendront de nouveau sur un quai' : 'Demain, on l’attendra de nouveau sur un quai'}.</p>` : ''}<button class="ok" data-k="d">Améliorer le train</button><button class="ch" style="text-align:center" data-k="r"><b>${f ? 'Ton billet est prêt' : 'Repartir'}</b></button>`, k => { R = null; queue = []; setTimeout(() => k === 'd' ? go('depot') : k === 'r' && !f ? (go('titre'), start()) : go('titre'), 70); });
 }
 function ending() {
   let i = 2; const next = () => sheet(`<p style="font-size:23px;padding:14px 4px">${FIN[i]}</p><button class="ok">${i < FIN.length - 1 ? 'Continuer' : 'Entrer'}</button>`, () => { i++; if (i < FIN.length) queue.unshift(next); else queue.unshift(() => sheet(`<h2>Le Dernier Train</h2><p>Ceux que tu as ramenés :</p><div class="fcs">${PAX.filter(p => save.home[p.id]).map(p => face(p.id, 54)).join('')}</div><p>${C.nHome(save)} fenêtres. ${save.nights} nuits. ${DUOS.filter(d => save.duo[d[0] + d[1]]).length} rencontres.</p><p>Demain soir, il y aura encore du monde sur les quais.</p><button class="ok">Laisser la lumière allumée</button>`, () => { R = null; setTimeout(() => go('titre'), 70); })); }); next();
@@ -208,7 +209,7 @@ function frame(t) {
 }
 let plY = 0;
 function resize() { const r = app.getBoundingClientRect(); G.size(r.width || 360, r.height || 780); S.snap = 1; if (R) { X.draw(.001); plates(); if (R.phase === 'carte') drawMap(); } }
-addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { Snd.pause(document.hidden); if (document.hidden) { store(); if (R && R.phase === 'route' && !modal) pause(); } });
+addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { Snd.pause(document.hidden); if (document.hidden) { keep(); store(); if (R && R.phase === 'route' && !modal) pause(); } });
 window.goBack = () => { if (modal) { return true; } if (mode === 'depot' || mode === 'carnet') { go('titre'); return true; } if (R) { pause(); return true; } return false; };
 const M = window.M = { save, start, go, get R() { return R; }, S, C, X, V, prof: false, perf: { cpu: 0, n: 0, worst: 0, q: 0 }, close, events, phase, get modal() { return !!modal; }, set speed(v) { speed = v; }, set tut(v) { tut = v; }, over, ending, arrive };
 (async () => {
