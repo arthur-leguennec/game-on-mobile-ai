@@ -40,7 +40,7 @@ const Run = (() => {
       weather(S, C.wx, C.pool, .8, 0, R.ch > 0 ? 1 : 0); Sim.veil(S, C.keep);
     } else {
       for (const [k, p, i] of q4) Sim.put(S, k, p, C.nofear && k === PEU ? 0 : i);
-      S.acts = 3 + S.dact + 1;
+      S.acts = 3 + S.dact + 1; if (C.nofear) S.breath = 12;
       weather(S, {}, Story.FREE, .75, C.dur); Sim.veil(S, 5);
     }
     R.S = S; arrive(R);
