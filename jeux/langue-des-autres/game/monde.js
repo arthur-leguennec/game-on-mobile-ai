@@ -5,7 +5,7 @@ const Monde = (() => {
   const PEUPLE = { orda: 'A', kesh: 'A', tam: 'A', brum: 'A', ilve: 'B', dovan: 'B', lio: 'B', maoue: 'B', nahe: 'C' };
   const NOM = { orda: 'Orda', kesh: 'Kesh', tam: 'Tam', brum: 'Brum', ilve: 'Ilvé', dovan: 'Dovan', lio: 'Lio', maoue: 'Maoué', nahe: 'Nahé' };
   const GENS = { A: 'feux', B: 'eaux', C: 'milieu' };
-  const neuf = () => ({ v: 1, i: 0, A: 40, B: 40, tension: 45, reg: [], faits: {}, hyp: { A: {}, B: {}, C: {} }, part: {}, encre: {}, vus: [], aide: 0, ans: null, base: null, t: 0, fins: [] });
+  const neuf = () => ({ v: 1, i: 0, A: 40, B: 40, tension: 45, reg: [], faits: {}, hyp: { A: {}, B: {}, C: {} }, part: {}, encre: { A: {}, B: {}, C: {} }, vus: [], aide: 0, ans: null, base: null, t: 0, fins: [] });
   const borne = v => Math.max(0, Math.min(100, v));
   /* moi/toi remplaces par les vrais gens : « moi » est celui dont tu portes la voix */
   function norme(f, moi, toi) {

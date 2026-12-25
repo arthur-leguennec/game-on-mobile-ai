@@ -102,7 +102,7 @@ const Scenes = (() => {
     let tours = 0;
     while (!inv.braise && tours++ < 9) {
       const q = yield touche(tours > 1 ? 'À qui parles-tu ?' : 'Touche quelqu’un pour lui parler.', ['brum', 'dovan']);
-      const f = yield* parler(q, q === 'brum' ? 'Propose quelque chose au potier.' : 'Propose quelque chose au batelier.', { ex: offre(q, q === 'brum' ? 'braise' : 'pierre') });
+      const f = yield* parler(q, q === 'brum' ? 'Propose quelque chose au potier.' : 'Propose quelque chose au batelier.', { ex: q === 'brum' ? { a: F('donner', 'moi', 'pierre', { n: 2 }), b: F('donner', 'toi', 'braise') } : { a: F('donner', 'moi', 'grain', { n: 2 }), b: F('donner', 'toi', 'pierre') } });
       if (!f) { yield nar(`${N[q]} attend, puis retourne à son étal.`); continue; }
       const P = M.plat(f), don = P.find(x => x.p === 'donner' && !x.neg && x.s === 'moi'), veut = P.find(x => (x.p === 'donner' && x.s !== 'moi' || x.p === 'vouloir' && x.s === 'moi') && !x.neg);
       if (don && veut && don.o && veut.o) {

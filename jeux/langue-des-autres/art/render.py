@@ -219,7 +219,7 @@ def perso(nom, pose):
                 up = Vector((0, -.02, .125)) if pose != "offre" else Vector((0, -.10, .02)); tube([t + Vector(((i - 1.5) * .030, 0, .02)), t + Vector(((i - 1.5) * .044, 0, .02)) + up], .020, skin, par=root)
         if pose != "colere": tube([t, t + Vector((-s * .08, -.01, .055))], .022, skin, par=root)
     root.rotation_euler = (math.radians(lean), 0, 0); root.scale = (P["h"],) * 3
-    ortho(1.6, 2.3, 1.03, 170)
+    ortho(1.6, 2.3, 1.03, 215)
 
 
 # ------------------------------------------------------------------ objets
@@ -465,7 +465,6 @@ def decor(n):
         for i, (x, y) in enumerate(((-3.2, 7.4), (3.2, 7.8), (-1.2, 10.5), (2, 12), (-5, 12), (5.2, 13), (-2.5, 15), (.5, 17))):
             z = .16 * (y - 5); maisonK(x, y, z, 1.15, 2.5, random.uniform(-14, 14)) if i % 2 else maisonI(x, y, z, 1.3, 2.5, .25)
             tour([(1.0, z + 1.7), (.5, z + 2.2), (.02, z + 2.6)], mat("jade", felt=1), loc=(x, y, 0)) if i % 2 else None
-        for i in range(7): tube([(-.9 + i * .3, 5.2, .2), (-.9 + i * .3 + .2 * math.sin(i), 5.2, .9), (-.9 + i * .3 - .1, 5.2, 1.7)], .12, mat((.9, .9, .95), emit=.35, alpha=.16), lambda t: .6 + 1.2 * t)
         for y, k in ((6.5, .35), (9, .5), (11.5, .5), (14, .6), (19, .7)): voile(y, 0, 3 + y * .3, (.80, .77, .80), k)
         cam((0, -6.8, 2.7), (0, 4, 1.5), 34)
 
