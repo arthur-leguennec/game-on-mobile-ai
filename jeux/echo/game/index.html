@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Écho</title>
+<meta name="claude:search" content="Écho est un jeu mobile à un doigt, en français, en portrait. Toutes les 10 secondes le temps recommence et ton toi d'avant rejoue ses gestes à tes côtés : on se bat en équipe avec ses propres fantômes. Action et réflexion en salles courtes avec plaques, leurres, tirs croisés et gardiens, pouvoirs à combiner, améliorations permanentes et une vraie fin. Figurine de porcelaine et de safran, échos bleus, ennemis de laque noire, arènes rendues en 3D ; proche d'un roguelite comme Archero ou Hades avec boucle temporelle.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#1b1f3d">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
+<body><div id="app" data-m="load" data-sheet="">
+<canvas id="c"></canvas><div id="pad"></div>
+<div id="hud"><div class="hp"><i id="hpB"></i><b id="hpT">100</b></div><div id="sec">10</div><div class="r"><span class="au"><svg class="g"><use href="#i-or"/></svg><b id="gT">0</b></span><button id="pa" aria-label="Pause"><svg><use href="#i-pause"/></svg></button></div>
+<div id="obj"><span id="oT"></span><i><u id="oB"></u></i></div></div>
+<div id="card"><h2 id="cN"></h2><p id="cD"></p><p id="cM"></p></div><div id="say"></div><div id="big"></div>
+<div class="tag" id="t0"></div><div class="tag" id="t1"></div>
+<main id="title"><h1>Écho</h1><div id="crew"></div><section><p id="hub"></p><button class="main" id="go"></button><div class="row"><button id="bU"><svg><use href="#i-up"/></svg>Atelier</button><button id="bC"><svg><use href="#i-map"/></svg>Lieux</button><button id="bO"><svg><use href="#i-gear"/></svg>Réglages</button></div></section></main>
+<main id="power"><header><h2 id="pH">Choisis un pouvoir</h2></header><section id="pL"></section></main>
+<main id="pause"><header><h2>Pause</h2><p>Le temps t’attend.</p></header><section><div id="pI"></div><button class="main" id="re">Continuer</button><div class="row"><button id="qu">Abandonner la partie</button></div></section></main>
+<main id="over"><header><h2 id="vT"></h2><p id="vS"></p></header><section><dl id="vD"></dl><button id="vU"></button><button class="main" id="vA"></button><div class="row"><button id="vW">Atelier</button><button id="vH">Accueil</button></div></section></main>
+<main id="end"><p id="eT"></p><button id="eB" hidden>Fin</button></main>
+<aside id="sheet"><div id="sheetIn"></div><button id="close">Fermer</button></aside>
+<div id="load"><p>On recolle les morceaux…</p></div></div>
+<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+<script src="atlas.js"></script><script src="sols.js"></script><script src="portraits.js"></script><script src="data.js"></script><script src="icons.js"></script><script src="sim.js"></script><script src="gfx.js"></script><script src="sound.js"></script><script src="main.js"></script>
+</body></html>
