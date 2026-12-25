@@ -1,0 +1,13 @@
+/* Equilibrage sans navigateur. node test/balance.js [parties] [ameliorations 0-5 ou "progres"] [quartier] [reaction] [adresse 0-1] */
+const p = require('path'), g = f => require(p.resolve(__dirname, '../game', f)); g('data.js'); g('map.js'); g('sim.js'); const Bot = require('./bot.js');
+const [n = 12, up = 0, only = -1, rea = 1.25, skill = 1] = process.argv.slice(2).map(Number), S = Sim;
+if (only < 0) { const { spawn } = require('child_process'); for (let q = 0; q < 6; q++) spawn(process.execPath, [__filename, n, up, q, rea, skill], { stdio: 'inherit' }); }
+for (let q = only; q === only && q >= 0; q++) {
+  const o = [];
+  for (let k = 0; k < n; k++) {
+    const Q = QRT[q]; S.nAni = ANI.filter(a => a.at <= q).length; S.fx = () => { }; S.start(Q, Q.seed + k * 997, UPS.map(() => up)); const b = Bot.make({ rea, skill, ani: S.nAni }); let t = 0, idle = 0, mx = 0; const c0 = process.hrtime.bigint();
+    while (!S.over && t < 60 * 600) { Bot.tick(b, S); S.step(false); t++; if (S.sap > 60) idle++; if (S.mob.length > mx) mx = S.mob.length; if (!isFinite(S.sap + S.mo.hp)) { console.log('NaN'); break; } }
+    o.push({ victoire: S.win, feuilles: S.leaf, coeurs: S.heartsDead / Q.hearts, duree: S.t, vert: S.green * 100, coupes: S.lost, epaves: S.kill, plantes: S.planted, traces: S.drawn, fendus: S.crackN, pv: S.mo.hp / S.mo.mhp * 100, seve: S.sap, oisif: idle / t * 100, foule: mx, ms: Number(process.hrtime.bigint() - c0) / 1e6 / t });
+  }
+  console.log(q + 1, Object.keys(o[0]).map(k => k + ' ' + (o.reduce((a, x) => a + x[k], 0) / n).toFixed(k === 'ms' ? 3 : k === 'victoire' || k === 'coeurs' || k === 'feuilles' ? 2 : 0)).join('  '));
+}

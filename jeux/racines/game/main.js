@@ -1,0 +1,194 @@
+'use strict';
+{
+/* Racines - boucle, doigt, interface, progression */
+const S = Sim, $ = i => document.getElementById(i), ui = document.body, { min, max, floor, hypot, round, PI, cos, sin } = Math;
+const KEY = 'racines1', save = { gr: 0, up: UPS.map(() => 0), q: 0, leaf: [0, 0, 0, 0, 0, 0], tip: {}, end: 0, runs: 0, snd: 1, vib: 1, inf: 0, infB: 0 };
+try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { } if (!Array.isArray(save.up) || save.up.length !== 9) save.up = UPS.map(() => 0);
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } }, vib = m => { if (save.vib && navigator.vibrate) try { navigator.vibrate(m); } catch (e) { } };
+const fmt = n => round(n).toLocaleString('fr-FR'), LEAF = '<svg viewBox="0 0 24 24"><path d="M4 20C3 9 9 3.5 21 3c.5 12-5.5 17.5-14.5 16L4 21.5z"/></svg>', SEED = '<svg viewBox="0 0 24 24"><path d="M12 3c5 3 7.5 6.5 7.5 10.5A7.5 7.5 0 0 1 12 21a7.5 7.5 0 0 1-7.5-7.5C4.5 9.5 7 6 12 3z"/></svg>';
+let mode = 'load', paused = false, cur = 0, inf = false, acc = 0, last = 0, slowmo = 0, touching = false, overT = 0;
+const show = m => { mode = m; ui.dataset.m = m; };
+const nAni = () => ANI.filter(a => a.at <= (inf ? 9 : max(cur, save.q))).length;
+
+/* ------------------------------------------------------------ messages */
+const tipE = $('tip'); let tipT = 0, tipK = '';
+function tip(t, s = 4, k = '') { if (tipT > 0 && tipK && !k) return; tipE.textContent = t; tipE.classList.add('on'); tipT = s; tipK = k; }
+function once(k, t, s = 6) { if (save.tip[k]) return false; save.tip[k] = 1; store(); tip(t, s, k); return true; }
+const ban = $('ban'); let banT = 0; function banner(a, b, s = 2.6) { ban.children[0].textContent = a; ban.children[1].textContent = b || ''; ban.classList.add('on'); banT = s; }
+const zenE = $('zen'); function zenSay(a, b) { zenE.children[0].textContent = a; zenE.children[1].textContent = b || ''; zenE.classList.toggle('on', !!a); }
+
+/* ------------------------------------------------------------ evenements de la simulation */
+S.fx = (k, x, y, a) => {
+  if (mode !== 'home') Draw.fx(k, x, y, a);
+  if (k === 'trace') { Snd.play('pousse', 0, .7); vib(8); }
+  if (k === 'join') { Snd.play('kal', a && a.k === 'eau' ? 12 : 7, .5, 1); if (a && a.k === 'terre') once('terre', 'Bonne terre. Touche la pousse pour choisir un arbre.'); }
+  if (k === 'cut') { Snd.play('coupe', 0, .7); vib([20, 20, 20]); once('cut', 'Racine coupée ! Touche la marque rouge pour la recoudre.', 7); }
+  if (k === 'mend' || k === 'relink') Snd.play('kal', 4, .45, 1);
+  if (k === 'plant') { Snd.play('pousse', 5, .8); Snd.play('kal', 9, .4, 1); vib(15); }
+  if (k === 'crack') { Snd.play('fend', (Math.random() - .5) * 3, .7); vib(35); once('crack', 'Le béton a cédé. Une nouvelle parcelle est libre.'); }
+  if (k === 'heart') { Snd.play('coeur', 0, 1); vib([40, 40, 120]); slowmo = 1.1; tip(S.heartsDead + 1 > S.q.hearts || S.zen ? '' : 'Moteur fendu !', 2.5); if (!tipE.textContent) tipE.classList.remove('on'); }
+  if (k === 'wreck') Snd.play('epave', (Math.random() - .5) * 4, .5);
+  if (k === 'old') { Snd.play('kal', 0, .3, 1); once('old', 'Une racine ancienne. Plus rien ne la coupe, elle barre la rue.', 6); }
+  if (k === 'spawn') once('mach', 'Une machine suit les rues. Elle vise tes racines les plus jeunes.', 6);
+  if (k === 'ram') { Snd.play('choc', 0, .8); vib(25); } if (k === 'fell') { Snd.play('fend', 5, .5); tip('Un arbre est tombé.', 2.5); } if (k === 'pave') { Snd.play('fend', -5, .5); once('pave', 'La toupie recoule du béton. Seul le temps use ces machines.'); }
+  if (k === 'cast') { Snd.play(['choc', 'ailes', 'brame'][a], 0, .8, 1); } if (k === 'dry') tip('Une flaque est à sec.', 2.5);
+  if (k === 'bell') { for (let i = 0; i < 4; i++) setTimeout(() => Snd.play('cloche', i % 2 ? -2 : 0, .8), i * 380); once('train', 'Le train arrive. Il coupe toute racine qui n’est pas ancienne.'); }
+  if (k === 'train') Snd.play('train', 0, .9); if (k === 'derail') { Snd.play('coeur', -4, .9); vib(120); banner('Train arrêté', 'Une vieille racine a suffi'); }
+  if (k === 'season') { banner(SEASON[a], ['', 'La ville s’ouvre, d’autres machines aussi', 'Garde de la sève pour l’hiver', 'Plus d’eau, et les machines marchent sur ton tronc. Tiens bon.'][a], 3); Snd.play('flute', a === 3 ? -5 : 7, .8, 1); }
+  if (k === 'event') { banner(EVT[a].n, EVT[a].d, 3); Snd.play('flute', 2, .7, 1); }
+  if (k === 'offer') setTimeout(openPick, 550); if (k === 'don') { Snd.play('coeur', 12, .35, 1); vib(20); }
+  if (k === 'riposte') { banner('Riposte', 'Le moteur s’emballe et lâche ses machines', 2.6); Snd.play('train', 5, .7); vib([60, 40, 60]); }
+  if (k === 'zen') { drop(); zenSay('Ne fais plus rien.', 'Lève le doigt. La force ne peut rien contre elle.'); Snd.play('coeur', -7, .6); }
+  if (k === 'zentouch') zenSay('Attends.', 'Lève le doigt, laisse l’hiver faire.');
+  if (k === 'spring') { zenSay(''); epilogue(); }
+  if (k === 'over') overT = a === 1 ? (S.zenDone ? 4 : 2) : 1.6;
+};
+
+/* ------------------------------------------------------------ parties */
+const veil = f => { ui.classList.remove('ready'); setTimeout(() => { f(); last = 0; requestAnimationFrame(() => ui.classList.add('ready')); }, 380); };
+const RULES = [['Terre maigre', 'La sève coûte un quart de plus'], ['Grand froid', 'L’hiver dure deux fois plus'], ['Ville nerveuse', 'Les machines sortent plus souvent'], ['Bon vent', 'Tu commences avec un don'], ['Printemps court', 'L’année passe plus vite']];
+function infQ(n) { const r = n % 5, h = 1 + n * .07, q = { n: 'Saison ' + (n + 1), r: RULES[r][0] + '. ' + RULES[r][1] + '.', dur: [80, 90, 90, 50], hearts: 1 + (n + 1) % 3, hp: 290, every: 18, k: 1.5, mix: [2.5, 2, n > 1 ? 1.5 : 0, 1.5], seed: 900 + n * 13, sc: 'large' }; if (r === 1) q.dur[3] = 95; if (r === 2) q.every = 13; if (r === 4) q.dur = [60, 70, 70, 45]; return [q, { hard: h, mods: r === 0 ? 1 : 0, gift: r === 3 }]; }
+function start(i, endless, seed) {
+  cur = i; inf = !!endless; zenSay(''); $('sheet').classList.remove('on'); veil(() => {
+    Draw.setHome(null); Draw.setEpi(null); let q = QRT[i], o = {}; if (inf) [q, o] = infQ(save.inf); S.nAni = nAni(); const first = !save.tip.eau && i === 0; o.calm = i === 0 && save.runs < 1;
+    S.zenDone = false; S.start(q, seed || (first ? q.seed : q.seed + 97 * (save.runs + 1)), save.up, o); save.runs++; store(); Draw.build(); S.crossT = 0; alli(); paused = false; acc = 0; overT = 0; slowmo = 0; tipT = 0; tipE.classList.remove('on'); show('play'); $('yr').querySelectorAll('span').forEach((e, k) => e.style.flex = q.dur[k]); total = q.dur.reduce((a, b) => a + b); hud(true);
+    banner(q.n, q.r, 3.6); if (o.gift) setTimeout(() => { if (mode === 'play') { S.pick = null; gift(); } }, 1500);
+  });
+}
+function gift() { S.pick = [1, 3, 4]; openPick(); }
+let total = 1;
+function openPick() {
+  if (!S.pick || mode !== 'play') return; drop(); $('pT').textContent = S.season && S.ts < .1 ? SEASON[S.season] : 'Un don de la ville'; $('pL').innerHTML = S.pick.map((d, i) => `<button class="plq" data-i="${i}"><canvas width="152" height="140"></canvas><b>${DONS[d].n}</b><span>${DONS[d].d}</span></button>`).join(''); [...$('pL').children].forEach((b, i) => thumb(b.firstChild, DONS[S.pick[i]].i, .88)); show('pick'); pickAt = performance.now();
+}
+let pickAt = 0; $('pL').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S.pick || performance.now() - pickAt < 350) return; S.choose(+b.dataset.i); show('play'); last = 0; });
+
+/* ------------------------------------------------------------ fin de partie */
+function reward() { const w = S.win; return round(((w ? 34 : 12) + S.green * 60 + S.heartsDead * 20 + S.leaf * 12 + min(30, S.kill) + S.crackN * 2) * (1 + .12 * (inf ? 5 + save.inf * .3 : cur))); }
+function over() {
+  const g = reward(), w = S.win, last5 = !inf && cur === 5 && S.zenDone; save.gr += g; let nw = false; if (w && !inf) { nw = save.leaf[cur] === 0; save.leaf[cur] = max(save.leaf[cur], S.leaf); if (cur === save.q && save.q < 5) save.q++; if (last5) save.end = 1; } if (inf) { if (w) save.inf++; else { save.infB = max(save.infB, save.inf); save.inf = max(0, save.inf - 2); } save.infB = max(save.infB, save.inf); } store();
+  $('oT').textContent = last5 ? 'La ville respire' : w ? (S.heartsDead >= S.q.hearts ? 'Quartier repris' : 'Tu as passé l’hiver') : 'L’arbre-mère est tombé';
+  $('oP').textContent = last5 ? 'Tu n’as pas gagné en frappant plus fort. Tu as duré plus longtemps.' : w ? (S.heartsDead >= S.q.hearts ? S.q.n + ' est à la forêt.' : 'Les moteurs tournent encore, mais tu es là au printemps.') : S.starve > 0 ? 'La sève a manqué en hiver. Un saule de plus, ou moins de dépenses en automne.' : 'Les machines ont atteint le tronc. Une ronce près de lui les aurait usées.';
+  $('oF').innerHTML = [1, 2, 3].map(i => LEAF.replace('<svg', `<svg class="${S.leaf >= i ? 'on' : ''}" style="animation-delay:${i * .25}s"`)).join('') + `<p>${S.leaf >= 3 ? 'Trois feuilles, rien à redire.' : S.heartsDead < S.q.hearts ? 'Fends tous les moteurs pour une feuille de plus.' : S.green < .6 ? 'Verdis 60 % du quartier pour une feuille de plus.' : ''}</p>`;
+  const st = [['Verdi', round(S.green * 100) + ' %'], ['Moteurs', S.heartsDead + '/' + S.q.hearts], ['Épaves', S.kill], ['Durée', floor(S.t / 60) + ':' + String(floor(S.t % 60)).padStart(2, '0')]]; $('oS').innerHTML = st.map(s => `<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join(''); $('oG').textContent = '+' + g;
+  const n = $('ag'); n.firstChild.textContent = w ? (inf ? 'Saison suivante' : last5 ? 'Saisons sans fin' : cur < 5 ? QRT[cur + 1].n : 'Recommencer') : 'Réessayer'; n.go = () => w ? (inf || last5 ? start(5, true) : start(min(5, cur + 1))) : start(cur, inf);
+  $('cl').textContent = canUp() ? 'Faire grandir la forêt' : 'Retour à la clairière'; $('cl').classList.toggle('hot', canUp() > 0); show('over'); Snd.play(w ? 'coeur' : 'brame', w ? 5 : -4, .7, 1);
+}
+/* derniere image : les gens reviennent vivre dans la foret */
+function epilogue() {
+  S.zenDone = true; const L = [['Les machines se sont tues.', 'Aucune n’a été vaincue. Elles ont manqué de temps.'], ['Toi, non.', 'La patience a gagné contre la force.'], ['Alors les gens sont revenus.', 'Ils ont demandé s’il restait une place, sous les branches.']]; L.forEach((l, i) => setTimeout(() => { if (mode === 'play') zenSay(...l); }, 1500 + i * 3800)); S.last = 13; setTimeout(() => zenSay(''), 13200);
+  const e = [], v = S.view, t0 = performance.now() / 1000; for (let i = 0; i < 26; i++) { const n = S.N[floor(Math.random() * S.N.length)], a = City.vx(n.x, n.y) + (Math.random() - .5) * 1.6, b = City.vy(n.x, n.y) - .5 - Math.random() * .6; if (a > v.x0 && a < v.x1) e.push({ x: a, y: b * G.KY, v: i % 4, dl: 8 + i * .12 }); } S.epi = e; for (const p of e) setTimeout(() => { p.t0 = drawT(); (S.epiOn = S.epiOn || []).push(p); Draw.setEpi(S.epiOn); }, p.dl * 1000); S.epiOn = [];
+}
+const drawT = () => Draw.env.t;
+
+/* ------------------------------------------------------------ clairiere : l'accueil est aussi l'ecran d'amelioration */
+const H = [
+  { S: () => 'mere', x: 0, y: 0, g: 0, u: [0, 1, 2], n: 'Arbre-mère', tx: 0, ty: -.5 },
+  { x: -2.05, y: .55, g: 1, u: [3], n: 'Ronce' }, { x: 2.0, y: .75, g: 2, u: [4], n: 'Saule' }, { x: -1.75, y: -2.0, g: 3, u: [5], n: 'Champignon' },
+  { x: 1.75, y: -1.75, g: 4, u: [6], n: 'Sangliers', at: 1 }, { x: 1.95, y: 3.0, g: 5, u: [7], n: 'Corbeaux', at: 2 }, { x: -.15, y: -3.25, g: 6, u: [8], n: 'Cerf', at: 4 },
+];
+function home() {
+  zenSay(''); inf = false; cur = save.end ? 5 : save.q; veil(() => {
+    const q = Object.assign({}, QRT[cur], { sc: QRT[cur].sc === 'usine' && save.end ? 'faub' : QRT[cur].sc }); S.start(q, q.seed + 5, save.up, { calm: true }); const m = S.mo, mx = City.vx(m.x, m.y), my = City.vy(m.x, m.y); S.m.bld = S.m.bld.filter(b => hypot(City.vx(b.x, b.y) - mx, (City.vy(b.x, b.y) - my + .3) * .85) > 3.3); S.m.deco = S.m.deco.filter(b => hypot(b.x - m.x, b.y - m.y) > 3.4); S.N.length = 1; S.train = null; for (const l of S.m.lots) if (l.use === 'terre' || l.use === 'eau') l.use = 'cour'; S.m.nodes = S.N;
+    S.over = 1; const pr = save.end ? 1 : save.q / 6; for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) { const a = City.LX0 + (i + .5) / 64 * City.LW, b = City.LY0 + (j + .5) / 128 * City.LH, d = hypot(a - mx, b - my); S.life[j * 64 + i] = max(0, min(1, 1.35 - max(0, d - 3.1 - pr * 9) * .55)); } S.tox.fill(0); S.season = save.end ? 0 : [0, 1, 1, 2, 2, 2][save.q];
+    const items = []; H.forEach((h, k) => { h.sx = mx + h.x; h.sy = (my + h.y) * G.KY; if (!k) return; const lk = h.at && save.q < h.at && !save.end, o = { sx: h.sx, sy: h.sy, z: 1.3, h }; h.it = o; o.upd = () => { const l = S.up[h.u[0]]; o.z = 1.12 + l * .09; if (k < 4) { o.S = Draw.ESP[k - 1] + Draw.tier(l); o.O = o.S + '_o'; o.z = 1.35 + l * .1; } }; const D = (n, x, y, z) => G.spr(ATLAS[n], x, y, z, z, 0, lk ? G.rgba(.10, .13, .2, .55) : 0xffffffff, lk ? -1 : 0), t = () => Draw.env.t;
+      if (k === 4) o.f = (x, y, z) => { const n = 2 + (S.up[6] + 1 >> 1); for (let i = n - 1; i >= 0; i--) { const X = x + (i % 2 ? .62 : 0) - (i > 1 ? .55 : 0), Y = y + (i > 1 ? .42 : 0) + (i % 2 ? .22 : 0), b = .02 * sin(t() * 2 + i); D('sang' + [5, 3, 6, 4, 5][i % 5] + '0', X, Y + b, z); } };
+      if (k === 5) o.f = (x, y, z) => { const n = 4 + S.up[7]; for (let i = 0; i < n; i++) { const a = t() * (.8 + i % 3 * .15) + i * 2.1; D('corb' + (lk ? 0 : floor(t() * 8 + i) & 1), x + cos(a) * (.35 + i * .06), y + sin(a) * .3 + i * .05, z * .9); } }; if (k === 6) o.f = (x, y, z) => { if (!lk) G.spr(ATLAS.glow, x, y + .3, 1.2 + S.up[8] * .1, 1.1 + S.up[8] * .1, 0, G.rgba(.2, .17, .05, 0), -1); D('cerf50', x, y, z * 1.1); };
+      o.upd(); items.push(o); });
+    Draw.setHome({ view: { x0: mx - 2.95, y0: my - 4.5, w: 5.9, h: 9.6 }, items }); Draw.build(); Draw.snap(); show('home'); refresh();
+  });
+}
+const cost = u => UPC[save.up[u]], can = u => save.up[u] < 5 && save.gr >= cost(u), locked = h => h.at && save.q < h.at && !save.end, canUp = () => H.reduce((n, h) => n + (locked(h) ? 0 : h.u.filter(can).length), 0);
+function refresh() {
+  document.querySelectorAll('.seeds').forEach(e => e.textContent = fmt(save.gr)); $('gs').textContent = save.end ? 'Saisons sans fin' : save.runs ? 'Quartier ' + (save.q + 1) + ' sur 6' : 'Premier quartier'; $('gq').textContent = save.end ? 'Saison ' + (save.inf + 1) : QRT[save.q].n; tags();
+}
+function tags() { G.frame(Draw.cam, 0, 0); $('tags').innerHTML = H.map((h, k) => { const x = (h.sx + (h.tx || 0) - G.V.x) * G.V.s + G.V.cw / 2, y = G.V.ch / 2 - (h.sy + (h.ty || -.18) - G.V.y) * G.V.s + 4, l = h.u.reduce((a, u) => a + save.up[u], 0), mx = h.u.length * 5, lk = locked(h); return `<button class="plq ${lk ? 'lk' : h.u.some(can) ? 'up' : ''} ${k ? '' : 'm'}" data-k="${k}" style="left:${min(G.V.cw - 48, max(48, x)).toFixed(0)}px;top:${y.toFixed(0)}px">${lk ? h.n + ' : quartier ' + (h.at + 1) : h.n}${lk ? '' : `<i>${Array.from({ length: 5 }, (_, i) => `<u class="${i < l / mx * 5 ? 'on' : ''}"></u>`).join('')}</i>`}</button>`; }).join(''); }
+$('tags').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Snd.init(); const h = H[+b.dataset.k]; if (locked(h)) { tip(`Ils viendront au quartier « ${QRT[h.at].n} ».`, 3); return; } Snd.play('kal', 7, .4, 1); card(+b.dataset.k); });
+function card(k) {
+  const h = H[k]; sheet('up' + k, `<h2>${h.n}</h2><p>${['Tout part de lui. S’il tombe, la partie s’arrête.', 'Plante-la près des rues : elle griffe et ralentit les machines.', 'Plante-le près de l’eau : il boit pour deux.', 'Autour de lui, les racines vieillissent bien plus vite.', 'Lance-les sur les machines : ils les renversent.', 'Un nuage noir : les machines s’arrêtent, les drones tombent.', 'Là où il passe, tout guérit et prend de l’âge.'][k]}</p><ul class="ups">` + h.u.map(u => { const v = save.up[u], c = cost(u); return `<li><b>${UPS[u].n}</b><span>${UPS[u].t(v)}</span>${v < 5 ? `<span class="nx">Ensuite : ${UPS[u].t(v + 1)}</span><button class="plq ${can(u) ? '' : 'ko'}" data-u="${u}" aria-label="Améliorer ${UPS[u].n}">${SEED}${c}</button>` : '<span class="nx">Au plus haut</span>'}<div class="dots">${[0, 1, 2, 3, 4].map(i => `<u class="${i < v ? 'on' : ''}"></u>`).join('')}</div></li>`; }).join('') + '</ul>'); shK = k;
+}
+let shK = -1; function sheet(k, h) { $('shI').innerHTML = h; $('sheet').classList.add('on'); $('sheet').dataset.k = k; $('shI').scrollTop = 0; }
+$('shI').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; Snd.init(); const d = b.dataset;
+  if (d.u !== undefined) { const u = +d.u; if (!can(u)) { tip(`Il manque ${fmt(cost(u) - save.gr)} graines. Chaque partie en rapporte.`, 3); Snd.play('bois', -5, .5); return; } save.gr -= cost(u); save.up[u]++; S.up = save.up; store(); const h = H[shK]; if (h.it) { h.it.upd(); h.it.pop = .7; } Draw.burst(City.wx(h.sx, h.sy / G.KY), City.wy(h.sx, h.sy / G.KY), 26, ATLAS.feuille, [Draw.COL.leaf, Draw.COL.gold, Draw.COL.pink], 2.4, 3.6, 1.6, .2, { g: 2.2, r: 6, dr: 1.5 }); Snd.play('coeur', save.up[u] * 2, .5, 1); vib([15, 30, 40]); refresh(); card(shK); }
+  if (d.q !== undefined) { start(+d.q); } if (d.inf !== undefined) start(5, true); if (d.s === 'snd') { save.snd = +!save.snd; Snd.set(!!save.snd); store(); opts(); } if (d.s === 'vib') { save.vib = +!save.vib; store(); vib(30); opts(); }
+});
+const opts = () => sheet('opt', `<h2>Réglages</h2><div class="set"><button class="alt" data-s="snd">${save.snd ? 'Son activé' : 'Son coupé'}</button><button class="alt" data-s="vib">${save.vib ? 'Vibrations activées' : 'Vibrations coupées'}</button></div>`);
+const click = (i, f) => $(i).addEventListener('click', () => { Snd.init(); Snd.play('bois', 5, .4); f(); });
+click('go', () => save.end ? start(5, true) : start(save.q)); click('bO', opts); click('x', () => $('sheet').classList.remove('on'));
+click('bQ', () => sheet('qs', '<h2>Quartiers</h2><ul class="qs">' + QRT.map((q, i) => { const lk = i > save.q; return `<li><button class="plq ${lk ? 'lk' : ''}" ${lk ? 'disabled' : ''} data-q="${i}">${lk ? '' : `<i>${[1, 2, 3].map(k => LEAF.replace('<svg', `<svg class="${save.leaf[i] >= k ? '' : 'no'}"`)).join('')}</i>`}<b>${lk ? 'Encore gris' : q.n}</b><span>${lk ? 'Reprends d’abord le quartier précédent' : q.r}</span></button></li>`; }).join('') + `<li><button class="plq ${save.end ? '' : 'lk'}" ${save.end ? '' : 'disabled'} data-inf="1"><b>Saisons sans fin</b><span>${save.end ? 'Saison ' + (save.inf + 1) + ', meilleure ' + (save.infB + 1) + '. Une règle nouvelle à chaque ville.' : 'Au bout de l’histoire'}</span></button></li></ul>`));
+click('ag', () => $('ag').go()); click('cl', home); click('pa', () => pause(true)); click('re', () => pause(false)); click('qu', () => { Snd.pause(false); home(); });
+function pause(p) { if (p ? mode !== 'play' || S.over : mode !== 'pause') return; drop(); last = 0; show(p ? 'pause' : 'play'); if (p) $('pD').innerHTML = S.dons.map((n, i) => n ? `<li><b>${DONS[i].n}${n > 1 ? ' ×' + n : ''}</b> ${DONS[i].d}</li>` : '').join('') || '<li>Tes dons de saison s’afficheront ici.</li>'; Snd.pause(p); }
+
+/* ------------------------------------------------------------ interface de jeu */
+const thumb = (c, n, z = 1) => { const s = ATLAS[n], g = c.getContext('2d'), w = (s.u1 - s.u0) * ATLAS_W, h = (s.v1 - s.v0) * ATLAS_H, k = min(c.width / w, c.height / h) * z; g.drawImage(G.atlas, s.u0 * ATLAS_W, s.v0 * ATLAS_H, w, h, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); };
+let arm = -1; function alli() { $('alli').innerHTML = ANI.slice(0, S.nAni).map((a, i) => `<button data-a="${i}" aria-label="${a.n}"><canvas width="128" height="128"></canvas><i></i></button>`).join(''); [...$('alli').children].forEach((b, i) => { thumb(b.firstChild, ['sang70', 'corb0', 'cerf70'][i], [.92, .8, .98][i]); b.cd = b.lastChild; b.v = -1; }); arm = -1; }
+$('alli').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || mode !== 'play') return; e.preventDefault(); Snd.init(); const i = +b.dataset.a; if (S.cd[i] > 0) { tip(`${ANI[i].n} : encore ${Math.ceil(S.cd[i])} s`, 1.6); return; } setArm(arm === i ? -1 : i); if (arm >= 0) { tip(['Touche les machines à charger', 'Touche la zone à aveugler', 'Touche l’endroit où il doit courir'][i], 5); pid = e.pointerId; armDrag = true; } });
+const setArm = i => { arm = i; [...$('alli').children].forEach((b, k) => b.classList.toggle('on', k === i)); }; let armDrag = false;
+const sapE = document.querySelector('.sap'), el = { sv: $('sv'), inc: $('inc'), b: $('svb'), vt: $('vt'), now: $('now'), yr: $('yr') }, tx = (e, t) => { if (e.t !== t) { e.t = t; e.textContent = t; } };
+function hud() {
+  tx(el.sv, String(floor(S.sap))); const i = S.inc; tx(el.inc, (i >= 0 ? '+' : '−') + Math.abs(i).toFixed(1).replace('.', ',') + ' /s'); el.b.style.transform = `scaleX(${(S.sap / S.cap).toFixed(3)})`; tx(el.vt, round(S.green * 100) + ' %'); let t = S.ts > 0 ? S.ts : 0; for (let k = 0; k < S.season; k++) t += S.q.dur[k]; el.now.style.left = (min(1, t / total) * 100).toFixed(2) + '%'; el.yr.classList.toggle('cold', S.season === 2 && S.ts > S.q.dur[2] - 25);
+  [...$('alli').children].forEach((b, k) => { const v = max(0, S.cd[k] / (ANI[k].cd * Math.pow(.5, S.dons[9]))).toFixed(2); if (b.v !== v) { b.v = v; b.cd.style.transform = `scaleY(${v})`; } });
+}
+/* choix de l'espece, au-dessus de la parcelle */
+let popN = null; const pop = $('pop');
+function openPop(n) { popN = n; const [x, y] = Draw.screen(n.x, n.y); pop.innerHTML = SPS.map((s, i) => `<button data-s="${i}" class="${S.sap < S.plantCost(i) ? 'ko' : ''}"><canvas width="128" height="116"></canvas><b>${s.n}</b><span>${['défend', 'abreuve', 'vieillit'][i]}</span><em>${S.plantCost(i)}</em></button>`).join(''); [...pop.children].forEach((b, i) => thumb(b.firstChild, Draw.ESP[i] + Draw.tier(S.up[3 + i]))); pop.hidden = false; const W = G.V.cw; pop.style.left = max(10, min(W - 310, x - 150)) + 'px'; pop.style.top = (y > 300 ? y - 172 : y + 34) + 'px'; Draw.hint.x = City.vx(n.x, n.y); Draw.hint.y = City.vy(n.x, n.y) * G.KY; Draw.hint.r = 2.3; Snd.play('bois', 7, .4); }
+function openFeed(n) { popN = n; const [x, y] = Draw.screen(n.x, n.y), c = S.feedCost(n), a = n.age > 22 ? 'adulte' : 'jeune'; pop.innerHTML = `<button data-f="1" class="${S.sap < c ? 'ko' : ''}"><b>Nourrir</b><span>${SPS[n.sp].n} ${a}. Elle grandit de 25 s d’un coup.</span><em>${c}</em></button>`; pop.hidden = false; pop.style.left = max(10, min(G.V.cw - 310, x - 150)) + 'px'; pop.style.top = (y > 300 ? y - 135 : y + 30) + 'px'; Draw.hint.x = City.vx(n.x, n.y); Draw.hint.y = City.vy(n.x, n.y) * G.KY; Draw.hint.r = S.reach(n); Snd.play('bois', 7, .4); }
+const closePop = () => { popN = null; pop.hidden = true; Draw.hint.r = 0; };
+pop.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !popN) return; if (b.dataset.f) { if (S.feed(popN)) { closePop(); vib(15); } else no(); return; } const s = +b.dataset.s; if (S.plant(popN, s)) { closePop(); once('esp' + s, ['La ronce griffe toute machine qui passe près d’elle.', 'Le saule double presque l’eau des sources voisines.', 'Près du champignon, les racines durcissent plus vite.'][s], 4); } else no(); });
+const no = () => { sapE.classList.remove('no'); void sapE.offsetWidth; sapE.classList.add('no'); Snd.play('bois', -7, .5); tip('Pas assez de sève. Relie de l’eau.', 2); };
+
+/* ------------------------------------------------------------ doigt */
+const pad = $('pad'), w0 = { x: 0, y: 0 }, w1 = { x: 0, y: 0 }, costE = $('cost'); let pid = null, sx = 0, sy = 0, mx = 0, my = 0, moved = false, tapC = null, tapN = null, drawing = false;
+const loc = e => { const r = pad.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; };
+function drop() { if (drawing) S.cancel(); drawing = false; pid = null; touching = false; armDrag = false; costE.classList.remove('on'); closePop(); setArm(-1); }
+pad.addEventListener('pointerdown', e => {
+  Snd.init(); if (mode !== 'play' || pid !== null) return; e.preventDefault(); touching = true; pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (_) { } loc(e); sx = mx; sy = my; moved = false; Draw.world(mx, my, w0); if (S.zen) return; if (popN) { closePop(); tapC = tapN = null; drawing = false; return; }
+  if (arm >= 0) { fire(); return; } tapC = tapN = null; let b = .75; for (const c of S.cuts) { const d = hypot(c.x - w0.x, c.y - w0.y); if (d < b) { b = d; tapC = c; } } b = .8; if (!tapC) for (const n of S.N) if (n.k === 'terre' && n.lnk) { const d = hypot(n.x - w0.x, n.y - w0.y); if (d < b) { b = d; tapN = n; } }
+  drawing = !!S.begin(w0.x, w0.y); if (!drawing && !tapC && !tapN) tip('Pars d’un arbre ou d’une racine vivante.', 2);
+});
+function fire() { S.cast(arm, w0.x, w0.y); setArm(-1); tipT = 0; }
+addEventListener('pointermove', e => { if (e.pointerId !== pid) return; loc(e); if (armDrag) return; if (!moved && hypot(mx - sx, my - sy) > 9) moved = true; });
+const up = e => {
+  if (e.pointerId !== pid) return; pid = null; touching = false; loc(e); if (armDrag) { armDrag = false; if (e.type === 'pointerup' && my < G.V.ch - 118 && arm >= 0) { Draw.world(mx, my, w0); fire(); } return; } costE.classList.remove('on'); if (mode !== 'play' || S.zen) { S.cancel(); drawing = false; return; }
+  if (!moved) { S.cancel(); drawing = false; if (tapC) { if (!S.mend(tapC)) no(); } else if (tapN && tapN.sp < 0) openPop(tapN); else if (tapN && tapN.age < 62 && !S.over) openFeed(tapN); else if (tapN) { const s = SPS[tapN.sp]; tip(`${s.n} ${tapN.age > 62 ? 'vénérable' : tapN.age > 22 ? 'adulte' : 'jeune'}. ${s.d}.`, 2.6); Draw.hint.x = City.vx(tapN.x, tapN.y); Draw.hint.y = City.vy(tapN.x, tapN.y) * G.KY; Draw.hint.r = S.reach(tapN); hintT = 2; } return; }
+  if (drawing) { drawing = false; track(); if (e.type === 'pointerup' && S.commit()) { } else { if (S.P.n > 3 && !S.P.ok && S.sap < 5) no(); S.cancel(); } }
+}; addEventListener('pointerup', up); addEventListener('pointercancel', up); let hintT = 0;
+pad.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); addEventListener('contextmenu', e => e.preventDefault());
+function track() { Draw.world(mx, my, w1); S.drag(w1.x, w1.y); }
+function trackUI() { track(); const p = S.P, ok = p.m === p.n; costE.classList.toggle('on', p.n > 2); costE.classList.toggle('bad', !ok); tx(costE, ok ? '−' + round(p.cost) : p.cost > S.sap ? 'manque ' + Math.ceil(p.cost - S.sap) : 'hors du quartier'); costE.style.transform = `translate(${max(4, min(G.V.cw - 90, mx - 24))}px,${max(100, my - 78)}px)`; }
+
+/* ------------------------------------------------------------ premiers pas */
+const gh = Draw.ghost;
+function guide() {
+  gh.on = false; if (mode !== 'play' || S.over || S.zen) return; const g = save.tip;
+  if (cur === 0 && !inf) {
+    if (!g.eau) { const w = S.N.filter(n => n.k === 'eau' && n.res > 0 && S.seen(n.x, n.y)); if (w.some(n => n.lnk)) { g.eau = 1; store(); tip('L’eau remonte vers ton arbre. C’est ta sève.', 4, 'eau2'); return; } const n = w.sort((a, b) => hypot(a.x - S.mo.x, a.y - S.mo.y) - hypot(b.x - S.mo.x, b.y - S.mo.y))[0]; if (n && !drawing) { gh.on = true; gh.tap = false; gh.a = S.mo; gh.b = n; } if (S.t > 3) tip('Glisse le doigt de ton arbre jusqu’à l’eau.', .6, 'g'); return; }
+    if (!g.sol && S.t > 5) { if (S.N.some(n => n.sp >= 0)) { g.sol = 1; store(); return; } const l = S.N.find(n => n.k === 'terre' && n.lnk); if (l) { if (!popN) { gh.on = true; gh.tap = true; gh.a = gh.b = l; } if (tipT <= 0) tip('Touche la pousse et choisis un arbre.', .6, 'g'); return; } const n = S.N.filter(n => n.k === 'terre' && S.seen(n.x, n.y)).sort((a, b) => hypot(a.x - S.mo.x, a.y - S.mo.y) - hypot(b.x - S.mo.x, b.y - S.mo.y))[0]; if (n && !drawing && S.sap > 18) { gh.on = true; gh.tap = false; gh.a = S.mo; gh.b = n; if (tipT <= 0) tip('Relie maintenant une parcelle de terre brune.', .6, 'g'); } return; }
+    if (S.season >= 1 && !g.coeur) { const h = S.N.find(n => n.k === 'coeur'); if (h.att > 0) { g.coeur = 1; store(); tip('Tes racines fendent le moteur. Plus elles sont vieilles, plus elles forcent.', 6, 'c'); } else if (S.seen(h.x, h.y, -.4) && tipT <= 0) tip('Relie une racine au moteur orange pour le fendre.', 1, 'g'); }
+  }
+  if (S.season === 2 && S.ts > 20 && tipT <= 0) once('hiver', 'L’hiver approche. Remplis ta réserve de sève.');
+}
+
+/* ------------------------------------------------------------ boucle */
+const perf = { n: 0, cpu: 0, worst: 0 }; let hudT = 0, slow = 0, nf = 0, sumT = 0;
+function loop(now) {
+  requestAnimationFrame(loop); if (G.lost || mode === 'load' || (mode === 'pause' && last === -1)) { return; } if (!last || last < 0) { last = now; if (mode !== 'pause') return; } let dt = (now - last) / 1000; last = now; adapt(dt); dt = min(dt, .05); const t0 = M.prof ? performance.now() : 0;
+  if (mode === 'play') {
+    if (drawing && moved) trackUI(); if (slowmo > 0) slowmo -= dt; acc += dt * (slowmo > 0 ? .3 : 1); let k = 0; while (acc >= S.DT && k++ < 4) { if (M.bot) M.bot(); S.step(touching); acc -= S.DT; } if (acc > S.DT) acc = 0; hudT += dt; if (hudT > .12) { hudT = 0; hud(); guide(); }
+    if (S.zen && S.zt > 6 && S.zt < 6.05) zenSay('L’hiver tombe.', 'Elles s’épuisent. Toi, tu peux attendre.'); if (S.zen && S.zt > 14 && S.zt < 14.05) zenSay('Encore un peu.', ''); if (hintT > 0) { hintT -= dt; if (hintT <= 0) Draw.hint.r = 0; }
+    if (overT > 0) { overT -= dt; if (overT <= 0) over(); }
+  }
+  if (tipT > 0) { tipT -= dt; if (tipT <= 0) tipE.classList.remove('on'); } if (banT > 0) { banT -= dt; if (banT <= 0) ban.classList.remove('on'); }
+  Draw.frame(mode === 'pause' || mode === 'pick' ? dt * .25 : dt, mode === 'play' ? min(1, acc / S.DT) : 1, drawing && moved ? S.P : null); if (mode === 'pause') last = -1;
+  let dg = 0; if (mode === 'play') for (const m of S.mob) if (!m.wreck) dg++; Snd.tick(mode === 'home' ? .3 : S.green, min(1, dg / 9), S.season, mode === 'home'); if (t0) { const c = performance.now() - t0; perf.n++; perf.cpu += c; perf.worst = max(perf.worst, c); }
+}
+/* resolution adaptative : si l'appareil ne tient pas ~55 i/s, on allege une fois pour toutes */
+function adapt(dt) { if (dt > .2) return; nf++; sumT += dt; if (nf < 75) return; const m = sumT / nf; nf = sumT = 0; if (m > .0195) { if (++slow >= 2 && G.V.q > .56) { G.V.q *= .84; slow = 0; G.size(); } } else slow = 0; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') pause(true); Snd.pause(true); } else { last = 0; if (mode !== 'pause') Snd.pause(false); } });
+let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { insets(); G.size(); if (mode === 'home') tags(); if (mode === 'pause') last = 0; }, 80); }); addEventListener('keydown', e => { if (e.key === 'Escape') window.goBack(); });
+function insets() { const c = getComputedStyle($('hud')), t = parseFloat(c.top) || 12; G.V.top = t + 82; G.V.bot = 30 + (parseFloat(getComputedStyle($('alli')).bottom) || 16) + 62; }
+/* bouton retour Android : true = gere par le jeu */
+window.goBack = () => { if ($('sheet').classList.contains('on')) { $('sheet').classList.remove('on'); return true; } if (popN) { closePop(); return true; } if (mode === 'pick') return true; if (mode === 'play') { pause(true); return true; } if (mode === 'pause') { Snd.pause(false); home(); return true; } if (mode === 'over') { home(); return true; } return false; };
+const M = window.M = { openPop, S, G, Draw, save, perf, prof: false, bot: null, start, home, over, card, epilogue, get mode() { return mode; }, hud, setLast: () => { last = 0; } };
+(async () => { Snd.set(!!save.snd); await G.load(); insets(); G.size(); if (document.fonts) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); if (save.runs) home(); else { cur = 0; start(0); } requestAnimationFrame(loop); })().catch(e => { $('load').innerHTML = '<p>Le jeu n’a pas pu démarrer : ' + e.message + '</p>'; });
+}
