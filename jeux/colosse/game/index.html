@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Colosse</title>
+<meta name="claude:search" content="Colosse est un jeu mobile d'escalade à un doigt, en français. On étire et on relâche pour bondir de prise en prise sur un géant vivant qui marche, respire et se secoue, jusqu'à son front où l'on chante une berceuse pour l'apaiser. Aventure illustrée en 2D, cinq colosses de pierre, de lave, de neige, de bronze et d'étoiles, dans l'esprit de Shadow of the Colossus et des jeux de fronde verticale, avec grappin, pouvoirs, événements surprises et village à faire grandir.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#1d1a26">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
+<body data-m="home" data-sheet="">
+<canvas id="c"></canvas><div id="pad"></div>
+<div id="hud"><div id="eye"><svg viewBox="0 0 48 30"><defs><clipPath id="ec"><path d="M2 15C10 3 38 3 46 15 38 27 10 27 2 15z"/></clipPath></defs><g clip-path="url(#ec)"><rect width="48" height="30" fill="#ffe7b8"/><circle cx="24" cy="15" r="8.500" fill="#ff5a36"/><circle cx="24" cy="15" r="3.800" fill="#1d1a26"/><rect id="lidT" x="0" y="-5" width="48" height="19" fill="#4b4356"/><rect id="lidB" x="0" y="15" width="48" height="16" fill="#4b4356"/></g><path d="M2 15C10 3 38 3 46 15 38 27 10 27 2 15z" fill="none" stroke="#1d1a26" stroke-width="3"/></svg></div>
+<div id="mid"><div id="en"><div id="enF"></div></div><div id="hG"></div></div><span class="lu" id="hC">0</span><button id="pa" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+<div id="alt"><div id="alT"></div><b id="alM"></b></div>
+<div id="say"></div><div id="ghost"><i></i></div>
+<main id="home"><header><h1>Colosse</h1></header>
+<section><button id="pv" aria-label="Géant précédent"><svg viewBox="0 0 24 24"><path d="M16 3L6 12l10 9z"/></svg></button><div><h2 id="gN"></h2><p id="gT"></p><div class="flo" id="gF"></div><div id="dots"></div></div><button id="nx" aria-label="Géant suivant"><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9z"/></svg></button></section>
+<nav><button class="main" id="go">Grimper</button><div class="row"><button id="bU">Améliorer</button><span class="lu" id="hP">0</span><button id="mar" hidden>Longue marche</button></div></nav></main>
+<main id="intro"><header><h2 id="iN"></h2><p id="iT"></p></header><section><p id="iS"></p><div class="rule"><b id="iR"></b><span id="iA"></span></div><button class="main" id="iG">J’y vais</button></section></main>
+<main id="camp"><header><h2 id="cT"></h2><p>Choisis un pouvoir pour la suite</p></header><section id="cL"></section></main>
+<main id="outro"><p id="oL"></p></main>
+<main id="over"><header><h2 id="oT"></h2><div class="flo" id="oF"></div><p id="oP"></p></header><section><dl><div><dt>Lucioles</dt><dd id="oC"></dd></div><div><dt>Durée</dt><dd id="oM"></dd></div></dl><button class="main" id="oA"></button><div class="row"><button id="oU">Améliorer</button><button id="oH">Accueil</button></div></section></main>
+<main id="pause"><header><h2>Pause</h2></header><section><button class="main" id="pR">Continuer</button><div class="row"><button id="sSnd"></button><button id="sVib"></button></div><div class="row"><button id="pQ">Redescendre</button></div></section></main>
+<aside id="up"><div class="top"><div id="uB"></div><span class="lu" id="uC">0</span></div><ul id="uL"></ul><button id="uX">Fermer</button></aside>
+<div id="veil"></div><div id="err"></div><div id="load">Il dort encore…</div>
+<script src="atlas.js"></script><script src="data.js"></script><script src="gfx.js"></script><script src="giant.js"></script><script src="sound.js"></script><script src="main.js"></script>
+</body></html>
