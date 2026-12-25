@@ -1,0 +1,14 @@
+/* Équilibrage en quelques secondes, sans navigateur : node test/balance.js [nuit|tout|especes] [niveau 0-4] [audace 1-4] [parties] */
+const D = require('../game/data.js'), S = require('../game/sim.js')(D), Bot = require('./bot.js');
+const [what = 'tout', up = '0', greed = '2', runs = '40', lag = '.22', err = '.38'] = process.argv.slice(2), dt = 1 / 120;
+const mean = (a, f) => a.length ? a.reduce((x, q) => x + f(q), 0) / a.length : 0, F = x => x.toFixed(2);
+function night(i, free, force) {
+  const why = {}, log = []; let cur = null; S.n.up = [+up, +up, +up, +up]; S.n.own = [0, 1, 2].slice(0, 1 + +up); S.n.comp = -1;
+  S.ev = (e, a) => { if (e === 'order') { if (force != null) { a.sp = force; a.w = ''; a.free = false; } } if (e === 'tier') cur = S.order.t; if (e === 'break') { why[a] = (why[a] || 0) + 1; log.push({ sp: S.order.sp, w: S.order.w, t: S.order.t, k: a, tier: S.g.tier, T: S.g.T }); } if (e === 'left') { why.parti = (why.parti || 0) + 1; log.push({ sp: S.order.sp, w: S.order.w, t: S.order.t, k: 'parti', tier: 0, fit: S.g.fit, L: S.g.L }); } if (e === 'candle') log.push({ sp: S.order.sp, w: S.order.w, t: S.order.t, k: 'bougie', tier: 0 }); if (e === 'born') log.push({ sp: S.order.sp, w: S.order.w, t: S.order.t, k: 'né', tier: a.tier, pf: a.perfect, pay: a.pay, out: a.sp }); };
+  const b = Bot(S, { greed: +greed, lag: +lag, err: +err, spec: D.SPECIES }); S.start(i, free); let t = 0; while (!S.n.over && t < 500) { b(dt); S.step(dt); t += dt; } return { t, why, log, c: S.n.coins, h: S.n.happy, ok: S.n.happy >= S.n.goal, broke: S.n.broke, made: S.n.made, inf: !isFinite(S.g.L) };
+}
+if (what === 'especes') D.SPECIES.slice(0, 12).forEach((s, i) => { const l = []; for (let k = 0; k < +runs / 4; k++) l.push(...night(1, 0, i).log); const n = l.filter(x => x.k === 'né'); console.log(s.n.padEnd(14), 'pièces', l.length, 'durée', F(mean(n, x => x.t)), 'palier', F(mean(n, x => x.tier)), 'ratées', F(1 - n.filter(x => x.tier).length / l.length), 'casse', F(l.filter(x => x.k === 'casse').length / l.length), 'coule', F(l.filter(x => x.k === 'coule').length / l.length)); });
+else (what === 'tout' ? D.NIGHTS.slice(0, 11).map((_, i) => i).concat('libre') : [+what]).forEach(i => {
+  const r = []; for (let k = 0; k < +runs; k++) r.push(night(i === 'libre' ? 0 : i, i === 'libre')); const w = {}; r.forEach(x => { for (const k in x.why) w[k] = (w[k] || 0) + x.why[k] / r.length; }); const cw = {}; r.forEach(x => x.log.forEach(l => { const q = cw[l.w || '-'] = cw[l.w || '-'] || [0, 0]; q[0]++; if (l.tier && l.k === 'né') q[1]++; }));
+  console.log('nuit', i, 'réussie', F(mean(r, x => x.ok)), 'durée', F(mean(r, x => x.t)), 'nées', F(mean(r, x => x.made)), 'contents', F(mean(r, x => x.h)), 'éclats', F(mean(r, x => x.c)), JSON.stringify(Object.fromEntries(Object.entries(w).map(([a, b]) => [a, F(b)]))), Object.entries(cw).map(([a, b]) => a + ':' + F(b[1] / b[0])).join(' '), r.some(x => x.inf) ? 'NaN!' : '');
+});

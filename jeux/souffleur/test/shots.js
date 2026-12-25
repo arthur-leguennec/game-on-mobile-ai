@@ -1,0 +1,35 @@
+/* Captures de chaque écran et de chaque mécanique. node test/shots.js <dossier> [scène ...] ; plusieurs scènes en parallèle */
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), out = process.argv[2] + '/', only = process.argv.slice(3);
+const url = 'file://' + path.resolve(__dirname, '../game/index.html'), botSrc = fs.readFileSync(__dirname + '/bot.js', 'utf8');
+/* fast(p, s) avance la simulation sans dessiner ; until : condition d'arrêt */
+const col = `(k)=>{const c={};for(const s of k){const L=D_.SPECIES[s].l||4.6,q=[];for(let i=0;i<20;i++){const u=(i+.5)/20;q.push(s<13?Math.max(.4,M.S.ghost(s,Math.min(.93,Math.max(.09,u)))):1+.5*Math.sin(u*3.1))}c[s]={q,L,c:s%8,t:1+s%4,k:1}}return c}`;
+const setup = (p, o) => p.evaluate(([o, col]) => { window.D_ = { SPECIES }; const s = M.save; Object.assign(s, M.blank(), { tut: 9, night: 6 }, o.save || {}); if (o.col) s.col = eval(col)(o.col); s.pal = o.col ? o.col.map(k => k * 8 + k % 8) : []; }, [o, col]);
+const play = async (p, o) => { await setup(p, o); await p.evaluate(async o => { M.pend.i = o.i || 0; M.pend.free = o.free || 0; await M.begin(); if (o.w != null || o.sp != null) { Object.assign(M.order, { w: o.w || '', sp: o.sp == null ? M.order.sp : o.sp, free: !!o.f, lim: o.w === 'vite' ? 24 : 0, cl: o.cl == null ? M.order.cl : o.cl }); if (o.cl != null) M.order.txt = CLIENTS[o.cl].t[0].replace('{Un}', 'Une créature').replace('{un}', ART[M.order.sp]).replace('Une créature', ART[M.order.sp]); M.card(); } M.S.n.incAt = o.inc ? .01 : 0; const b = Bot(M.S, { spec: SPECIES, greed: o.greed || 3, err: .2 }); window.bot_ = b; }, o); await p.evaluate(o => { const n = M.n, g = M.g; let k = 0; const stop = new Function('n', 'g', 'order', 'return ' + (o.until || 'g.tier>=2')); while (k++ < 9000) { bot_(1 / 120); M.S.step(1 / 120); if (n.st === 'blow' && stop(n, g, M.order)) break; } M.bot = o.hold ? () => { } : bot_; if (o.set) Object.assign(g, o.set); }, o); };
+const SC = {
+  accueil0: async p => { await setup(p, { save: { night: 0 } }); await p.evaluate(() => M.home()); await p.waitForTimeout(1500); },
+  accueil1: async p => { await setup(p, { col: [0, 1, 2, 4, 5, 6, 7, 8, 9, 11], save: { up: [3, 3, 3, 3], coins: 640, hero: 7 } }); await p.evaluate(() => M.home()); await p.waitForTimeout(3500); },
+  leçon: async p => { await setup(p, { save: { night: 0, tut: 0 } }); await p.evaluate(() => M.home()); await p.click('#go'); await p.waitForTimeout(400); await p.click('#st'); await p.waitForTimeout(3200); await p.mouse.move(180, 330); await p.mouse.down(); await p.waitForTimeout(700); },
+  souffle: p => play(p, { i: 1, sp: 2, col: [0, 1], until: 'g.tier>=1&&n.t>3', save: { up: [0, 0, 0, 0] } }),
+  fin: p => play(p, { i: 2, sp: 7, col: [0, 1, 3, 4], until: 'g.tier>=3', save: { up: [2, 2, 2, 2], own: [0, 1, 2] } }),
+  four: p => play(p, { i: 2, sp: 0, col: [0, 1, 3, 4], until: 'g.fire&&g.dip>.95', hold: 1, save: { up: [1, 1, 1, 1] } }),
+  naissance: async p => { await play(p, { i: 2, sp: 4, col: [0, 1], greed: 2, until: 'g.tier>=2&&g.T<.49', save: { up: [2, 1, 2, 2], own: [2] } }); await p.evaluate(() => { M.bot = null; M.g.dip = 0; M.S.cut(); }); await p.waitForTimeout(500); },
+  noir: p => play(p, { i: 5, w: 'noir', cl: 3, sp: 6, col: [0, 1], until: 'n.t>4', save: { up: [1, 1, 1, 1] } }),
+  eau: p => play(p, { i: 4, w: 'eau', cl: 2, sp: 5, col: [0, 1], until: 'n.t>5', save: { up: [1, 1, 1, 1] } }),
+  vent: p => play(p, { i: 6, w: 'vent', cl: 4, sp: 7, col: [0, 1], until: 'Math.abs(g.lean)>.3&&n.t>4', hold: 1, save: { up: [2, 2, 1, 2] } }),
+  battement: p => play(p, { i: 7, w: 'beat', cl: 5, sp: 9, col: [0, 1], until: 'n.t>5', save: { up: [2, 2, 1, 2] } }),
+  chut: p => play(p, { i: 8, w: 'chut', cl: 6, sp: 10, col: [0, 1], until: 'n.t>4&&n.noise>.4', save: { up: [2, 2, 1, 2] } }),
+  chat: async p => { await play(p, { i: 3, sp: 11, w: '', cl: 0, col: [0, 1], until: 'n.t>4', hold: 1, save: { up: [0, 0, 0, 0] } }); await p.evaluate(() => { M.n.inc = 'chat'; M.n.it = 0; }); await p.waitForTimeout(500); },
+  casse: async p => { await play(p, { i: 3, sp: 5, col: [0, 1], until: 'g.tier>=2', hold: 1, save: { up: [0, 0, 0, 0] } }); await p.evaluate(() => { M.g.dan = .99; M.g.dip = 0; M.inp.down = true; M.inp.y = 13; M.g.T = .1; }); await p.waitForTimeout(420); },
+  bilan: async p => { await setup(p, { save: { night: 4, coins: 90, up: [1, 1, 1, 1] }, col: [0, 1, 2, 3, 5] }); await p.evaluate(async () => { M.pend.i = 4; await M.begin(); const b = M.bot, n = M.n; const B = Bot(M.S, { spec: SPECIES, greed: 2 }); let k = 0; while (!n.over && k++ < 40000) { B(1 / 120); M.S.step(1 / 120); } }); await p.waitForTimeout(2500); },
+  avant: async p => { await setup(p, { save: { night: 3 }, col: [0, 1, 7, 5] }); await p.evaluate(() => M.intro(3, 0)); await p.waitForTimeout(900); },
+  ameliorer: async p => { await setup(p, { save: { coins: 340, up: [2, 1, 1, 3], own: [0, 1] }, col: [0, 1, 2] }); await p.evaluate(async () => { await M.home(); M.sheet('up'); }); await p.waitForTimeout(1200); },
+  bestiaire: async p => { await setup(p, { col: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] }); await p.evaluate(async () => { await M.home(); M.sheet('col'); }); await p.waitForTimeout(1500); await p.click('[data-z="7"]'); await p.waitForTimeout(300); },
+  derniere: async p => { await setup(p, { save: { night: 11, up: [4, 4, 4, 4] }, col: [0, 1, 2, 4, 5, 7, 8, 10] }); await p.evaluate(async () => { M.pend.i = 11; await M.begin(); for (let i = 0; i < 400; i++) M.S.step(1 / 120); M.n.endk = .8; M.inp.down = true; M.inp.y = 12; }); await p.waitForTimeout(1500); },
+  ouverture: async p => { await setup(p, { save: { night: 11, up: [4, 4, 4, 4] }, col: [0, 1, 2, 4, 5, 7, 8, 10] }); await p.evaluate(async () => { M.pend.i = 11; await M.begin(); for (let i = 0; i < 400; i++) M.S.step(1 / 120); M.n.endk = .985; M.inp.down = true; M.inp.y = 12; }); await p.waitForTimeout(6000); },
+  aube: async p => { await SC.ouverture(p); await p.evaluate(() => { for (let i = 0; i < 1300; i++) M.S.step(1 / 120); }); await p.waitForTimeout(12500); },
+};
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), list = only.length ? only : Object.keys(SC);
+  const work = async () => { for (let k; k = list.shift();) { const p = await b.newPage({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 1.5, hasTouch: true }); p.on('pageerror', e => console.log('ERREUR', k, e.message, (e.stack || '').split('\n')[1])); p.on('console', m => m.type() === 'error' && console.log('CONSOLE', k, m.text())); try { await p.goto(url); await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 30000 }); await p.evaluate(s => { const e = document.createElement('script'); e.textContent = s; document.head.append(e); }, botSrc); await SC[k](p); await p.waitForTimeout(250); await p.screenshot({ path: out + k + '.png' }); } catch (e) { console.log('ECHEC', k, e.message.split('\n')[0]); } await p.close(); } };
+  await Promise.all([work(), work(), work()]); await b.close();
+})();

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Le Souffleur</title>
+<meta name="claude:search" content="Le Souffleur est un jeu mobile à un doigt, en français. On est artisan du verre : on appuie pour souffler, on glisse pour tourner la canne, on plonge la pièce dans le four, on la détache au bon moment, et le verre devient une créature vivante. Jeu d’adresse et de création en atelier nocturne éclairé par le four, avec clients étranges, bestiaire à compléter, améliorations et une vraie fin.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#120b0a">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
+<body data-m="load" data-sheet="">
+<canvas id="c"></canvas><div id="pad"></div>
+<div id="hud"><div id="cdl"><i id="cd"></i></div><div class="top"><span id="hG"></span><span id="hK"></span><span class="pc" id="hC">0</span><button id="pa" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.4v14H7zM13.600 5H17v14h-3.400z"/></svg></button></div>
+<section id="card"><canvas id="cF" width="150" height="168"></canvas><div><b id="cN"></b><p id="cT"></p><em id="cW"></em></div><canvas id="cS" width="90" height="126"></canvas><div class="lim"><i id="cL"></i></div></section>
+<div id="no" hidden>Bruit<i><b id="noB"></b></i></div>
+<div id="ti" data-t="0"><i>×4</i><i>×3</i><i>×2</i><i>×1</i></div>
+<button id="cut" aria-label="Détacher"><svg viewBox="0 0 48 48"><path d="M11 6l14 20M37 6L23 26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="15" cy="35" r="7" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="33" cy="35" r="7" fill="none" stroke="currentColor" stroke-width="4"/></svg><span id="cutS"></span></button></div>
+<div class="pop"></div><div class="pop"></div><div class="pop"></div><div id="say"></div><div id="bn"></div>
+<main id="home"><header><h1>Le Souffleur</h1></header><nav><button class="main" id="go"></button><small id="gs"></small><div class="row"><button id="bU">Améliorer</button><button id="bC">Bestiaire</button></div><div class="row two"><button id="bN">Nuits</button><button id="bO">Réglages</button><span class="pc" id="hm">0</span></div></nav></main>
+<main id="intro"><header><small id="iN"></small><h2 id="iT"></h2></header><section><p id="iP"></p><p id="iG" class="goal"></p><h3>Qui t’accompagne cette nuit ?</h3><div id="iC"></div></section><nav><button class="main" id="st">Allumer la bougie</button><button class="alt" id="ib">Retour</button></nav></main>
+<main id="over"><header><h2 id="oT"></h2><p id="oN"></p></header><section><strong id="oS"></strong><span class="un">éclats</span><dl id="oD"></dl><button id="oU"></button><button class="main" id="again"></button><div class="row"><button id="oH">Atelier</button><button id="oUp">Améliorer</button></div></section></main>
+<main id="fin"><section><p>Au matin, le four était froid. Dans chaque maison de la rue, pourtant, une petite lueur respirait.</p><p>Au dos du mot, le vieux maître avait écrit autre chose :</p><h2>« Ce qui ne peut pas casser ne laisse pas passer la lumière. »</h2><p class="fin2">Le Souffleur</p><button class="main" id="fG">Rentrer à l’atelier</button></section></main>
+<main id="pause"><header><h2>Le verre attend</h2></header><nav><button class="main" id="re">Continuer</button><button class="alt" id="qu">Quitter la nuit</button></nav></main>
+<aside id="sheet"><div id="sheetIn"></div><button id="close">Fermer</button></aside>
+<div id="load">On allume le four…</div>
+<script src="atlas.js"></script><script src="atelier.js"></script><script src="data.js"></script><script src="sim.js"></script><script src="gfx.js"></script><script src="creatures.js"></script><script src="sound.js"></script><script src="main.js"></script>
+</body></html>
