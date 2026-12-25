@@ -35,7 +35,7 @@ header p{margin-top:10px;max-width:330px;text-wrap:balance;text-shadow:0 1px 8px
 #dots i{width:10px;height:10px;border-radius:50%;background:#1d1a26aa;box-shadow:0 0 0 2px #fff3dc77}
 #dots i.ok{background:var(--gold)}#dots i.on{box-shadow:0 0 0 3px var(--pale);transform:scale(1.25)}
 .flo{display:flex;gap:6px;justify-content:center;margin-top:9px}
-.flo i{width:26px;height:26px;background:#1d1a2699;clip-path:polygon(50% 0,61% 23%,85% 15%,77% 39%,100% 50%,77% 61%,85% 85%,61% 77%,50% 100%,39% 77%,15% 85%,23% 61%,0 50%,23% 39%,15% 15%,39% 23%)}
+.flo i{width:26px;height:26px;background:#fff3dc3d;clip-path:polygon(50% 0,61% 23%,85% 15%,77% 39%,100% 50%,77% 61%,85% 85%,61% 77%,50% 100%,39% 77%,15% 85%,23% 61%,0 50%,23% 39%,15% 15%,39% 23%)}
 .flo i.on{background:radial-gradient(circle,#ffd166 24%,#ff7a52 27%)}
 #intro section,#over section,#pause section{background:var(--ink);padding:18px;border-radius:6px;text-align:left}
 #intro section>p{font-size:17px;margin-bottom:14px}

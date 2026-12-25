@@ -1,6 +1,6 @@
 /* Pilote aux reflexes et a la visee humains, injecte par les tests (jamais livre avec le jeu).
    Il ne voit que ce qu'un joueur voit et n'agit que par le doigt : M.down / M.move / M.release. */
-window.BOT = (skill = 1) => {
+window.BOT = (skill = 1, lent = 1) => {
   const { R, P, H, AIM } = M, gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.0, W = innerWidth, HH = innerHeight, F = Math.min(W, HH * .62) * .34;
   let st = null, wait = .5, tries = 0, goal = null, seen = 0, airT = 0, tapped = false, holdT = 0, sT = 0, g2 = 0, nextTap = 0, songN = -1, songOff = 0, shSeen = 0, prevMode = '';
   const usable = h => h.on && h.off <= 0 && h !== P.h && !(h.t === 13 && R.col >= 0 && h.c !== R.col);
@@ -20,7 +20,7 @@ window.BOT = (skill = 1) => {
     if (R.sh) { shSeen += dt; if (shSeen > .35 + Math.random() * .1 && !AIM.down && P.h && !M.stand(P.h.t)) { M.down(W / 2, HH * .6); st = 'grip'; } if (st === 'grip') return; } else { shSeen = 0; if (st === 'grip') { M.release(); st = null; wait = .3; } }
     if (P.st === 'hang' || P.st === 'stand') {
       airT = 0; tapped = false; if (P.st === 'stand' && P.h.res > .05 && P.en < P.enM * .8 && P.h.t !== 16 && st === null && !(P.h.t === 15)) return; if (P.h.t === 14 && P.h.st < 2.5) return; if (P.h.t === 15 && P.h.st < 3.5) return; if (P.h.b === M.handB && R.ev && R.ev.k === 'main' && R.ev.s < 2) return;
-      wait -= dt * (P.h.t === 7 || P.h.t === 8 && M.hot(P.h) > .1 ? 2 : 1); if (wait > 0) return;
+      wait -= dt / lent * (P.h.t === 7 || P.h.t === 8 && M.hot(P.h) > .1 ? 2 : 1); if (wait > 0) return;
       if (st === null) { goal = pick(); if (!goal) { wait = .5; tries++; return; } M.down(W / 2, HH * .6); st = 'aim'; wait = .22 + Math.random() * .15; aim(goal, 1.6 / skill); }
       else if (st === 'aim') { if (AIM.hit && (AIM.hit === goal.h || AIM.hit.y > P.y + 1 || AIM.hit.main > R.prog) || tries > 7) { if (Math.random() < .85) { aim(goal, 0); } M.release(); st = null; wait = .22 + Math.random() * .3 / skill; tries = 0; } else { tries++; if (tries % 4 === 3) goal = pick() || goal; aim(goal, 1.1 / skill); wait = .16 + Math.random() * .1; } }
     } else { if (st === 'aim') { M.release(); st = null; } wait = Math.max(wait, .22 + Math.random() * .2 / skill); if (P.st === 'air') { airT += dt; if (!P.tgt && !tapped && P.vy < 3 && airT > .3 && P.ch > 0 && Math.random() < .03) { tapped = true; M.down(W / 2, HH / 2); M.release(); } } }

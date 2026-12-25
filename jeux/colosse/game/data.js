@@ -2,7 +2,7 @@
 /* Colosse - les geants, leur caractere, leur chemin ; evenements, pouvoirs, ameliorations. */
 const GEANTS = [
   {
-    nom: 'Mousse', titre: 'le Dormeur des bois', village: 'Hautemousse',
+    nom: 'Mousse', fat: 1, titre: 'le Dormeur des bois', village: 'Hautemousse',
     regle: 'Il respire', aide: 'Bondis quand il inspire : la poussée te porte bien plus haut.',
     intro: 'Mousse portait Hautemousse sans un bruit depuis trois cents ans. Cette nuit, il a gémi.',
     peine: 'Des harpons, plantés là par des chasseurs. Tire-les.',
@@ -18,7 +18,7 @@ const GEANTS = [
     bras: [['thigh', 13, 58], ['hand', 25, 52], ['fore', 24, 66], ['fore', 19, 80, 'rest'], ['arm', 17, 95], ['arm', 12, 108], ['arm', 9, 124], ['torso', 3, 134]],
   },
   {
-    nom: 'Braise', f: 1, titre: 'la Colère des profondeurs', village: 'Cendrelune',
+    nom: 'Braise', fat: 0.8, f: 1, titre: 'la Colère des profondeurs', village: 'Cendrelune',
     regle: 'Vagues de chaleur', aide: 'Le feu monte par vagues. Une prise qui rougit brûle : change de main.',
     intro: 'Sous Cendrelune, la lave s’était tue. On a muré ses cheminées pour dormir tranquille. Braise étouffe.',
     peine: 'Des cheminées murées. Frotte pour libérer le souffle.',
@@ -33,7 +33,7 @@ const GEANTS = [
     bras: [['thigh', 13, 49], ['hand', 28, 42], ['fore', 28, 57], ['fore', 23, 71, 'rest'], ['arm', 20, 86], ['arm', 14, 100], ['arm', 10, 116], ['torso', 3, 122]],
   },
   {
-    nom: 'Givre', f: 1, titre: 'la Veuve des neiges', village: 'Blancherive',
+    nom: 'Givre', fat: 0.8, f: 1, titre: 'la Veuve des neiges', village: 'Blancherive',
     regle: 'Le vent et la glace', aide: 'La glace glisse sous tes doigts et le vent dévie tes bonds : vise contre lui.',
     intro: 'Givre marche en rond depuis l’hiver dernier. Elle cherche quelque chose. Blancherive a le mal de mer.',
     peine: 'Son cœur a gelé par endroits. Pose ta main et réchauffe-le.',
@@ -48,7 +48,7 @@ const GEANTS = [
     bras: [['thigh', 12, 60], ['hand', 24, 50], ['fore', 23, 66], ['fore', 19, 82, 'rest'], ['arm', 17, 100], ['arm', 13, 116], ['arm', 10, 134], ['torso', 3, 145]],
   },
   {
-    nom: 'Carillon', titre: 'le Géant des heures', village: 'Midi-le-Vieux',
+    nom: 'Carillon', fat: 1.35, titre: 'le Géant des heures', village: 'Midi-le-Vieux',
     regle: 'La mécanique', aide: 'Accroche les roues au vol. À chaque heure qui sonne, elles changent de sens.',
     intro: 'Bâti pour sonner l’heure exacte, Carillon porte Midi-le-Vieux depuis mille ans. Hier, il a sonné treize coups.',
     peine: 'Des chaînes, pour qu’il ne s’arrête jamais. Brise les cadenas au bon moment.',
@@ -63,7 +63,7 @@ const GEANTS = [
     bras: [['thigh', 10, 58], ['hand', 25, 52], ['fore', 26, 66], ['fore', 20, 80, 'rest'], ['arm', 16, 94], ['arm', 12, 108], ['arm', 8, 126], ['torso', 3, 135]],
   },
   {
-    nom: 'Veilleuse', f: 1, titre: 'Celle qui porte ton village', village: 'Berce-la-Nuit',
+    nom: 'Veilleuse', fat: 1.85, f: 1, titre: 'Celle qui porte ton village', village: 'Berce-la-Nuit',
     regle: 'Les étoiles jumelles', aide: 'À chaque bond, les étoiles s’échangent : vise toujours l’autre couleur.',
     intro: 'La dernière. La plus ancienne. Elle ne souffre pas, elle ne crie pas. Elle a simplement ouvert les yeux.',
     peine: 'Des fleurs d’écoute, fermées. Respire avec elle pour les ouvrir.',

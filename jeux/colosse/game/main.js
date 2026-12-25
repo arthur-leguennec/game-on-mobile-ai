@@ -31,7 +31,7 @@ const pw = id => { let n = 0; for (let i = 0; i < R.pw.length; i++) if (R.pw[i] 
 /* valeurs derivees des ameliorations et pouvoirs */
 const vMax = () => V0 * sqrt((1 + .06 * up(1)) * (1 + .25 * pw('ressort'))), reach = () => (.82 + .10 * up(2)) * (pw('lierre') ? 1.55 : 1);
 const ropeLen = () => 6 + 1.1 * up(4), ropeMax = () => [1, 2, 2, 3, 3, 4][up(3)] + 2 * pw('croc'), fallCost = () => 24 - 3 * up(5);
-const drain = () => 2.3 * (pw('souffle') ? .5 : 1) * (1 + .5 * R.aw);
+const drain = () => 1.45 * GEANTS[R.gi].fat * (pw('souffle') ? .5 : 1) * (1 + .5 * R.aw);
 
 /* ===================================================================== construction d'une ascension */
 let seed = 1; const rr = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, rs = (a, b) => a + rr() * (b - a);
@@ -120,7 +120,7 @@ function ringFx(x, y, s, r, g, b, d = .7) { fx(A.circ, x, y, 0, 0, d, .4, s, r, 
 let sayT = 0; const nb = t => t.replace(/ ([:!?;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 /* Braise, Givre et Veilleuse sont des geantes */
 const gen = t => GEANTS[R.gi].f ? t.replace(/\bIl\b/g, 'Elle').replace(/\bil\b/g, 'elle').replace('content ', 'contente ') : t;
-function say(t, s = 2.2, c = '') { const e = $('say'); e.textContent = nb(gen(t)); e.className = 'on ' + c; sayT = s; }
+function say(t, s = 2.2, c = '') { if (mode === 'over' || mode === 'home') return; const e = $('say'); e.textContent = nb(gen(t)); e.className = 'on ' + c; sayT = s; }
 const once = (k, t, s) => { if (R.seen[k]) return false; R.seen[k] = 1; say(t, s || 3.2); return true; };
 function shake(v) { camS = max(camS, v); }
 
@@ -137,18 +137,24 @@ function attach(h, quiet) {
   if (R.chainT > 0) { R.chain++; if (pw('elan') && R.chain % 3 === 0) { energy(12); ringFx(P.x, P.y, 2.4, .5, 1, .6); } } else R.chain = 0; R.chainT = 1.9;
   if (h.pom) { h.pom = 0; energy(24); Snd.play('fly', 5, .6, 1); burst(h.x, h.y, 12, 1, .5, .2, 4); say('Fruit : endurance rendue', 1.2); }
   if (h.t === 12 && !h.done) { h.done = 1; coin(3); R.aw = max(0, R.aw - .02); ringFx(h.x, h.y - .4, 4, 1, .85, .4); }
-  if (s) { P.ch = ropeMax(); P.safe = h; if (h.t === 2) camp(h); if (h.t === 3 && !h.done) startHeal(h); if (h.t === 4) startSong(h); if (h.t === 15) energy(26); }
+  if (s) { P.ch = ropeMax(); if (h.t !== 15) P.safe = h; if (h.t === 2) camp(h); if (h.t === 3 && !h.done) startHeal(h); if (h.t === 4) startSong(h); if (h.t === 15) energy(26); }
   if (h.goat) { h.goat = 0; coin(15); energy(20); Snd.play('goat', 0, .9, 1); burst(h.x, h.y + 1, 16, 1, .9, .7, 5); say('Chevrette sauvée ! +15 lucioles', 2.2, 'good'); }
   if (h.t === 5 || h.t === 9 && geyser(h) < 1.1) spring(h);
   else if (h.t === 9) once('gey', 'Un évent ! Son jet te propulse.');
   if (h.t === 7) once('crumb', 'Prise fendue : elle va céder !'); if (h.t === 6) once('vine', 'La liane se balance : lâche au bon moment.');
+}
+/* le ballon et les oies deposent toujours sur une vraie prise de la route */
+function lift(h, vy) {
+  let n = null; const g = GEANTS[R.gi].g * R.grav; for (let i = min(mains.length - 1, R.prog + 4); i > max(0, R.prog - 2) && !n; i--) { const m = mains[i], d = m.y - P.y; if (usable(m, null) && abs(m.x - P.x) < 8 && d < 5 && d > -4) n = m; }
+  P.st = 'air'; P.h = null; P.from = h; P.fromT = 2; P.y0 = P.y; P.air = 0; P.tgt = null; P.vx = 0; P.vy = vy; if (!n) return;
+  const d = n.y - P.y; P.vy = max(vy, sqrt(2 * g * max(.1, d + 1.2))); const T = (P.vy + sqrt(max(0, P.vy * P.vy - 2 * g * d))) / g; P.vx = (n.x - P.x) / T; P.tgt = n; P.eta = T; if (abs(P.vx) > .4) P.dir = P.vx > 0 ? 1 : -1;
 }
 function spring(h) { P.st = 'air'; P.h = null; P.from = h; P.fromT = .35; P.vy = sqrt(2 * GEANTS[R.gi].g * R.grav * 7.4); const n = mains[min(mains.length - 1, max(0, h.main) + 2)]; P.vx = clamp(n ? (n.x - h.x) * .8 : 0, -4.5, 4.5); P.tgt = null; P.y0 = h.y; P.sq = -1; Snd.play(h.t === 5 ? 'boing' : 'fire', 0, .8); shake(.12); if (h.t === 5) h.st = 1; else for (let i = 0; i < 12; i++) fx(A.glow, h.x + rnd(-.4, .4), h.y, rnd(-1, 1), rnd(5, 14), .7, .7, .2, 1, .5, .12, .9, true); }
 const boost = () => (R.gi === 0 && S.inh > .15 ? 1.13 : 1) * (R.hic > 0 ? 1.18 : 1);
 function launch(dx, dy, p, hitH, eta) {                 // dx,dy unitaires
   const h = P.h, v = (5 + (vMax() - 5) * p) * boost() * sqrt(R.grav > .9 ? 1 : .86); P.from = h; P.fromT = .5; P.st = 'air'; P.h = null; P.y0 = P.y; P.air = 0;
   P.vx = dx * v + (h ? clamp(h.vx, -3, 3) * .35 : 0); P.vy = dy * v + (h ? clamp(h.vy, -2, 2) * .3 : 0); P.tgt = hitH; P.eta = eta; if (abs(P.vx) > .4) P.dir = P.vx > 0 ? 1 : -1; R.jumps++;
-  energy(-(1 + 2.6 * p)); P.sq = -1; Snd.play('jump', p * 5 - 2, .5); dust(P.x, P.y - .8, 3, .7); if (boost() > 1.05) { ringFx(P.x, P.y, 3, .7, 1, .7); if (R.gi === 0 && !R.seen.insp) once('insp', 'Son souffle te porte !', 1.6); }
+  energy(-(1.5 + 3.1 * p) * (.6 + .4 * GEANTS[R.gi].fat)); P.sq = -1; Snd.play('jump', p * 5 - 2, .5); dust(P.x, P.y - .8, 3, .7); if (boost() > 1.05) { ringFx(P.x, P.y, 3, .7, 1, .7); if (R.gi === 0 && !R.seen.insp) once('insp', 'Son souffle te porte !', 1.6); }
   if (h && h.t === 7) h.st = max(h.st, 1.2);
 }
 const grav = () => GEANTS[R.gi].g * R.grav;
@@ -193,15 +199,15 @@ function stepP() {
       else if (h.t === 10) { h.slip += DT * (.5 + h.slip * .35); if (h.slip > 1.9) { P.st = 'air'; P.from = h; P.fromT = .6; P.h = null; P.vy = -1; P.vx = 0; P.y0 = P.y; Snd.play('ice', -5, .8); } }
       else if (h.t === 8) { if (hot(h) > .5) { energy(-15 * DT); P.hurt = max(P.hurt, .15); if (random() < .25) fx(A.puff, P.x + rnd(-.3, .3), P.y + .2, rnd(-.4, .4), 2, .6, .2, .7, .9, .85, .8, .35); if (!R.hotS || R.t - R.hotS > .45) { R.hotS = R.t; Snd.play('fire', 3, .5); buzz(10); } } }
       else if (h.t === 9 && geyser(h) < 1.0 && h.st > .1) spring(h);
-      else if (h.t === 14) { h.st += 0; if (h.st > 5.2) { P.st = 'air'; P.h = null; P.from = h; P.fromT = 2; P.vy = 6; P.vx = h.vx * .5; P.y0 = P.y; say('Merci, les oies !', 1.2); } }
+      else if (h.t === 14) { h.st += 0; if (h.st > 5.2 || h.st > 2 && h.y > mains[min(mains.length - 1, R.prog + 4)].y) { h.off = 9; lift(h, 6); say('Merci, les oies !', 1.2); } }
       if (P.en <= 0) exhausted();
     } else if (h.t === 16 || h.res > 0 && P.en < P.enM && !heal && !song) { const k = 22 * (1 + .15 * up(6)) * DT; energy(k); if (h.t !== 16) h.res -= k / (h.t === 2 ? 90 : 48) / (1 + .15 * up(6)); }
-    if (h.t === 15 && h.st > 5.5 || !h.on) { P.st = 'air'; P.h = null; P.from = h; P.fromT = 2; P.vy = 7; P.vx = 0; P.y0 = P.y; }
+    if (h.t === 15) { const n = mains[min(mains.length - 1, R.prog + 3)]; h.vx += (clamp((n.x - 1.5 - h.x) * .9, -2.2, 2.2) - h.vx) * .012; h.vy += (clamp((n.y + 1 - h.y) * .9, -1, 2.6) - h.vy) * .012; } if (h.t === 15 && (h.st > 5 || h.st > 2.6 && abs(h.vy) < .5) || !h.on) { h.life = -1; h.off = 9; h.vy = 5; lift(h, 6); }
   } else if (P.st === 'air') {
     P.air += DT; P.vy = max(-19, P.vy - g * DT * (pw('plume') && P.vy < 0 ? .5 : 1)); P.vx += R.wind * DT;
     if (P.tgt) { const T = P.eta - P.air; if (!usable(P.tgt, null) || T < -.5) P.tgt = null; else if (T > .03) { const ex = P.tgt.x - (P.x + P.vx * T), ey = P.tgt.y - (P.y + P.vy * T - .5 * g * T * T); P.vx += clamp(2 * ex / (T * T), -26, 26) * DT; P.vy += clamp(2 * ey / (T * T), -22, 22) * DT; } }     // la prevision tient sa promesse meme si la prise bouge
     P.x += P.vx * DT; P.y += P.vy * DT; P.rot += (clamp(-P.vx * .05, -.5, .5) - P.rot) * .08;
-    const r = reach(); let b = null, bd = 9; for (let i = 0; i < nH; i++) { const q = H[i]; if (abs(q.x - P.x) > 3 || abs(q.y - P.y) > 2 || !usable(q, P.fromT > 0 ? P.from : null)) continue; if (P.air < .1 && q !== P.tgt) continue; if (catches(q, P.x, P.y, P.vy, r)) { const d = hypot(q.x - P.x, q.y - P.y) - (q === P.tgt ? .5 : 0); if (d < bd) { bd = d; b = q; } } }
+    const r = reach(); let b = null, bd = 9; for (let i = 0; i < nH; i++) { const q = H[i]; if (abs(q.x - P.x) > 3 || abs(q.y - P.y) > 2 || !usable(q, P.fromT > 0 || P.tgt ? P.from : null)) continue; if (P.air < .1 && q !== P.tgt) continue; if (catches(q, P.x, P.y, P.vy, r)) { const d = hypot(q.x - P.x, q.y - P.y) - (q === P.tgt ? .5 : 0); if (d < bd) { bd = d; b = q; } } }
     if (b) attach(b); else if (P.y < P.y0 - 12 || P.y < -3 || abs(P.x - (P.last ? P.last.x : 0)) > 16) { if (P.en - fallCost() <= 0 && !pw('phenix')) { P.en = 0; exhausted(); } else recall(); }
   } else if (P.st === 'rope') {
     P.rT += DT; const q = P.tgt; if (P.rT > .11) { const dx = q.x - P.x, dy = q.y - P.y, d = hypot(dx, dy), v = 25 * DT; if (d < .6 || P.rT > 1.4) { P.x = q.x; P.vx = dx * 2; attach(q); } else { P.x += dx / d * v; P.y += dy / d * v; P.dir = dx > 0 ? 1 : -1; P.rot = clamp(-dx / d, -.7, .7); } }
@@ -296,7 +302,7 @@ function stepWorld() {
   else { R.shT -= DT; if (R.sh === 1) { S.sh = max(S.sh, .22); shake(.05); if (R.shT < 0) { R.sh = 2; R.shT = 1.5; } } else { S.sh = 1; shake(.22); if (P.st === 'hang' && !AIM.down && !pw('ancre') && R.shT < 1.3) { knock(9, rnd(-3, 3)); say('Lâché ! Garde le doigt posé quand il secoue', 2.2, 'bad'); } if (R.shT < 0) { R.sh = 0; R.shT = rnd(19, 27); if (P.h) { say('Bien tenu', 1, 'good'); } } } }
   if (R.ev) stepEv(); else { R.evT -= DT; if (R.evT < 0 && R.sh === 0 && R.prog < R.mainN - 8 && (P.st === 'hang' || P.st === 'stand')) { if (!R.deck.length) R.deck = deck(); event(R.deck.shift()); R.evT = rnd(13, 20); } }
   if (up(7)) { R.bal -= DT; if (R.bal < 0 && P.st !== 'air' && !R.ev) { R.bal = 75 - 9 * up(7); const h = hold(15, null, 0, 0); h.x = clamp(P.x + (P.x > 0 ? -3.4 : 3.4), -60, 60); h.y = P.y + 4; h.vy = -.5; h.vx = 0; h.main = -4; h.life = 14; say(g.village + ' t’envoie un ballon', 2.4, 'good'); } }
-  for (let i = 0; i < nH; i++) { const h = H[i]; if (h.t !== 15 || !h.on) continue; h.life -= DT; h.vy += ((P.h === h ? 3.4 : h.y > P.y + 1.6 ? -.7 : 0) - h.vy) * .02; if (P.h === h) h.vx += (clamp(mains[min(mains.length - 1, R.prog + 4)].x - h.x, -2.5, 2.5) - h.vx) * .01; else h.vx *= .98; if (h.life < 0 && P.h !== h) { h.vy = 5; if (h.life < -4) h.on = false; } }
+  for (let i = 0; i < nH; i++) { const h = H[i]; if (h.t !== 15 || !h.on) continue; h.life -= DT; if (P.h !== h) { h.vy += ((h.y > P.y + 1.6 ? -.7 : 0) - h.vy) * .02; h.vx *= .98; } if (h.life < 0 && P.h !== h) { h.vy = 5; if (h.life < -4) h.on = false; } }
   for (const k of RK) if (k.on) { if (k.w > 0) { k.w -= DT; k.y = V.y + V.h * .55; } else { k.v = min(19, k.v + 26 * DT); k.y -= k.v * DT; k.r += DT * 4; if (hypot(k.x - P.x, k.y - (P.y - .3)) < 1.15 && P.hurt <= 0 && P.st !== 'recall') { k.on = false; dust(k.x, k.y, 6); if (P.st === 'stand') { energy(-10); P.hurt = .6; Snd.play('hurt', 0, .7); shake(.3); buzz(40); } else knock(12, k.x > P.x ? -3 : 3); } if (k.y < V.y - V.h) k.on = false; } }
 }
 function step() {
@@ -351,7 +357,7 @@ function backdrop(g) {
   // sol et foret au pied
   const yb = V.y - V.h * V.z * .5 - 1, L = V.x - V.w * V.z * .5 - 1, Rr = V.x + V.w * V.z * .5 + 1; const d = h[2];
   if (yb < 6) { for (let q = 0; q < 2; q++) { const sc = [1.5, .9][q], W = 58 * sc, f = [.55, .85][q], off = S.sc * f, s = [.78, .55][q] * nu; for (let i = floor((L + off) / W); i <= (Rr + off) / W + 1; i++) G.spr(A.forest0, i * W - off + q * 20, [2.4, .3][q], sc * (i & 1 ? -1 : 1), sc * 1.15, 0, col(d[0] * s + w[0] * (.34 - q * .2), d[1] * s + w[1] * (.34 - q * .2), d[2] * s + w[2] * (.34 - q * .2)), 1); } for (let i = floor((L + S.sc) / 4.1); i <= (Rr + S.sc) / 4.1 + 1; i++) { const q = ((i * 37) % 11 + 11) % 11; G.spr(q % 3 ? A.bush0 : R.gi === 2 ? A.tree2 : R.gi === 1 ? A.shard0 : A.tree0, i * 4.1 - S.sc + q * .2, .7, .7 + q * .06, .6 + q * .05, 0, col(d[0] * 1.15 * nu + w[0] * .1, d[1] * 1.15 * nu + w[1] * .1, d[2] * 1.15 * nu + w[2] * .1), .72); } G.quad(L, 1.2, Rr, 1.2, L, yb - 4, Rr, yb - 4, col(d[0] * .95 * nu + w[0] * .08, d[1] * .95 * nu + w[1] * .08, d[2] * .95 * nu + w[2] * .08), col(d[0] * .3 * nu, d[1] * .3 * nu, d[2] * .3 * nu)); }
-  if (yb < 1 && V.z < 3.5) for (let i = floor((L + S.sc) / 1.7); i <= (Rr + S.sc) / 1.7 + 1; i++) { const q = ((i * 53) % 17 + 17) % 17, y = -.5 - (q % 7) * .95, k = 1 - (q % 7) * .09, x = i * 1.7 - S.sc + q * .13; if (q % 3) G.spr(A.bush0, x, y, .34 + q * .012, .30, 0, col(d[0] * 1.5 * nu * k + w[0] * .14, d[1] * 1.5 * nu * k + w[1] * .14, d[2] * 1.5 * nu * k + w[2] * .14), .8); else G.spr(A['deb' + R.gi], x, y, .5 + q * .03, .36, 0, col(.62 * k * nu, .62 * k * nu, .66 * k * nu), 0); }
+  if (yb < 1 && V.z < 3.5) for (let i = floor((L + S.sc) / 1.7); i <= (Rr + S.sc) / 1.7 + 1; i++) { const q = ((i * 53) % 17 + 17) % 17, y = -.5 - (q % 7) * .95, k = 1 - (q % 7) * .05, x = i * 1.7 - S.sc + q * .13; if (q % 3) G.spr(A.bush0, x, y, .34 + q * .012, .30, 0, col(d[0] * 2.1 * nu * k + w[0] * .2, d[1] * 2.1 * nu * k + w[1] * .2, d[2] * 2.1 * nu * k + w[2] * .2), .6); else G.spr(A['deb' + R.gi], x, y, .5 + q * .03, .36, 0, col(.62 * k * nu, .62 * k * nu, .66 * k * nu), 0); }
   // mers de nuages a mi-hauteur
   for (let i = 0; i < 9; i++) { const y = 46 + (i * 37 % 120), f = .5, s = 1.6 + (i * 7 % 5) * .35, W = 150, x = ((i * 61.7 - (S.sc + S.t * 1.2) * .4) % W + W) % W - 75; if (abs(y - V.y) > V.h * V.z * .5 + 9 || abs(x - V.x) > V.w * V.z * .5 + 12 * s) continue; G.spr(A['cloud' + (i & 1)], x, y, s, s, 0, col(lerp(1, w[0], .35) * nu, lerp(1, w[1], .35) * nu, lerp(1, w[2], .35) * nu, .62), 0, col(w[0], w[1], w[2], .3)); }
 }
@@ -433,10 +439,10 @@ function aimDraw() {
 let camX = 0, camY = 0, camZ = 1, fall = 0;
 function camera(dt) {
   const g = GEANTS[R.gi], e = x => 1 - exp(-dt * x); let tx, ty, tz, sp = 5; const fullZ = max((g.top + 42) / V.h, 112 / V.w), fy = (g.top + 30) / 2 - 2;
-  if (mode === 'home' || mode === 'intro') { tx = 9; tz = fullZ; ty = V.h * tz * (mode === 'home' ? .225 : .20); if (body.dataset.sheet === 'up') { const b = +body.dataset.b || 0; if (b < 2) { tx = P.x; ty = P.y - V.h * .55 * .145; tz = .55; } else { K.at(B.torso, g.J.pelvis[0] - 7, g.top, o2); tx = o2.x; ty = o2.y - V.h * 3.0 * .17; tz = 3.0; } } sp = 2.6; }
+  if (mode === 'home' || mode === 'intro') { tx = 9; tz = mode === 'home' ? homeZ(g) : fullZ; ty = V.h * tz * (mode === 'home' ? .215 : .20); if (body.dataset.sheet === 'up') { const b = +body.dataset.b || 0; if (b < 2) { tx = P.x; ty = P.y - V.h * .55 * .145; tz = .55; } else { K.at(B.torso, g.J.pelvis[0] - 7, g.top, o2); tx = o2.x; ty = o2.y - V.h * 3.0 * .17; tz = 3.0; } } sp = 2.6; }
   else if (mode === 'outro') { const z = smooth(clamp((outro.t < -1e8 ? 9 : outro.t) / 5, 0, 1)); tx = lerp(P.x, 9, z); ty = lerp(P.y + 3, fy - 3, z); tz = lerp(1, fullZ * 1.05, z); sp = 3; }
   else if (pano > 0 || mode === 'camp') { const z = mode === 'camp' ? .0 : smooth(clamp((3 - pano) / .9, 0, 1)) * smooth(clamp(pano / .8, 0, 1)); tx = lerp(P.x, 9, z * .9); ty = lerp(P.y + V.h * .1, fy, z * .9); tz = lerp(1, fullZ * .98, z); sp = 9; }
-  else { let nx = P.x; const n = mains[min(mains.length - 1, R.prog + 2)]; if (n) nx = lerp(P.x, n.x, .28); tx = nx + (AIM.on ? AIM.dx * 1.2 * AIM.p : 0); ty = P.y + V.h * (P.st === 'air' && P.vy < -8 ? .02 : .13); tz = R.ev && R.ev.k === 'main' ? 1.45 : R.ev && R.ev.k === 'oies' ? 1.2 : song ? 1.25 : heal ? .88 : P.h && P.h.b && (P.h.b === B.hand || P.h.b === B.fore) ? 1.25 : 1.04; if (song) ty = P.y + V.h * .06; if (heal) { tx = P.x + 1.2; ty = P.y + 1.6; } if (P.st === 'lost') { ty = camY; sp = 1; } sp = P.st === 'recall' ? 7 : 4.6; if (intro > 0) { intro -= dt; sp = 2.2; } }
+  else { let nx = P.x; const n = mains[min(mains.length - 1, R.prog + 2)]; if (n) nx = lerp(P.x, n.x, .28); tx = nx + (AIM.on ? AIM.dx * 1.2 * AIM.p : 0); ty = P.y + V.h * (P.st === 'air' && P.vy < -8 ? .02 : .13); tz = R.ev && R.ev.k === 'main' ? (P.h && P.h.b === B.hand ? 1.7 : 2.5) : R.ev && R.ev.k === 'oies' ? 1.2 : song ? 1.25 : heal ? .88 : P.h && P.h.b && (P.h.b === B.hand || P.h.b === B.fore) ? 1.25 : 1.04; if (song) ty = P.y + V.h * .06; if (heal) { tx = P.x + 1.2; ty = P.y + 1.6; } if (P.st === 'lost') { ty = camY; sp = 1; } sp = P.st === 'recall' ? 7 : 4.6; if (intro > 0) { intro -= dt; sp = 2.2; } }
   camX += (tx - camX) * e(sp); camY += (ty - camY) * e(sp); camZ += (tz - camZ) * e(mode === 'play' && !(pano > 0) ? (intro > 0 ? 2.2 : 2.4) : sp);
   const k = camS * camS * camZ * 1.4; V.x = camX + sin(R.t * 57) * k + sin(R.t * 91) * k * .5; V.y = camY + cos(R.t * 63) * k; V.z = camZ; if (mode === 'play' && V.y < V.h * V.z * .5 - 6.5) V.y = V.h * V.z * .5 - 6.5;
 }
@@ -459,7 +465,7 @@ function draw(dt) {
   if (P.st === 'rope' && P.tgt) { const t = min(1, P.rT / .11), hx = lerp(P.x, P.tgt.x, t), hy = lerp(P.y, P.tgt.y, t); G.line(P.x, P.y + .3, hx, hy, .10, col(.92, .82, .58)); G.spr(A['hook' + tier(1)], hx, hy, .9, .9, atan2(hy - P.y, hx - P.x), LI, 0); }
   if (P.st === 'recall') G.line(P.x, P.y, P.tgt.x, P.tgt.y + 1, .08, col(.92, .82, .58));
   if (P.st === 'air' && P.ch > 0 && mode === 'play') { const h = bestRope(); if (h) { G.spr(A.circ, h.x, h.y, 1 + .1 * sin(R.t * 12), 1 + .1 * sin(R.t * 12), 0, col(.55, 1, .85, .9), 0); } }
-  if (V.z < 5 || mode === 'home') climber(dt, P.x, P.y, P.st === 'recall' ? 'rope' : P.st, mode === 'home'); aimDraw();
+  if (V.z < 5 || mode === 'home') climber(dt, P.x, P.y, P.st === 'recall' ? 'rope' : P.st, mode === 'home'); if (mode === 'home' && body.dataset.sheet === 'up' && +body.dataset.b === 1) { const x = P.x + 2.5, y = P.y + 1.7, a = -PI / 2 + .13 * sin(performance.now() * .0017); G.spr(A.glow, x, y, 4.2, 4.2, 0, col(1, .85, .5, .4, true), 0); G.line(x, y, x - cos(a) * 8, y - sin(a) * 8, .09, col(.92, .82, .58)); G.spr(A['hook' + tier(1)], x, y, 2.6, 2.6, a, LI, 0); } aimDraw();
   if (mode === 'play' && P.st !== 'lost') { const n = 22, r = 1.35, f = P.en / P.enM, y = P.y - (P.st === 'stand' ? -1 : .9), low = f < .3 ? .6 + .4 * sin(R.t * 12) : 1; if (f < .985 && P.st !== 'recall' && !song && !heal) for (let i = 0; i < n; i++) { const q = i / (n - 1), a = PI * .5 + (P.dir > 0 ? 1 : -1) * (.35 + q * 2.2), x = P.x + cos(a) * r; G.spr(A.dot, x, y + sin(a) * r, .19, .19, 0, 1 - q < f ? (f < .3 ? col(1, .35, .25, low) : f < .55 ? col(1, .78, .3) : col(.75, 1, .5)) : col(0, 0, 0, .3), 0); } }
   if (song && !song.ok) songDraw();
   for (let i = 0; i < FX.length; i++) { const f = FX[i]; if (!f.on) continue; const q = f.t / f.d, s = lerp(f.s, f.s1, f.k === A.circ ? 1 - (1 - q) * (1 - q) : q); G.spr(f.k, f.x, f.y, s, s, f.rot, col(f.r, f.g_, f.b, f.a * (1 - q * q), f.add), 0); }
@@ -513,7 +519,10 @@ function reset() {
   Object.assign(R, { t: 0, coins: 0, cf: 0, pw: [], camp: 0, prog: 0, alt: 0, aw: 0, over: 0, flow: 0, ts: 1, tsT: 1, grav: 1, wind: 0, gust: 0, gustT: 6, sh: 0, shT: 15, evT: 9, ev: null, seen: {}, deck: [], col: -1, gd: 1, ga: 0, gT: 11, chain: 0, bal: 22, falls: 0, calm: 0, calmT: 0, hic: 0, phen: 0, dream: 0, won: false, tipT: 0, jumps: 0, perf: false, dawn: 0, roped: 0, fail: '', evN: 0 }); S.hkT = S.hk = 0; heal = song = outro = null; pano = 0; AIM.on = AIM.down = false; scI = false;
   P.enM = P.en = 100 + 14 * up(0); P.ch = ropeMax(); P.dir = -1; P.rot = 0; P.vx = P.vy = 0; P.hurt = 0; P.safe = H[0]; attach(H[0], true); P.x = H[0].x; R.combo = 0; $('say').className = ''; $('ghost').className = ''; sayT = 0;
 }
-function home(i = sel) { return swap(async () => { sel = i; await giant(i, 0); reset(); mode = 'home'; R.march = 0; const g = GEANTS[i]; camX = 9; camZ = max((g.top + 42) / V.h, 112 / V.w); camY = g.top / 2; refresh(); show('home'); }); }
+/* le geant tient entre le titre et son nom */
+const homeZ = g => max((g.top + 6) / (V.h * .55), 112 / V.w);
+function homeCam(g) { camX = 9; camZ = homeZ(g); camY = V.h * camZ * .215; }
+function home(i = sel) { return swap(async () => { sel = i; await giant(i, 0); reset(); mode = 'home'; R.march = 0; const g = GEANTS[i]; camX = 9; homeCam(g); refresh(); show('home'); }); }
 const FLO = n => '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(3 - n);
 function refresh() {
   const g = GEANTS[sel], lock = sel >= save.open; $('gN').textContent = g.nom; $('gT').textContent = lock ? 'Apaise d’abord ' + GEANTS[sel - 1].nom : g.titre; $('gF').innerHTML = FLO(max(0, save.done[sel] - 1)); $('gF').style.visibility = save.done[sel] ? '' : 'hidden'; $('go').disabled = lock; $('go').textContent = lock ? 'Encore endormi' : save.done[sel] ? 'Y retourner' : 'Grimper'; $('pv').disabled = sel === 0; $('nx').disabled = sel === 4;
@@ -524,9 +533,9 @@ let choice = 0; async function begin(i, hum) {
 }
 function start() { mode = 'play'; show('play'); intro = 2.2; save.runs++; store(); hud(); if (save.tut) say('Grimpe jusqu’à son front', 2.6); Snd.play('roar', 0, .5); const g = GEANTS[R.gi], k = g.brow[1]; $('alT').innerHTML = mains.filter(h => h.t === 3 || h.t === 2).map(h => `<i class="${h.t === 3 ? 'p' : 'c'}" style="bottom:${(h.y / k * 100).toFixed(1)}%"></i>`).join(''); }
 function finish(ok_) {
-  mode = 'over'; save.coins += R.coins; store(); if (R.march && ok_) { nextMarch(); return; } const g = GEANTS[R.gi]; $('oT').textContent = ok_ ? (R.gi === 4 && !R.march ? 'Et ils marchent' : g.nom + ' est apaisé' + (g.f ? 'e' : '')) : 'Tu as lâché prise'; const pc = min(99, R.alt / g.brow[1] * 100 | 0);
+  mode = 'over'; $('say').className = ''; sayT = 0; save.coins += R.coins; store(); if (R.march && ok_) { nextMarch(); return; } const g = GEANTS[R.gi]; $('oT').textContent = ok_ ? (R.gi === 4 && !R.march ? 'Et ils marchent' : g.nom + ' est apaisé' + (g.f ? 'e' : '')) : 'Tu as lâché prise'; const pc = min(99, R.alt / g.brow[1] * 100 | 0);
   if (R.march) { save.march = max(save.march, R.march - 1); store(); $('oP').textContent = `${R.march - 1} géant${R.march > 2 ? 's' : ''} d’affilée. Record : ${save.march}.`; } else $('oP').textContent = nb(ok_ ? (R.flow < 3 ? ['Il reste des peines à guérir sur son corps.', 'Une peine guérie sur deux, et une berceuse à chanter sans faute.', R.perf ? 'Il reste une peine à guérir.' : 'Chante la berceuse sans faute pour la dernière fleur.'][R.flow] : 'Les trois fleurs ont éclos.') : `Tu étais à ${floor(R.alt)} m, ${pc} % du chemin. ${R.fail === 'chutes' ? `Tes ${R.falls} chutes t’ont épuisé : vise les replats verts pour souffler.` : 'Repose-toi sur les replats avant d’être à bout.'}`);
-  $('oF').innerHTML = ok_ ? FLO(R.flow) : ''; $('oC').textContent = '+' + R.coins; $('oM').textContent = `${floor(R.t / 60)} min ${String(floor(R.t % 60)).padStart(2, '0')}`; $('oA').textContent = ok_ && sel < 4 && R.gi === sel && !R.march ? 'Géant suivant' : 'Regrimper'; $('oA').dataset.nx = ok_ && R.gi < 4 && !R.march ? 1 : ''; refresh(); show('over');
+  $('oF').innerHTML = ok_ ? FLO(R.flow) : ''; $('oC').textContent = '+' + R.coins; $('oM').textContent = `${floor(R.t / 60)} min ${String(floor(R.t % 60)).padStart(2, '0')}`; $('oA').textContent = ok_ && R.gi < 4 && !R.march ? 'Géant suivant' : 'Regrimper'; $('oA').dataset.nx = ok_ && R.gi < 4 && !R.march ? 1 : ''; refresh(); show('over');
 }
 /* la longue marche : geants et humeurs au hasard, l'endurance et les pouvoirs se gardent */
 async function march() { R.march = 1; await begin(random() * 5 | 0, 1 + (random() * 5 | 0)); R.march = 1; }
@@ -544,5 +553,5 @@ let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout
 /* bouton retour Android : true = gere par le jeu */
 window.goBack = () => { if (busy || mode === 'camp' || mode === 'outro') return true; if (body.dataset.sheet) { body.dataset.sheet = ''; return true; } if (paused) { pause(false); return true; } if (mode === 'play') { pause(true); return true; } if (mode === 'intro' || mode === 'over') { home(R.gi); return true; } return false; };
 const M = window.M = { bot: false, prof: false, god: false, pilot: null, R, P, H, AIM, S, V, save, perf, step, start, begin, home, take, down, move, release, event, draw, atelier, giant, reset, reach, vMax, usable, boost, grav, startHeal, startSong, win, finish, cards, stand, T_, hot, geyser, bestRope, get mains() { return mains; }, get mode() { return mode; }, get heal() { return heal; }, get song() { return song; }, get outro() { return outro; }, get pano() { return pano; }, get nH() { return nH; }, tickPos() { K.step(DT); pos(); }, settle(n) { for (let i = 0; i < n; i++) { camera(.03); } } };
-(async () => { Snd.set(!!save.snd); await G.load(); sel = min(save.open - 1, 4); await giant(sel, 0); reset(); mode = 'home'; const g = GEANTS[sel]; camX = 9; camY = g.top / 2; camZ = max((g.top + 42) / V.h, 112 / V.w); refresh(); show('home'); for (let i = 0; i < 60; i++) step(); draw(.016); if (document.fonts) await Promise.race([document.fonts.ready, wait(1500)]); requestAnimationFrame(frame); body.classList.add('ready'); for (let i = 0; i < 5; i++) if (i !== sel && i <= save.open) await fetchG(i).catch(() => { }); })().catch(e => { $('load').textContent = 'Le jeu n’a pas pu démarrer : ' + e.message; });
+(async () => { Snd.set(!!save.snd); await G.load(); sel = min(save.open - 1, 4); await giant(sel, 0); reset(); mode = 'home'; const g = GEANTS[sel]; homeCam(g); refresh(); show('home'); for (let i = 0; i < 60; i++) step(); draw(.016); if (document.fonts) await Promise.race([document.fonts.ready, wait(1500)]); requestAnimationFrame(frame); body.classList.add('ready'); for (let i = 0; i < 5; i++) if (i !== sel && i <= save.open) await fetchG(i).catch(() => { }); })().catch(e => { $('load').textContent = 'Le jeu n’a pas pu démarrer : ' + e.message; });
 }
