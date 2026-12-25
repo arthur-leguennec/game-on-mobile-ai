@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>L’Horloger des Morts</title>
+<meta name="claude:search" content="L’Horloger des Morts est un jeu mobile en français, tactique et narratif, qui se joue au doigt en portrait. Pendant douze nuits, des fantômes demandent une heure de plus à un horloger : on construit leur heure avec des rouages qui s’engrènent sur un plateau hexagonal, puis on remonte la clé avec son propre temps. Puzzle d’engrenages et de synergies, choix moraux, histoires croisées, plusieurs fins, atelier nocturne en laiton et bois.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0c1f1b">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
+<body data-m="load">
+<div id="app"><canvas id="c"></canvas><div id="pad"></div>
+<div id="hud"><button id="hrs" aria-label="Tes heures"><svg viewBox="0 0 24 24"><path d="M6 2h12v3.5c0 3-2.500 5-4.600 6.500C15.500 13.500 18 15.500 18 18.500V22H6v-3.500c0-3 2.500-5 4.600-6.500C8.500 10.500 6 8.500 6 5.500z"/></svg><b id="hN">42</b><span>heures à toi</span></button><div id="nt"></div><button id="mn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6.500h16M4 12h16M4 17.500h16"/></svg></button></div>
+<div id="rule"><b id="rN"></b><span id="rT"></span></div>
+<div id="lab"><span>Présent</span><span>Passé</span></div>
+<div id="info"></div>
+<div id="ctl"><button id="cB" aria-label="Retour">Retour</button><div id="turns"></div><button id="cG" class="go">Remonter</button></div>
+<div id="tools"><button id="tH">Conseil</button><button id="tC">Vider</button></div>
+<main id="title"><header><h1>L’Horloger<br>des Morts</h1><p id="tS"></p></header><nav><button class="go" id="tGo"></button><button id="tNew">Nouvelle partie</button><div class="row"><button id="tR">Registre</button><button id="tO">Réglages</button></div></nav></main>
+<main id="intro"><h2 id="iN"></h2><h3 id="iT"></h3><p id="iX"></p></main>
+<main id="hub"><ul id="hL"></ul><button id="hE"></button></main>
+<main id="talk"><article class="tag"><h3 id="kN"></h3><p id="kT"></p><small id="kM"></small></article><div id="kA"></div></main>
+<main id="gift"><article class="tag"><h3 id="gN"></h3><p id="gT"></p></article><ul id="gL"></ul><button id="gS">Ne rien prendre</button></main>
+<main id="dawn"><article class="tag"><h3 id="dN"></h3><p id="dT"></p></article><ul id="dL"></ul></main>
+<main id="polish"><article class="tag"><h3>L’établi au soleil</h3><p>Choisis deux rouages à polir. Chacun gagnera 3, pour toujours.</p></article><ul id="pL"></ul><button class="go" id="pG">Polir</button></main>
+<main id="end"><div class="scroll"><h2 id="eN"></h2><div id="eT"></div><ul id="eP"></ul><dl id="eS"></dl><button class="go" id="eG">Fermer le livre</button></div></main>
+<main id="sheet"><div class="tag scroll"><button id="sX" aria-label="Fermer">×</button><div id="sB"></div></div></main>
+<div id="veil"></div></div>
+<script src="art.js"></script><script src="sim.js"></script><script src="story.js"></script><script src="rules.js"></script><script src="gfx.js"></script><script src="sound.js"></script><script src="main.js"></script>
+</body></html>
