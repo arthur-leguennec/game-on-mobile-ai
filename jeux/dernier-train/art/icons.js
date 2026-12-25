@@ -1,0 +1,3 @@
+/* Rasterise game/icons.js en PNG 44x44 blancs : node art/icons.js <dossier> */
+const { chromium } = require('playwright'), I = require('../game/icons.js'), fs = require('fs'), out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 44, height: 44 } }); for (const k in I) { await p.setContent(`<body style="margin:0;background:transparent"><svg width="44" height="44" viewBox="-1 -1 26 26" fill="#fff" fill-rule="evenodd" style="display:block"><path d="${I[k]}"/></svg>`); await p.screenshot({ path: `${out}/${k}.png`, omitBackground: true }); } await b.close(); })();

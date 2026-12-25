@@ -1,0 +1,4 @@
+/* node test/sweep.js '{"vw":.9}'  -> taux de reussite par strategie et niveau */
+const { play, C, D } = require('./bot.js'); Object.assign(C.TU, JSON.parse(process.argv[2] || '{}')); const N = 40, o = [];
+for (const [lv, l] of [[0, 0], [1, 2], [3, 5], [5, 9]]) { const r = []; for (const k of ['passif', 'hasard', 'charbon', 'monde', 'adroit']) { let w = 0, st = 0; for (let i = 0; i < N; i++) { const s = C.freshSave(); s.nights = 5; for (const u of D.UPS) if (lv || !['cuisine', 'serre', 'theatre'].includes(u.k)) s.up[u.k] = lv; if (lv) s.train = lv > 1 ? ['voiture', 'cuisine', 'serre', 'theatre'] : ['voiture', 'voiture', 'cuisine']; const q = play(s, k, { lvl: l }); w += q.win; st += q.stage; } r.push(k + ' ' + Math.round(w / N * 100) + '/' + (st / N).toFixed(1)); } o.push('  niv' + lv + ': ' + r.join('  ')); }
+console.log(process.argv[2] + '\n' + o.join('\n'));

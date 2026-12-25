@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Le Dernier Train</title>
+<meta name="claude:search" content="Le Dernier Train est un jeu mobile à un doigt, en français. On conduit un train de nuit vu en coupe et on ramène des voyageurs chez eux, dans un monde que le Blanc efface. On les glisse d'une voiture à l'autre, on nourrit le feu, on choisit qui monte à chaque gare. Gestion, choix et placement de voisins, proche d'un roguelite de train, avec figurines de bois, wagons-maquettes, récit et vraie fin.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17101c">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
+<body><div id="app" data-m="load">
+<canvas id="c"></canvas>
+<div id="hud"><div id="purse"></div><div id="line"></div><button id="bP" aria-label="Pause"></button></div>
+<div id="plates"></div><div id="toast"></div><div id="cap"></div>
+<div id="ctl"><button id="bW" aria-label="Sifflet"><i></i><b></b></button><div id="tk"><h3></h3><p></p><u><i></i></u></div><button id="bF" aria-label="Nourrir le feu"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle id="gauge" cx="50" cy="50" r="44" pathLength="100"/></svg><i></i><b></b></button><button id="bD" class="go">Partir</button></div>
+<div id="card"></div>
+<main id="titre"><div class="plaque"><h1>Le Dernier<br>Train</h1></div><p id="tL"></p><nav><button class="billet" id="bGo"></button><div class="row"><button id="bDep">Dépôt</button><button id="bCar">Carnet</button><button id="bSnd" aria-label="Son"></button></div></nav></main>
+<main id="depot"><header><button class="back" data-go="titre" aria-label="Retour"></button><h2>Le dépôt</h2><span class="lu"></span></header><section><div class="tabs" id="dT"></div><div id="dL"></div></section></main>
+<main id="carnet"><header><button class="back" data-go="titre" aria-label="Retour"></button><h2>Carnet de route</h2></header><div class="tabs" id="cT"></div><div id="cL"></div></main>
+<div id="map"><header><h2>Quelle voie ?</h2><p></p></header><div id="mapIn"></div></div>
+<div id="sheet"><div id="sh"></div></div>
+<div id="load">Le quai se remplit…</div>
+</div>
+<script src="atlas.js"></script><script src="icons.js"></script><script src="data.js"></script><script src="core.js"></script><script src="gfx.js"></script><script src="sound.js"></script><script src="scene.js"></script><script src="main.js"></script>
+</body></html>
