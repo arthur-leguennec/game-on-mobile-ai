@@ -170,14 +170,14 @@ const Jeu = (() => {
   }
 
   /* ------------------------------------------------------------------ mini-jeux */
-  const J = {}, attend = (el, f) => new Promise(r => { const h = async e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const x = await f(b); if (x !== undefined) { el.removeEventListener('click', h); r(x); } }; el.addEventListener('click', h); }), rate = b => { b.classList.remove('faux'); void b.offsetWidth; b.classList.add('faux'); Son.joue('faux'); vibre(30); };
+  const J = {}, attend = (el, f) => new Promise(r => { let pris = 0; const h = async e => { const b = e.target.closest('button'); if (!b || b.disabled || pris) return; pris = 1; let x; try { x = await f(b); } finally { pris = 0; } if (x !== undefined) { el.removeEventListener('click', h); r(x); } }; el.addEventListener('click', h); }), rate = b => { b.classList.remove('faux'); void b.offsetWidth; b.classList.add('faux'); Son.joue('faux'); vibre(30); };
   J.rite = async o => {
     let fautes = 0; const AC = [['braise', 'La lanterne à l’eau', 'lanterne'], ['pierre', 'La pierre à l’eau', 'pierre'], ['eau', 'Le bol à l’eau', 'eau'], ['voir', 'Regarder le courant', 'barque'], ['dire', 'Parler', 'parole'], ['taire', 'Se taire', 'brume']];
     for (let n = 0; n < o.tours.length; n++) {
-      const t = o.tours[n], li = t.f.map(f => L.gen(f, o.l)); pose('maoue', 'toi'); const a = trouve('maoue'); if (a) a.dit = 1.4; bulle.hidden = false; bulle.innerHTML = li.map(k => `<div class="l ${o.l}">${k.map((x, i) => mot(x, o.l, i)).join('')}</div>`).join(''); Son.parle(li.flat(), 'maoue', o.l); der = null; t.f.forEach((f, i) => note(li[i], o.l, 'Pendant le rite des lanternes.'));
-      maj = () => { if (!bulle.hidden) bulle.innerHTML = li.map(k => `<div class="l ${o.l}" >${k.map(x => mot(x, o.l, 0)).join('')}</div>`).join(''); };
+      const t = o.tours[n], li = t.f.map(f => L.gen(f, o.l)); pose('maoue', 'toi'); const a = trouve('maoue'); if (a) a.dit = 1.4; bulle.hidden = false; bulle.innerHTML = li.map(k => `<div class="l ${o.l} ${li.length > 2 ? 'pt' : ''}">${k.map((x, i) => mot(x, o.l, i)).join('')}</div>`).join(''); Son.parle(li.flat(), 'maoue', o.l); der = null; t.f.forEach((f, i) => note(li[i], o.l, 'Pendant le rite des lanternes.'));
+      maj = () => { if (!bulle.hidden) bulle.innerHTML = li.map(k => `<div class="l ${o.l} ${li.length > 2 ? 'pt' : ''}" >${k.map(x => mot(x, o.l, 0)).join('')}</div>`).join(''); };
       bas.innerHTML = `<div class="jeu"><div class="cons">${n + 1} sur 3. ${t.ok.length > 1 ? 'Deux gestes, dans l’ordre.' : 'Un geste.'}</div><div class="gr g3">${AC.map(x => `<button class="but" data-k="${x[0]}" data-ic="${x[2]}">${x[1]}</button>`).join('')}</div></div>`; poseIcones(bas); let i = 0, e = 0;
-      await attend(bas, async b => { if (!b.dataset.k) return; if (b.dataset.k === t.ok[i]) { b.classList.add('juste'); Son.joue(['braise', 'pierre', 'eau'].includes(b.dataset.k) ? 'eau' : 'roseau', i * 4); vibre(10); grainEau(); i++; e = 0; bas.querySelectorAll('.aide').forEach(x => x.classList.remove('aide')); if (i === t.ok.length) { await dodo(600); return 1; } } else { fautes++; e++; rate(b); Sc.secoue = 5; if (e > 1) bas.querySelector(`[data-k=${t.ok[i]}]`).classList.add('aide'); } });
+      await attend(bas, async b => { if (!b.dataset.k || i >= t.ok.length) return; if (b.dataset.k === t.ok[i]) { b.classList.add('juste'); Son.joue(['braise', 'pierre', 'eau'].includes(b.dataset.k) ? 'eau' : 'roseau', i * 4); vibre(10); grainEau(); i++; e = 0; bas.querySelectorAll('.aide').forEach(x => x.classList.remove('aide')); if (i === t.ok.length) { await dodo(600); return 1; } } else { fautes++; e++; rate(b); Sc.secoue = 5; if (e > 1) bas.querySelector(`[data-k=${t.ok[i]}]`).classList.add('aide'); } });
     } maj = null; bulle.hidden = true; pose('maoue', 'repos'); return { fautes };
   };
   function grainEau() { for (let i = 0; i < 12; i++) grain(1, mW * (.4 + .2 * Math.random()), pied - 40, (Math.random() - .5) * 60, -30 - 40 * Math.random(), 1.4, 1.6); }
@@ -185,9 +185,9 @@ const Jeu = (() => {
     const li = o.lignes.map(f => L.gen(f, o.l)), T = o.trous.map(t => ({ ...t, v: null })); let sel = 0, es = 0; bulle.hidden = true;
     const vis = () => li.map((k, i) => k.map((t, j) => { const q = T.find(x => x.i === i && x.j === j); return !q ? t : { ...t, g: q.v ? (q.part === 'f' ? q.v + t.g.slice(1) : t.g[0] + q.v) : null, q }; }));
     const des = () => { const V = vis(); bas.innerHTML = `<div class="jeu"><div class="tab">${V.map(k => `<div class="lig">${k.map((t, j) => t.q ? `<button class="g trou ${T[sel] === t.q ? 'sel' : ''}" data-t="${T.indexOf(t.q)}">${t.g ? dess(t.g, o.l, t.m) : `<svg viewBox="-16 -28 132 150"><path d="${L.chemin(li[t.q.i][t.q.j].g, o.l, t.q.part === 'f' ? 'r' : 'f')}${t.m.map(m => L.marque(m, o.l)).join('')}"/></svg>`}<small>${t.g && hyp(o.l)(t.g) ? esc(L.SENS[hyp(o.l)(t.g)].fr) : '?'}</small></button>` : mot(t, o.l)).join('')}</div>`).join('')}</div><div class="cons">${T[sel].part === 'f' ? 'Quelle forme entourait cette racine ?' : 'Quelle racine était dans cette forme ?'}</div><div class="rang ${o.l}">${T[sel].choix.map(c => `<button class="but" data-c="${c}" style="padding:0;display:grid;place-items:center"><span style="display:block;width:44px">${part(T[sel].part === 'f' ? c + 'e' : 'P' + c, o.l, T[sel].part)}</span></button>`).join('')}</div><button class="but plein b" data-a="ok" ${T.every(t => t.v) ? '' : 'disabled'}>Recoller les morceaux</button></div>`; bas.querySelectorAll('.g').forEach(g => g.style.animation = 'none'); };
-    bas.style.height = 'auto'; maj = des; des();
+    bas.style.height = 'auto'; bas.classList.add('trans'); maj = des; des();
     await attend(bas, b => { const d = b.dataset; if (d.t !== undefined && d.t !== '') { sel = +d.t; des(); } else if (d.c) { T[sel].v = d.c; Son.joue('tap', 2, .7); const n = T.findIndex(t => !t.v); if (n >= 0) sel = n; des(); } else if (d.a) { const bad = T.filter(t => { const g = li[t.i][t.j].g; return t.v !== (t.part === 'f' ? g[0] : g.slice(1)); }); if (!bad.length) { Son.joue('encre'); return 1; } es++; sel = T.indexOf(bad[0]); if (es > 1) bad[0].choix = bad[0].choix.filter((c, i, a) => a.length <= 2 || c === (bad[0].part === 'f' ? li[bad[0].i][bad[0].j].g[0] : li[bad[0].i][bad[0].j].g.slice(1)) || c !== bad[0].v); bad.forEach(t => t.v = null); des(); rate(bas.querySelector('.tab')); bas.querySelector('.cons').textContent = 'Les bords ne se rejoignent pas ici. Que dirait une lettre de prière ?'; } else if (d.g) fiche(d.g, d.l); });
-    maj = null; bas.style.height = ''; li.forEach((t, i) => note(t, o.l, 'Dans la lettre mouillée, envoyée par les gens de l’eau.')); return { ok: 1, es };
+    maj = null; bas.style.height = ''; bas.classList.remove('trans'); li.forEach((t, i) => note(t, o.l, 'Dans la lettre mouillée, envoyée par les gens de l’eau.')); return { ok: 1, es };
   };
   J.regard = async o => {
     const k = L.gen(o.ligne, o.l), kA = [k[1], k[2], k[0]]; let ok = 1, n = 0; bulle.hidden = true;
@@ -220,12 +220,12 @@ const Jeu = (() => {
     await attend(bas, b => { if (b.dataset.o === o.cle) { Son.joue('encre'); return 1; } if (b.dataset.o) { f2++; ob('Cela ne dit pas si Dovan a crié ou non. Regarde les mains, regarde les bouts.'); rate(bas.querySelector('.col')); } }); return { ok: fautes < 4 && f2 < 2 ? 1 : 0, fautes: fautes + f2 };
   };
   J.nuit = async o => {
-    let fautes = 0; bulle.hidden = true; for (let n = 0; n < o.tours.length; n++) {
+    let fautes = 0; bulle.hidden = true; bas.style.height = 'auto'; bas.classList.add('trans'); for (let n = 0; n < o.tours.length; n++) {
       const t = o.tours[n], q = L.gen(t.q, t.l); let e = 0; Son.parle(q, t.l === 'A' ? 'kesh' : 'dovan', t.l); Son.joue('tambour', 0, .5);
       const li = t.o.map(x => L.gen(x[1], x[0])), des = (m, aide) => { bas.innerHTML = `<div class="jeu"><div class="cons">${m || `Une voix dans le noir. ${t.t || ''}`}</div><div class="ondes">« ${L.dit(q, t.l).replace(/-/g, '‑')} »</div>${aide ? `<div class="rang ${t.l}" style="justify-content:center">${q.map(x => mot(x, t.l).replace('class="g', 'style="flex:none" class="g')).join('')}</div>` : OPT.chrono ? '<div class="tps" style="animation-duration:32s"></div>' : ''}<div class="col" style="flex:1;justify-content:center">${li.map((k, i) => `<button class="dep" data-i="${i}"><div class="${t.o[i][0]}">${k.map(x => dess(x.g, t.o[i][0], x.m)).join('')}</div><span class="fr">${L.dit(k, t.o[i][0])}<br>${enFr(k, t.o[i][0])}</span></button>`).join('')}</div><button class="but" data-a="re" style="min-height:40px">Réécouter</button></div>`; }; des(); let lent = 0; const tm = OPT.chrono ? setTimeout(() => { if (!lent && $('app').dataset.m === 'jeu') { lent = 1; fautes++; Sc.secoue = 6; Son.joue('faux'); des('Trop long. Des pas approchent. Réponds !', 1); } }, 32000) : 0;
       await attend(bas, async b => { if (b.dataset.a) { Son.parle(q, t.l === 'A' ? 'kesh' : 'dovan', t.l); return; } const i = +b.dataset.i; if (isNaN(i)) return; Son.parle(li[i], 'nahe', t.o[i][0]); if (i === t.ok) { b.classList.add('juste'); await dodo(700); return 1; } fautes++; e++; Sc.secoue = 6; const mau = t.o[i][0] !== t.l; rate(b); await dodo(250); lent = 1; des(mau ? 'Mauvais accent. Écoute : « ra, do, ka » sur les terrasses, « la, zo, ga » dans les roseaux.' : 'Un grognement. Ce n’est pas la bonne réponse.', 1); }); clearTimeout(tm);
       if (n < o.tours.length - 1) { texte('<p>Des pas s’éloignent. Tu avances.</p>', ''); await dodo(1100); }
-    } return { fautes };
+    } bas.style.height = ''; bas.classList.remove('trans'); return { fautes };
   };
 
   /* ------------------------------------------------------------------ pages a encrer */
@@ -279,7 +279,7 @@ const Jeu = (() => {
   /* ------------------------------------------------------------------ boucle de l'histoire et sauvegarde */
   const CHAMPS = ['A', 'B', 'tension', 'reg', 'faits', 'i'], photo = () => JSON.parse(JSON.stringify(Object.fromEntries(CHAMPS.map(k => [k, E[k]]))));
   async function lance() {
-    const moi = ++tour; app.dataset.m = 'jeu'; bas.classList.remove('haut'); fermeVolet(); attente = null; maj = null; surNote = null; $('sac').innerHTML = '';
+    const moi = ++tour; app.dataset.m = 'jeu'; bas.classList.remove('haut', 'trans'); bas.style.height = ''; fermeVolet(); attente = null; maj = null; surNote = null; $('sac').innerHTML = '';
     while (E.i < S.LISTE.length) {
       const [id, fn, jour] = S.LISTE[E.i]; let rejeu = null;
       if (E.base && E.base.i === E.i && E.ans) { const b = JSON.parse(JSON.stringify(E.base)); CHAMPS.forEach(k => E[k] = b[k]); rejeu = E.ans.slice(); }
