@@ -15,7 +15,7 @@ const tipE = $('tip'); let tipT = 0, tipK = '';
 function tip(t, s = 4, k = '') { if (tipT > 0 && tipK && !k) return; tipE.textContent = t; tipE.classList.add('on'); tipT = s; tipK = k; }
 function once(k, t, s = 6) { if (save.tip[k]) return false; save.tip[k] = 1; store(); tip(t, s, k); return true; }
 const ban = $('ban'); let banT = 0; function banner(a, b, s = 2.6) { ban.children[0].textContent = a; ban.children[1].textContent = b || ''; ban.classList.add('on'); banT = s; }
-const zenE = $('zen'); function zenSay(a, b) { zenE.children[0].textContent = a; zenE.children[1].textContent = b || ''; zenE.classList.toggle('on', !!a); }
+const zenE = $('zen'); function zenSay(a, b) { if (a) { banT = 0; ban.classList.remove('on'); tipT = 0; tipE.classList.remove('on'); } zenE.children[0].textContent = a; zenE.children[1].textContent = b || ''; zenE.classList.toggle('on', !!a); }
 
 /* ------------------------------------------------------------ evenements de la simulation */
 S.fx = (k, x, y, a) => {
@@ -68,14 +68,14 @@ function over() {
   const g = reward(), w = S.win, last5 = !inf && cur === 5 && S.zenDone; save.gr += g; let nw = false; if (w && !inf) { nw = save.leaf[cur] === 0; save.leaf[cur] = max(save.leaf[cur], S.leaf); if (cur === save.q && save.q < 5) save.q++; if (last5) save.end = 1; } if (inf) { if (w) save.inf++; else { save.infB = max(save.infB, save.inf); save.inf = max(0, save.inf - 2); } save.infB = max(save.infB, save.inf); } store();
   $('oT').textContent = last5 ? 'La ville respire' : w ? (S.heartsDead >= S.q.hearts ? 'Quartier repris' : 'Tu as passé l’hiver') : 'L’arbre-mère est tombé';
   $('oP').textContent = last5 ? 'Tu n’as pas gagné en frappant plus fort. Tu as duré plus longtemps.' : w ? (S.heartsDead >= S.q.hearts ? S.q.n + ' est à la forêt.' : 'Les moteurs tournent encore, mais tu es là au printemps.') : S.starve > 0 ? 'La sève a manqué en hiver. Un saule de plus, ou moins de dépenses en automne.' : 'Les machines ont atteint le tronc. Une ronce près de lui les aurait usées.';
-  $('oF').innerHTML = [1, 2, 3].map(i => LEAF.replace('<svg', `<svg class="${S.leaf >= i ? 'on' : ''}" style="animation-delay:${i * .25}s"`)).join('') + `<p>${S.leaf >= 3 ? 'Trois feuilles, rien à redire.' : S.heartsDead < S.q.hearts ? 'Fends tous les moteurs pour une feuille de plus.' : S.green < .6 ? 'Verdis 60 % du quartier pour une feuille de plus.' : ''}</p>`;
+  $('oF').innerHTML = [1, 2, 3].map(i => LEAF.replace('<svg', `<svg class="${S.leaf >= i ? 'on' : ''}" style="animation-delay:${i * .25}s"`)).join('') + `<p>${!w ? 'Il faut passer l’hiver pour gagner une feuille.' : S.leaf >= 3 ? 'Trois feuilles, rien à redire.' : S.heartsDead < S.q.hearts ? !inf && cur === 5 ? 'Entame la Centrale : l’hiver fera le reste.' : 'Fends tous les moteurs pour une feuille de plus.' : S.green < .6 ? 'Verdis 60 % du quartier pour une feuille de plus.' : ''}</p>`;
   const st = [['Verdi', round(S.green * 100) + ' %'], ['Moteurs', S.heartsDead + '/' + S.q.hearts], ['Épaves', S.kill], ['Durée', floor(S.t / 60) + ':' + String(floor(S.t % 60)).padStart(2, '0')]]; $('oS').innerHTML = st.map(s => `<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join(''); $('oG').textContent = '+' + g;
   const n = $('ag'); n.firstChild.textContent = w ? (inf ? 'Saison suivante' : last5 ? 'Saisons sans fin' : cur < 5 ? QRT[cur + 1].n : 'Recommencer') : 'Réessayer'; n.go = () => w ? (inf || last5 ? start(5, true) : start(min(5, cur + 1))) : start(cur, inf);
   $('cl').textContent = canUp() ? 'Faire grandir la forêt' : 'Retour à la clairière'; $('cl').classList.toggle('hot', canUp() > 0); show('over'); Snd.play(w ? 'coeur' : 'brame', w ? 5 : -4, .7, 1);
 }
 /* derniere image : les gens reviennent vivre dans la foret */
 function epilogue() {
-  S.zenDone = true; const L = [['Les machines se sont tues.', 'Aucune n’a été vaincue. Elles ont manqué de temps.'], ['Toi, non.', 'La patience a gagné contre la force.'], ['Alors les gens sont revenus.', 'Ils ont demandé s’il restait une place, sous les branches.']]; L.forEach((l, i) => setTimeout(() => { if (mode === 'play') zenSay(...l); }, 1500 + i * 3800)); S.last = 13; setTimeout(() => zenSay(''), 13200);
+  S.zenDone = true; const run = save.runs, L = [['Les machines se sont tues.', 'Aucune n’a été vaincue. Elles ont manqué de temps.'], ['Toi, non.', 'La patience a gagné contre la force.'], ['Alors les gens sont revenus.', 'Ils ont demandé s’il restait une place, sous les branches.']]; L.forEach((l, i) => setTimeout(() => { if (mode === 'play' && save.runs === run) zenSay(...l); }, 1500 + i * 3800)); S.last = 13; setTimeout(() => zenSay(''), 13200);
   const e = [], v = S.view, t0 = performance.now() / 1000; for (let i = 0; i < 26; i++) { const n = S.N[floor(Math.random() * S.N.length)], a = City.vx(n.x, n.y) + (Math.random() - .5) * 1.6, b = City.vy(n.x, n.y) - .5 - Math.random() * .6; if (a > v.x0 && a < v.x1) e.push({ x: a, y: b * G.KY, v: i % 4, dl: 8 + i * .12 }); } S.epi = e; for (const p of e) setTimeout(() => { p.t0 = drawT(); (S.epiOn = S.epiOn || []).push(p); Draw.setEpi(S.epiOn); }, p.dl * 1000); S.epiOn = [];
 }
 const drawT = () => Draw.env.t;
@@ -132,7 +132,7 @@ function hud() {
 /* choix de l'espece, au-dessus de la parcelle */
 let popN = null; const pop = $('pop');
 function openPop(n) { popN = n; const [x, y] = Draw.screen(n.x, n.y); pop.innerHTML = SPS.map((s, i) => `<button data-s="${i}" class="${S.sap < S.plantCost(i) ? 'ko' : ''}"><canvas width="128" height="116"></canvas><b>${s.n}</b><span>${['défend', 'abreuve', 'vieillit'][i]}</span><em>${S.plantCost(i)}</em></button>`).join(''); [...pop.children].forEach((b, i) => thumb(b.firstChild, Draw.ESP[i] + Draw.tier(S.up[3 + i]))); pop.hidden = false; const W = G.V.cw; pop.style.left = max(10, min(W - 310, x - 150)) + 'px'; pop.style.top = (y > 300 ? y - 172 : y + 34) + 'px'; Draw.hint.x = City.vx(n.x, n.y); Draw.hint.y = City.vy(n.x, n.y) * G.KY; Draw.hint.r = 2.3; Snd.play('bois', 7, .4); }
-function openFeed(n) { popN = n; const [x, y] = Draw.screen(n.x, n.y), c = S.feedCost(n), a = n.age > 22 ? 'adulte' : 'jeune'; pop.innerHTML = `<button data-f="1" class="${S.sap < c ? 'ko' : ''}"><b>Nourrir</b><span>${SPS[n.sp].n} ${a}. Elle grandit de 25 s d’un coup.</span><em>${c}</em></button>`; pop.hidden = false; pop.style.left = max(10, min(G.V.cw - 310, x - 150)) + 'px'; pop.style.top = (y > 300 ? y - 135 : y + 30) + 'px'; Draw.hint.x = City.vx(n.x, n.y); Draw.hint.y = City.vy(n.x, n.y) * G.KY; Draw.hint.r = S.reach(n); Snd.play('bois', 7, .4); }
+function openFeed(n) { popN = n; const [x, y] = Draw.screen(n.x, n.y), c = S.feedCost(n), a = n.age > 22 ? 'adulte' : 'jeune'; pop.innerHTML = `<button data-f="1" class="${S.sap < c ? 'ko' : ''}"><b>Nourrir</b><span>${SPS[n.sp].n} ${a}. Gagne 25 s de croissance d’un coup.</span><em>${c}</em></button>`; pop.hidden = false; pop.style.left = max(10, min(G.V.cw - 310, x - 150)) + 'px'; pop.style.top = (y > 300 ? y - 135 : y + 30) + 'px'; Draw.hint.x = City.vx(n.x, n.y); Draw.hint.y = City.vy(n.x, n.y) * G.KY; Draw.hint.r = S.reach(n); Snd.play('bois', 7, .4); }
 const closePop = () => { popN = null; pop.hidden = true; Draw.hint.r = 0; };
 pop.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !popN) return; if (b.dataset.f) { if (S.feed(popN)) { closePop(); vib(15); } else no(); return; } const s = +b.dataset.s; if (S.plant(popN, s)) { closePop(); once('esp' + s, ['La ronce griffe toute machine qui passe près d’elle.', 'Le saule double presque l’eau des sources voisines.', 'Près du champignon, les racines durcissent plus vite.'][s], 4); } else no(); });
 const no = () => { sapE.classList.remove('no'); void sapE.offsetWidth; sapE.classList.add('no'); Snd.play('bois', -7, .5); tip('Pas assez de sève. Relie de l’eau.', 2); };
@@ -158,7 +158,7 @@ function track() { Draw.world(mx, my, w1); S.drag(w1.x, w1.y); }
 function trackUI() { track(); const p = S.P, ok = p.m === p.n; costE.classList.toggle('on', p.n > 2); costE.classList.toggle('bad', !ok); tx(costE, ok ? '−' + round(p.cost) : p.cost > S.sap ? 'manque ' + Math.ceil(p.cost - S.sap) : 'hors du quartier'); costE.style.transform = `translate(${max(4, min(G.V.cw - 90, mx - 24))}px,${max(100, my - 78)}px)`; }
 
 /* ------------------------------------------------------------ premiers pas */
-const gh = Draw.ghost;
+const gh = Draw.ghost; let warn = 0;
 function guide() {
   gh.on = false; if (mode !== 'play' || S.over || S.zen) return; const g = save.tip;
   if (cur === 0 && !inf) {
@@ -166,6 +166,8 @@ function guide() {
     if (!g.sol && S.t > 5) { if (S.N.some(n => n.sp >= 0)) { g.sol = 1; store(); return; } const l = S.N.find(n => n.k === 'terre' && n.lnk); if (l) { if (!popN) { gh.on = true; gh.tap = true; gh.a = gh.b = l; } if (tipT <= 0) tip('Touche la pousse et choisis un arbre.', .6, 'g'); return; } const n = S.N.filter(n => n.k === 'terre' && S.seen(n.x, n.y)).sort((a, b) => hypot(a.x - S.mo.x, a.y - S.mo.y) - hypot(b.x - S.mo.x, b.y - S.mo.y))[0]; if (n && !drawing && S.sap > 18) { gh.on = true; gh.tap = false; gh.a = S.mo; gh.b = n; if (tipT <= 0) tip('Relie maintenant une parcelle de terre brune.', .6, 'g'); } return; }
     if (S.season >= 1 && !g.coeur) { const h = S.N.find(n => n.k === 'coeur'); if (h.att > 0) { g.coeur = 1; store(); tip('Tes racines fendent le moteur. Plus elles sont vieilles, plus elles forcent.', 6, 'c'); } else if (S.seen(h.x, h.y, -.4) && tipT <= 0) tip('Relie une racine au moteur orange pour le fendre.', 1, 'g'); }
   }
+  if (S.mo.hit > 0 && S.mo.hp < S.mo.mhp * .7 && warn !== 1) { warn = 1; tip('L’arbre-mère est attaqué !', 2.5, 'w'); Snd.play('coeur', -9, .7, 1); vib([80, 60, 80]); } else if (S.mo.hp > S.mo.mhp * .9 && warn === 1) warn = 0;
+  if (S.season === 3 && S.inc < 0 && S.sap < -S.inc * 14 && tipT <= 0 && banT <= 0) tip('La sève s’épuise. À zéro, la forêt meurt de froid.', 2, 'w');
   if (S.season === 2 && S.ts > 20 && tipT <= 0) once('hiver', 'L’hiver approche. Remplis ta réserve de sève.');
 }
 

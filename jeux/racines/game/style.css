@@ -22,7 +22,7 @@ button.plq:active{transform:translateY(3px);box-shadow:0 0 0 1.5px #fff inset,0 
 #now{position:absolute;top:-6px;left:0;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--b);box-shadow:0 0 0 2.5px #fff}
 .cold #now{animation:pul .6s infinite alternate}@keyframes pul{to{background:var(--o);transform:scale(1.25)}}
 #tip{position:absolute;left:50%;top:calc(100px + var(--t));transform:translate(-50%,-10px);width:max-content;max-width:calc(100% - 36px);padding:8px 14px;border-radius:9px;background:var(--w);color:var(--n);font-weight:700;font-size:16.5px;line-height:1.25;text-align:center;box-shadow:0 0 0 3px var(--v),0 5px 12px rgba(0,0,0,.3);opacity:0;transition:.25s;pointer-events:none}
-#tip.on{opacity:1;transform:translate(-50%,0)}
+#app:has(#ban.on) #tip{opacity:0}#tip.on{opacity:1;transform:translate(-50%,0)}
 #cost{position:absolute;left:0;top:0;padding:1px 9px;border-radius:14px;background:var(--n);font:700 21px 'Barlow Condensed';white-space:nowrap;opacity:0;pointer-events:none}#cost.on{opacity:1}#cost.bad{background:var(--o)}
 #pop{position:absolute;display:flex;gap:8px;width:300px;pointer-events:none}#pop[hidden]{display:none}
 #pop button{flex:1;pointer-events:auto;background:var(--w);color:var(--n);border-radius:12px;padding:4px 2px 7px;box-shadow:0 0 0 3px var(--v),0 6px 14px rgba(0,0,0,.4);text-align:center;line-height:1.1;animation:pop .22s backwards}#pop button:nth-child(2){animation-delay:.04s}#pop button:nth-child(3){animation-delay:.08s}
@@ -31,7 +31,7 @@ button.plq:active{transform:translateY(3px);box-shadow:0 0 0 1.5px #fff inset,0 
 #alli button{position:relative;width:70px;height:70px;border-radius:50%;background:var(--w);box-shadow:0 0 0 4px var(--v),0 5px 0 4px rgba(12,24,52,.38);overflow:hidden;pointer-events:auto}#alli canvas{position:absolute;inset:3px;width:64px;height:64px}
 #alli i{position:absolute;inset:0;background:rgba(21,36,71,.72);transform-origin:50% 100%}#alli button.on{box-shadow:0 0 0 5px #ffd44a,0 0 22px 8px rgba(255,212,74,.6)}
 #ban,#zen{position:absolute;left:0;right:0;top:27%;text-align:center;opacity:0;pointer-events:none;transition:opacity .4s}#ban.on,#zen.on{opacity:1}
-#ban h2,#zen h2{display:inline-block;font-size:46px;line-height:1;text-shadow:0 2px 0 var(--n),0 0 18px rgba(10,20,48,.8)}#ban p,#zen p{font-weight:700;font-size:18px;padding:4px 26px;text-shadow:0 1px 0 var(--n),0 0 10px rgba(10,20,48,.95)}#zen{top:18%}
+#ban h2,#zen h2{display:inline-block;font-size:46px;line-height:1;text-shadow:0 2px 0 var(--n),0 0 18px rgba(10,20,48,.8)}#ban p,#zen p{font-weight:700;font-size:18px;padding:4px 26px;text-shadow:0 1px 0 var(--n),0 0 10px rgba(10,20,48,.95)}#zen{top:18%}#ban{top:calc(104px + var(--t))}#ban h2{font-size:40px}#ban.on~#zen{opacity:0}
 main{position:absolute;inset:0;display:none;pointer-events:none}main button{pointer-events:auto}
 [data-m=home] #home,[data-m=pick] #pick,[data-m=pause] #pause,[data-m=over] #over{display:flex;flex-direction:column}
 #home{justify-content:space-between;padding:calc(18px + var(--t)) 18px calc(20px + var(--u))}#home header{display:flex;justify-content:space-between;align-items:flex-start}

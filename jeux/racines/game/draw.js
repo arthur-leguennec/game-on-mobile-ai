@@ -232,6 +232,7 @@ const Draw = (() => {
     if (env.rain > .05) for (let i = 0; i < 80; i++) { const s = .8 + (i * .37 % 1) * .5, x = x0 + ((i * 1.731 - T * 2.4) % V.w + V.w) % V.w, y = y0 + V.h - (i * 2.113 + T * 15 * s) % V.h; G.spr(A.px, x, y, .02, .5, -.14, G.rgba(.35 * env.rain, .42 * env.rain, .5 * env.rain, .28 * env.rain), -1); }
     if (S.season === 2 && !home) for (let i = 0; i < 16; i++) { const x = x0 + ((i * 2.31 + T * .5 + sin(T + i) * .4) % V.w + V.w) % V.w, y = y0 + V.h - (i * 3.113 + T * .8) % V.h; G.spr(A.feuille, x, y, .16, .16 * abs(sin(T * 2 + i)), T + i, G.rgba(.9, .48, .12, 1), -1); }
     if (S.ev && S.ev.k === 4) for (let i = 0; i < 9; i++) { const a = min(1, S.ev.t, 14 - S.ev.t) * .5; G.spr(A.glow, x0 + (i * 2.7 + T * .3) % (V.w + 6) - 3, y0 + (i * 3.9) % V.h, 4.5, 2.6, 0, G.rgba(.85 * a, .88 * a, .92 * a, a), -1); }
+    if (S.ev && S.ev.k === 1) { const a = min(1, S.ev.t, 18 - S.ev.t) * (.8 + .2 * sin(T * 1.7)); G.spr(A.glow, V.x, V.y + V.h * .2, V.w * 1.5, V.h * .8, 0, G.rgba(.42 * a, .20 * a, .02 * a, .12 * a), -1); }
     if (S.ev && S.ev.k === 5) for (let i = 0; i < 14; i++) { const u = (6 - S.ev.t) / 6 * 1.6; G.spr(A['corb' + (floor(T * 11 + i) & 1)], x0 - 2 + u * (V.w + 6) - (i % 5) * .5, V.y + 2 + (i * .7 % 3) - i * .2, .6, .6, 0, W, 0); }
   }
   /* doigt -> monde */

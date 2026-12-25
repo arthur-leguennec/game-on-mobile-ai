@@ -26,7 +26,7 @@ const Sim = (() => {
     for (const r of S.roots) r.on = false; S.links.length = 0; S.mob.length = 0; S.cuts.length = 0; S.cross.length = 0; S.wild.length = 0; S.ani = [];
     S.life.fill(0); S.goal.fill(0); S.tox.fill(0); S.dons.fill(0);
     S.hard = o.hard || 1; S.mods = o.mods || 0;
-    S.N = S.m.nodes; S.t = 0; S.season = 0; S.ts = 0; S.over = 0; S.zen = 0; S.win = 0; S.sap = 60 + 14 * LV(0); S.cap = 150 + 28 * LV(0); S.inc = 0; S.len = 0; S.green = 0; S.kill = 0; S.lost = 0; S.crackN = 0; S.heartsDead = 0; S.trees = 0; S.pick = null; S.offers = 0; S.evs = []; S.ev = null; S.evT = 0; S.cd = [0, 0, 0]; S.train = null; S.stopTrain = 0; S.planted = 0; S.drawn = 0; S.hurt = 0;
+    S.N = S.m.nodes; S.t = 0; S.season = 0; S.ts = 0; S.over = 0; S.zen = 0; S.win = 0; S.sap = 60 + 14 * LV(0); S.cap = 150 + 28 * LV(0); S.inc = 0; S.len = 0; S.green = 0; S.kill = 0; S.lost = 0; S.crackN = 0; S.heartsDead = 0; S.trees = 0; S.pick = null; S.offers = 0; S.evs = []; S.ev = null; S.evT = 0; S.cd = [0, 0, 0]; S.train = null; S.stopTrain = 0; S.planted = 0; S.drawn = 0; S.hurt = 0; S.last = 0; S.kid = null; S.starve = 0; from = null;
     S.N.forEach((n, i) => { n.i = i; n.alive = n.k === 'mere'; n.seen = 0; n.sp = -1; n.age = 0; n.hp = 1; n.mhp = 1; n.w = n.w || 0; n.wi = 0; n.att = 0; n.dead = 0; n.wat = 1; n.from = null; n.shake = 0; n.fr = 0; });
     const mo = S.mo = S.N[0]; mo.hp = mo.mhp = 100 + 30 * LV(2); mo.age = 99;
     for (const n of S.N) {
@@ -358,7 +358,8 @@ const Sim = (() => {
     if (S.zen) { zen(dt, touching); }
     if (S.last > 0) { S.last -= dt; if (S.last <= 0) { finish(true); return; } }
     if (S.ts >= S.q.dur[S.season] && !S.zen && !(S.last > 0)) {
-      if (S.season === 3) { finish(true); return; }
+      // a la Centrale, un hiver tenu avec une machine deja bien entamee mene aussi a la fin
+      if (S.season === 3) { const b = S.q.sc === 'usine' ? bossOf() : null; if (b && b.hp < b.mhp * .5) { beginZen(b); return; } finish(true); return; }
       S.season++; S.ts = 0; zoom(S.season); S.fx('season', 0, 0, S.season); if (S.season === 3) for (const n of S.N) if (n.k === 'coeur' && !n.dead) n.t = min(n.t, 3); offer(); return;
     }
     if (S.ev) { S.ev.t -= dt; if (S.ev.t <= 0) S.ev = null; }
@@ -369,8 +370,8 @@ const Sim = (() => {
     for (let i = S.ani.length - 1; i >= 0; i--) if (!moveAni(S.ani[i], dt)) S.ani.splice(i, 1);
     for (const w of S.wild) w.t += dt;
     for (let i = S.cuts.length - 1; i >= 0; i--) { const c = S.cuts[i]; c.t += dt; if (S.dons[2] && c.t > 5) { mend(c, true); continue; } if (c.t > WITHER || !c.b || !c.b.on || c.b.id !== c.bid || !c.a || !c.a.on || c.a.id !== c.aid) S.cuts.splice(i, 1); }
-    tNet -= dt; if (dirty || tNet <= 0) { tNet = .5; net(); } tCross -= dt; if (tCross <= 0) { tCross = .25; crossings(); }
-    tLife -= dt; if (tLife <= 0) { tLife = .4; lifeGoals(); } lifeStep(dt);
+    // un seul gros calcul par pas, pour ne jamais les empiler dans la meme image
+    tNet -= dt; tCross -= dt; tLife -= dt; if (dirty || tNet <= 0) { tNet = .5; net(); } else if (tCross <= 0) { tCross = .25; crossings(); } else if (tLife <= 0) { tLife = .4; lifeGoals(); } lifeStep(dt);
   }
   function economy(dt) {
     let inc = 1.35 * (S.season === 3 ? .35 : 1), wk = (S.ev && S.ev.k === 0 ? 2 : S.ev && S.ev.k === 1 ? .5 : 1) * (S.dons[3] ? 1.25 : 1) * (S.season === 3 ? .15 : 1);
