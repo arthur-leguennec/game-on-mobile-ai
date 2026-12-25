@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Marelune</title>
-<meta name="claude:search" content="Marelune est un jeu mobile à un doigt, en français. On incarne la lune : en la faisant glisser, on soulève la mer pour porter un enfant en barque au-dessus des récifs, sous les arches et vers les étoiles, avant l'aube. Arcade poétique en 2D illustrée, nuit marine, proche d'un runner de glisse comme Alto ou Tiny Wings, avec six mers, défis, barques à débloquer et mode sans fin.">
+<meta name="claude:search" content="Marelune est un jeu mobile à un doigt, en français. On incarne la lune : en la faisant glisser, on soulève la mer pour porter un enfant en barque au-dessus des récifs, sous les arches et vers les étoiles, avant l'aube. Arcade poétique en 2D illustrée, nuit marine, proche d'un runner de glisse comme Alto ou Tiny Wings, avec six mers, défis, lune, barque et enfant à améliorer, et mode sans fin.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0b1238">
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
 <body data-m="title" data-sheet="">
@@ -10,11 +10,12 @@
 <button id="pa" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button></div><div id="tr"><div id="pr"></div></div></div>
 <div id="where"></div><div id="say"></div><div class="pop"></div><div class="pop"></div><div class="pop"></div>
 <main id="title"><header><h1>Marelune</h1><p id="hb"></p></header>
-<nav><button class="main" id="go"></button><small id="gs"></small><div class="row"><button id="bS">Escales</button><button id="bB">Barques</button><button id="bM">Défis</button><button id="bO">Réglages</button></div></nav></main>
+<nav><button class="main" id="go"></button><small id="gs"></small><div class="row"><button id="bB">Améliorer</button><button id="bS">Escales</button><button id="bM">Défis</button><button id="bO">Réglages</button></div></nav></main>
 <main id="over"><header><h2 id="oT"></h2><p id="oN"></p></header><section><strong id="oS"></strong><p id="oB"></p>
-<dl><div><dt>Distance</dt><dd id="oD"></dd></div><div><dt>Étoiles</dt><dd id="oC"></dd></div></dl><ul class="mis" id="oM"></ul></section>
-<nav><button class="main" id="again"></button><div class="row"><button id="home">Accueil</button><button id="oBb">Barques</button></div></nav></main>
+<dl><div><dt>Distance</dt><dd id="oD"></dd></div><div><dt>Étoiles</dt><dd id="oC"></dd></div></dl><ul class="mis" id="oM"></ul></section><button id="oU"></button>
+<nav><button class="main" id="again"></button><div class="row"><button id="home">Accueil</button><button id="oBb">Améliorer</button></div></nav></main>
 <main id="pause"><header><h2>Marée basse</h2><p>La mer t’attend.</p></header><nav><button class="main" id="re">Continuer</button><div class="row"><button id="qu">Accueil</button></div></nav></main>
+<main id="vow"><header><h2>Fais un vœu</h2><p>Il dure jusqu’à l’aube.</p></header><nav id="vL"></nav></main>
 <aside id="sheet"><div id="sheetIn"></div><div id="opts" class="row" hidden><button id="snd"></button><button id="vb"></button></div><button id="close">Fermer</button></aside>
 <div id="load">La nuit tombe…</div>
 <script src="atlas.js"></script><script src="data.js"></script><script src="gfx.js"></script><script src="sound.js"></script><script src="main.js"></script>

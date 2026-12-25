@@ -68,9 +68,9 @@ const Snd = (() => {
       if (step % 4 === 2 && energy > .15) play('pluck', c[1 + (step >> 2) % 2] + key, .16 + .16 * energy, 1, next);
       if (step % 2 === 0 && Math.random() < .28 + .34 * energy) {
         mel += (Math.random() * 5 | 0) - 2; if (mel < 0) mel = 2; if (mel > 9) mel = 7;
-        play('box', note(mel) + key, .12 + .10 * Math.random(), 1, next);
+        play(biome === 2 || biome === 4 ? 'pluck' : 'box', note(mel) + key + (biome === 2 ? 12 : 0), .12 + .10 * Math.random(), 1, next);
       }
-      step++; next += .19 - .03 * energy;
+      step++; next += [.19, .205, .23, .18, .15, .215][biome] - .03 * energy;
     }
     if (step % 4 === 0) { sea.gain.setTargetAtTime(.16 + speed * .016, now, .3); seaF.frequency.setTargetAtTime(320 + speed * 60, now, .3); }
   }

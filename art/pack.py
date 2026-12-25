@@ -9,7 +9,7 @@ W = 2048
 B = (0, 1.45, 72)
 R = (0, -3.6, 48)
 FR = {**{f"boat{i}": B for i in range(6)}, "reef0": R, "reef1": R, "reef2": R, "arch0": (0, -.7, 42), "arch1": (0, -.7, 42),
-      "ice0": (0, -.35, 60), "ice1": (0, -.35, 60), "buoy": (0, .1, 64), "whale": (-.2, -1.4, 44), "star": (0, 0, 72), "lantern": (0, 0, 64),
+      "ice0": (0, -.35, 60), "ice1": (0, -.35, 60), "buoy": (0, .1, 64), "floe": (0, -.7, 42), "whale": (-.2, -1.4, 44), "star": (0, 0, 72), "lantern": (0, 0, 64),
       "isle0": (0, 3.5, 42), "isle1": (0, 3.5, 42), "isle2": (0, 3.5, 42), "far0": (0, 3.1, 26), "far1": (0, 3.1, 26), "jelly": (0, -.55, 52),
       "cloud0": (0, 1.3, 34), "cloud1": (0, 1.3, 34), "storm": (0, 2.1, 46)}
 ims = {}
@@ -45,7 +45,7 @@ for n, (im, cx, cz, px) in ims.items():
     x0, y0, x1, y1 = im.getchannel("A").point(lambda v: 255 if v > 3 else 0).getbbox()
     c = im.crop((x0, y0, x1, y1))
     m = dict(x0=cx + (x0 - w / 2) / px, x1=cx + (x1 - w / 2) / px, y1=cz + (h / 2 - y0) / px, y0=cz + (h / 2 - y1) / px)
-    if n.startswith(("reef", "arch", "ice", "buoy", "whale", "storm")):
+    if n.startswith(("reef", "arch", "ice", "buoy", "whale", "storm", "floe")):
         a = np.asarray(c)[..., 3] > 110; K = 32
         top, bot = [], []
         for k in range(K):

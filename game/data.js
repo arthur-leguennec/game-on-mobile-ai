@@ -43,3 +43,24 @@ const MIS = [
   ['Atteins 2 pleines lunes en une traversée', 'full', 2, 1, 70], ['Enchaîne jusqu’à ×7', 'mult', 7, 1, 70], ['Parcours 1 500 m en une traversée', 'dist', 1500, 1, 80],
   ['Glisse sur 5 baleines', 'whale', 5, 0, 80], ['Réussis 10 glisses parfaites en une traversée', 'perfect', 10, 1, 90], ['Marque 50 000 points', 'score', 50000, 1, 120],
 ];
+
+/* Ameliorations : trois sujets, trois branches chacun, cinq niveaux. [nom, effet au niveau n] */
+const WHO = ['Lune', 'Barque', 'Enfant'];
+const UPS = [
+  ['Haute mer', n => `Vagues ${4 * n} % plus hautes`], ['Plénitude', n => `Pleine lune ${(.8 * n).toFixed(1).replace('.', ',')} s de plus, plus vite remplie`], ['Longue nuit', n => `Nuit ${7 * n} % plus longue`],
+  ['Grand-voile', n => `Allure ${4 * n} % plus vive`], ['Coque solide', n => `Chocs ${12 * n} % moins graves`], ['Bois léger', n => `Chute ${6 * n} % plus lente`],
+  ['Épuisette', n => `Attire les étoiles ${20 * n} % plus loin`], ['Veilleuse', n => `Lanternes ${20 * n} % plus fortes`], ['Élan', n => `Séries gardées ${(.6 * n).toFixed(1).replace('.', ',')} s de plus`],
+];
+const UPCOST = [30, 70, 140, 260, 450];
+
+/* Voeux : un choix sur trois a chaque escale, valable jusqu'a l'aube, cumulable */
+const VOWS = [
+  ['Mer de plume', 'Tes sauts durent plus longtemps.'], ['Lune affamée', 'La pleine lune se remplit deux fois plus vite.'], ["Pacte de l'aube", 'Points +40 %, mais la nuit file plus vite.'],
+  ['Nuit entière', 'La nuit redevient noire, tout de suite.'], ['Main tendue', 'Les étoiles viennent de bien plus loin.'], ['Deux ancres', 'Les deux prochains chocs sont pardonnés.'],
+  ['Goût du risque', 'Frôler un rocher rallonge la nuit.'], ['Acrobate', 'Chaque long saut rallonge la nuit.'], ['Étoiles jumelles', 'Une étoile sur trois compte double.'], ['Glisse infinie', 'Une glisse parfaite te lance bien plus fort.'],
+];
+/* Evenements : annonces, puis une zone de mer a la regle differente */
+const EVENTS = [
+  ["Pluie d'étoiles", 'Attrape-les avant la mer !'], ['Éclipse', "La lune <b>repousse</b> l'eau. Place-toi <b>devant</b> la barque !"], ['Deux lunes', 'Sa jumelle fait tout <b>à l’envers</b>.'],
+  ['Déferlantes', 'Trois murs d’eau. Prends-les <b>avec élan</b>.'], ['Marée légère', 'Plus rien ne pèse. <b>Bondis !</b>'],
+];

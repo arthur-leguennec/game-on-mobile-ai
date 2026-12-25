@@ -361,6 +361,19 @@ def ice(seed):
     rock_blob((0.5, -0.15, 0.52), (0.38, 0.4, 0.15), s, seed + 7, 0.3, 4)
 
 
+def floe():
+    """Banquise plate : 15 m, dessus vers z=0.7, bords en pente."""
+    sun((-38, -14, 0), (0.80, 0.9, 1.0), 3.4)
+    sun((55, 18, 0), (0.5, 0.75, 1.0), 1.2, 0.6)
+    camera(16, 4, 0, -0.7, 7, 42)
+    m = mat("ice", (0.36, 0.68, 0.86), 0.2, bump=0.4, bscale=1.6, col2=(0.78, 0.92, 1.0), nscale=0.7, emit=0.10, ecol=(0.2, 0.6, 0.9))
+    s = mat("snow", (0.88, 0.94, 1.0), 0.9, bump=0.2)
+    rock_blob((0, 0, -0.75), (7.2, 1.6, 1.25), m, 3, 0.10, 6, 1.6)
+    rock_blob((-2.6, 0, -1.2), (3.2, 1.4, 1.2), m, 6, 0.25, 6, 1.3)
+    rock_blob((2.8, 0, -1.1), (3.0, 1.4, 1.0), m, 9, 0.25, 6, 1.3)
+    rock_blob((0, -0.1, 0.28), (6.3, 1.4, 0.26), s, 12, 0.06, 6, 1.2)
+
+
 def crate():
     """Tonneau-balise flottant : ligne d'eau a z=0."""
     moonlight()
@@ -602,7 +615,7 @@ SPR = {
     **{k: (lambda k=k: boat(k)) for k in BOATS},
     "reef0": lambda: reef(1, 4, 9), "reef1": lambda: reef(4, 4, 9), "reef2": lambda: reef(8, 5.5, 9),
     "arch0": lambda: arch(3), "arch1": lambda: arch(17),
-    "ice0": lambda: ice(1), "ice1": lambda: ice(6), "buoy": crate, "whale": whale, "star": star,
+    "ice0": lambda: ice(1), "ice1": lambda: ice(6), "buoy": crate, "floe": floe, "whale": whale, "star": star,
     "lantern": lantern, "isle0": lambda: island(0), "isle1": lambda: island(1), "isle2": lambda: island(2),
     "far0": lambda: farisle(2), "far1": lambda: farisle(30), "jelly": jelly,
     "cloud0": lambda: cloud(1), "cloud1": lambda: cloud(12), "storm": lambda: cloud(5, True),

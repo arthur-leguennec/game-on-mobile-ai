@@ -96,7 +96,7 @@ const G = (() => {
     vec3 L=vec3(sin(ph),.16*sin(ph),cos(ph));
     float a=texture2D(T,n*.5*(1.-.10*(1.-z))+.5).r;
     float lit=smoothstep(-.06,.34,dot(N,L));
-    vec3 hi=mix(vec3(.93,.95,1.),vec3(1.,.86,.52),gold);
+    vec3 hi=gold<0.?mix(vec3(.93,.95,1.),vec3(1.,.30,.16),-gold):mix(vec3(.93,.95,1.),vec3(1.,.86,.52),gold);
     vec3 c=hi*(.42+.78*a)*lit*(.80+.20*z)*1.08+vec3(.17,.20,.36)*(.5+.7*a)*(1.-lit);
     float e=smoothstep(1.02,.95,r)*al;
     gl_FragColor=vec4(c*e,e*mix(1.,.55,dawn));}`;
