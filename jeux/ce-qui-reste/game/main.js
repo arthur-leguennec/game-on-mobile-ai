@@ -1,0 +1,468 @@
+'use strict';
+/* Ce qui reste - déroulement du jeu. Le canvas dessine les dioramas, le HTML porte les textes. */
+const $ = i => document.getElementById(i), V = G.V;
+const typo = s => String(s).replace(/'/g, '’').replace(/ ([?!;:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (\d{3}|h|kWh|francs)/g, '$1\u00a0$2');
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = typo(x); return e; };
+const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = (a, b, dt, k) => a + (b - a) * (1 - Math.exp(-dt * k));
+
+/* ------------------------------------------------------------------ sauvegarde */
+const VIDE = () => ({ v: 1, d: {}, l: {}, h: null, s: {}, p: {}, c: {}, e: {}, f: {}, ech: {}, garde: [], vuL: {}, son: 1, vib: 1, pro: 0 });
+let S = VIDE();
+const hot = window.claude && window.claude.hot;
+try { const j = JSON.parse(localStorage.getItem('ce-qui-reste') || 'null') || (hot && hot.data); if (j && j.v === 1) S = Object.assign(VIDE(), j); } catch (e) { }
+const save = () => { try { localStorage.setItem('ce-qui-reste', JSON.stringify(S)); } catch (e) { } };
+try { hot && hot.snapshot && hot.snapshot(() => S); } catch (e) { }
+const vib = p => { if (S.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { } };
+const progres = () => .28 + .72 * ROOMS.filter(x => S.d[x.id]).length / ROOMS.length;
+
+/* ------------------------------------------------------------------ projection */
+const CAM = { iso: [45, 30], face: [0, 30], haut: [0, 50] };
+const CY = { cuisine: 1.3, octobre: 1.3, ecluse: .75, bal: .9, noel: 1.95, atelier: 1.0, quai: 1.1, tournee: .15, panne: 1.3, bureau: .1, grenier: 1.25, salon: 1.3 };
+const cam = { ca: 0, sa: 0, ce: 0, se: 0, cy: 0 };
+function setCam(c, bg) { const [a, e] = CAM[c || 'iso'].map(v => v * Math.PI / 180); cam.ca = Math.cos(a); cam.sa = Math.sin(a); cam.ce = Math.cos(e); cam.se = Math.sin(e); cam.cy = CY[bg]; }
+const X = p => V.x + (p[0] * cam.ca + p[1] * cam.sa) * V.u;
+const Y = p => V.y - ((p[1] * cam.ca - p[0] * cam.sa) * cam.se + (p[2] || 0) * cam.ce - cam.cy) * V.u;
+const prof = p => p[0] * cam.sa - p[1] * cam.ca + (p[2] || 0) * .1;
+const ecran = (sx, sy) => [V.x + sx * V.u, V.y - (sy - cam.cy) * V.u];
+
+/* ------------------------------------------------------------------ objets : image, taille d'affichage */
+const IMGS = { suz23: 'suz23', lucrouge: 'lucrouge', temoin: 'perrin', disque: 'disque' };
+const SC = { edf: 1.55, impots: 1.55, catalogue: 1.45, dentiste: 1.65, lucie: 1.55, soulier: 1.45, plume: 1.25, ruban: 1.45, rond: 1.6, ticket: 1.55, photo: 1.35, medaille: 1.4, carton: 1.15, coussin: 1.1, alliance: 1.5, limonade: 1.2, tarte: 1.15, mot: 1.5, lunettes: 1.4, factures: 1.2, robe: 1.45, sucre: 1.1, parapluie: .95, valise: 1.1, assiette: .85 };
+const sprite = n => {
+  if (n === 'claire') return ATLAS[S.l.atelier === 'r' ? 'claire' : 'claireb'];
+  if (n === 'robe') return ATLAS.ruban;
+  return ATLAS[IMGS[n] || n];
+};
+const taille = n => n === 'lucrouge' && !S.d.ecluse ? .5 : SC[n] || 1;
+const NOMS = { henri: 'Henri', claire: 'Claire', helene: 'Hélène', tarte: 'La tarte', oie: 'Général', marcel: 'Marcel', suz11: 'Suzanne', luc6: 'Lucie', caisse: 'La caisse', suzbleu: 'La robe bleue', lucrouge: 'La robe rouge', henri23: 'Henri', joris: 'Joris', limonade: 'La limonade', parapluie: 'Le parapluie', disque: 'Le tourne-disque', alliance: "L'alliance", marcel62: 'Marcel', assiette: "L'assiette", tablier: 'La chaise de Suzanne', suz23: 'Suzanne', lucchemise: 'Lucie', coussin: 'Le coussin', berceau: 'Le berceau', temoin: 'Mlle Perrin', edf: 'Enveloppe EDF', impots: 'Impôts', catalogue: 'Catalogue', dentiste: 'Dentiste', lucie: 'Lettre du Canada', soulier: 'Le soulier', plume: 'La plume', ruban: 'Le ruban', rond: 'Le rond de serviette', ticket: 'Le ticket', photo: 'La photo', carton: 'Le carton', medaille: 'La médaille' };
+
+/* ------------------------------------------------------------------ état d'affichage */
+let etat = 'charge', room = null, si = 0, st = null, a = {}, clues = [], P = [], drag = null, over = null, net = .3, netT = .3, bgN = 'maison_eteinte', fA = hex('#4a3a5c'), fB = hex('#1c1628'), tA = fA.slice(), tB = fB.slice(), T0 = 0, tm = 0;
+let bougie = { x: 180, y: 300, f: 0 }, tourVu = 0, momVu = null, aideN = 0, secoue = 0, flash = 0, liens = [], echoFx = null, parleur = null, revoir = false, choisi = [], busy = false, dernierAide = null, scene = null;
+const key = () => room.id + si, dec = () => S.c[key()] || (S.c[key()] = []);
+const nuitOn = () => st && st.nuit && !revoir ? 1 : 0;
+
+/* ------------------------------------------------------------------ transitions et petits textes */
+let motT = 0;
+function mot(t, ms) { const m = $('mot'); m.textContent = typo(t); m.classList.add('vu'); clearTimeout(motT); motT = setTimeout(() => m.classList.remove('vu'), ms || 1600 + t.length * 45); }
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function fondu(f) { if (busy) return; busy = true; drag = null; $('voile').classList.remove('off'); await pause(400); $('mot').classList.remove('vu'); try { await f(); } catch (e) { console.error(e); mot("Une image n'a pas pu se charger. Réessaie."); await maison0(); } await pause(60); $('voile').classList.add('off'); busy = false; }
+const mode = e => { etat = e; document.body.dataset.e = e; };
+
+/* ------------------------------------------------------------------ maison */
+const CX = [-2.32, 0, 2.32], ZR = r => r * 1.84 + .1;
+const CELL = [[0, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2], [0, 3], null, [1, 3], [2, 3], [2, 0]];
+const lum = new Float32Array(13);
+const ouvert = x => !S.d[x.id] && x.need.every(n => S.d[n]);
+const dispo = () => ROOMS.filter(ouvert);
+const dansFen = i => { const L = ROOMS.filter(x => x.win === i); return L.find(ouvert) || L.filter(x => S.d[x.id]).pop() || null; };
+function rect(i) { const c = CELL[i]; if (!c) return [-2.2, 7.62, 4.4, 1.55]; return [CX[c[0]] - 1.1, ZR(c[1]) * .99 - .1, 2.2, 1.72]; }
+const HX = v => V.hx + v * V.hu, HY = v => V.hy - (v - 4.72) * V.hu;
+async function maison0() {
+  await Promise.all([G.bg('maison_eteinte'), G.bg('maison_allumee')]); room = st = scene = null; revoir = false; P = []; V.red = 1; G.place(); $('marques').textContent = ''; Snd.pluie(0); Snd.lieu('maison', progres()); document.body.classList.remove('nuit');
+  const k = ROOMS.filter(x => S.d[x.id]).length / ROOMS.length; tA = [.30 + .30 * k, .22 + .16 * k, .36 + .06 * k]; tB = [.10 + .16 * k, .08 + .09 * k, .16 + .10 * k]; fA = tA.slice(); fB = tB.slice(); mode('maison'); titre();
+  dispo().forEach(x => G.script(x.bg).catch(() => { })); setTimeout(echos, 700);
+}
+const maison = () => fondu(maison0);
+function titre() {
+  const h = document.querySelector('h1'), t = 'Ce qui reste', p = progres(); h.textContent = ''; [...t].forEach((c, i) => { const s = el('span', '', c === ' ' ? '\u00a0' : c); s.style.opacity = c === ' ' || ((i * 7 + 3) * 29 % 97) / 97 < p ? 1 : .22; h.append(s); });
+  const d = dispo(), n = ROOMS.filter(x => S.d[x.id]).length;
+  $('mS').textContent = typo(!S.pro ? "Une maison, douze fenêtres éteintes." : !d.length ? "Toutes les fenêtres sont allumées." : d.length > 1 ? "Touche une fenêtre qui palpite." : n ? "Une fenêtre t'attend." : "Touche la fenêtre qui palpite.");
+  $('bGo').textContent = typo(!S.pro ? 'Entrer' : d.length ? d[0].t : 'Revoir le dernier choix'); $('bF').hidden = false;
+}
+async function echos() {
+  if (etat !== 'maison') return;
+  for (const [i, e] of ECHOS.entries()) if (!S.ech[i] && e.si(S)) {
+    if (etat !== 'maison') return; S.ech[i] = 1; save(); const de = S.der ? ROOM[S.der].win : 0; echoFx = { de, a: ROOM[e.dans].win, t: tm }; Snd.play('boite', 7, .4, .5); mot(e.t, 4300); await pause(4500); echoFx = null;
+  }
+}
+function toucheMaison(x, y) {
+  for (let i = 0; i < 12; i++) { const r = rect(i); if (x >= HX(r[0]) - 3 && x <= HX(r[0] + r[2]) + 3 && y <= HY(r[1]) + 3 && y >= HY(r[1] + r[3]) - 3) { const R = dansFen(i); Snd.play('prend', 0, .5); if (!S.pro) return prologue(); if (!R) return mot("Cette fenêtre est encore éteinte. Elle dépend d'autres souvenirs."); return S.d[R.id] ? revoirPiece(R) : entrer(R); } }
+}
+const prologue = () => fondu(async () => { await present(); dire(PROLOGUE, () => { S.pro = 1; save(); maison(); }); });
+
+/* ------------------------------------------------------------------ dialogue, dans le salon d'aujourd'hui */
+async function present(claire) {
+  await G.bg('salon'); room = null; st = null; V.red = 1; G.place(); scene = 'present'; setCam('iso', 'salon'); bgN = 'salon'; tA = hex('#e9d9ea'); tB = hex('#a58fb8'); fA = tA.slice(); fB = tB.slice(); net = netT = .55 + .45 * progres(); document.body.classList.remove('nuit'); Snd.pluie(0);
+  P = [{ n: 'suz82', p: [-.15, .15, 0], s: 1.12, dq: 'S' }, { n: 'camille', p: [1.35, -.35, 0], s: .92, dq: 'C' }]; if (claire) P.push({ n: 'claire59', p: [-1.3, -1.15, 0], s: .95, dq: 'K' }); P.forEach(o => { o.x = X(o.p); o.y = Y(o.p); }); $('marques').textContent = ''; mode('parole');
+}
+const QUI = { S: 'Suzanne', C: 'Toi', K: 'Claire, ta mère', N: '', X: 'La voix' };
+let dL = [], dI = 0, dF = null, dT = 0;
+function dire(L, f) { dL = L; dI = -1; dF = f; suite(); }
+function suite() {
+  if (tm - dT < .22) return; dT = tm; dI++; if (dI >= dL.length) { parleur = null; const f = dF; dF = null; f && f(); return; }
+  const [q, t] = dL[dI]; $('dQ').textContent = QUI[q]; $('dQ').hidden = !QUI[q]; $('dT').textContent = typo(t); $('dial').className = q; parleur = { q, t: tm }; if (dI) Snd.play('papier', 5, .16, 0);
+}
+$('dial').addEventListener('click', () => { Snd.init(); suite(); });
+
+/* ------------------------------------------------------------------ entrer dans un souvenir */
+function entrer(R) {
+  Snd.init(); Snd.play('souffle', 0, .5);
+  fondu(async () => { G.script(R.bg); await present(R.id === 'reste'); dire(typeof R.intro === 'function' ? R.intro(S) : R.intro, () => fondu(() => ouvrir(R))); });
+}
+async function ouvrir(R) {
+  await G.bg(R.bg); room = R; revoir = false; scene = null; setCam(R.cam, R.bg); bgN = R.bg; tA = hex(R.fond[0]); tB = hex(R.fond[1]); fA = tA.slice(); fB = tB.slice(); document.body.classList.toggle('nuit', !!(R.sombre || R.nuit)); $('tT').textContent = typo(R.t); $('tR').textContent = typo(R.an + '. ' + R.regle);
+  Snd.lieu(R.id, progres()); net = .1; etape(S.s[R.id] || 0); mode('piece');
+}
+function revoirPiece(R) {
+  fondu(async () => {
+    await G.bg(R.bg); room = R; revoir = true; setCam(R.cam, R.bg); bgN = R.bg; tA = hex(R.fond[0]); tB = hex(R.fond[1]); fA = tA.slice(); fB = tB.slice(); document.body.classList.toggle('nuit', !!R.sombre); $('tT').textContent = typo(R.t); $('tR').textContent = typo(R.an);
+    si = 0; R.steps.forEach((s, i) => { if (['place', 'temoin', 'scinde', 'chemin', 'boucle', 'ordre', 'grenier', 'garde', 'grille', 'echelle'].includes(s.type)) si = i; }); const s0 = si; si = s0; st = R.steps[si]; a = JSON.parse(JSON.stringify(S.p[key()] || {})); clues = []; tourVu = -1; momVu = null; netT = 1; net = .6; V.red = 1; G.place(); monter(); Snd.lieu(R.id, progres());
+    const Z = $('zone'); Z.textContent = ''; const I = $('indices'); I.textContent = ''; $('consigne').textContent = ''; const ec = eclatsIci(), nv = ec.filter(e => !S.e[ECLATS.indexOf(e)]).length;
+    $('consigne').textContent = typo(nv ? 'Quelque chose est resté ici. Touche ce qui brille.' : 'Ce souvenir tient.');
+    R.steps.forEach(s => { const t = typeof s.ok === 'function' ? s.ok(S, S.p[R.id + R.steps.indexOf(s)] || {}) : s.ok; if (t) I.append(el('li', 'vide', t)); if (s.type === 'choix' && S.l[s.lie]) I.append(el('li', '', (S.l[s.lie] === 'r' ? 'Rendu : ' : 'Tu : ') + (S.l[s.lie] === 'r' ? MENSONGES[s.lie].vrai : MENSONGES[s.lie].faux))); });
+    ec.forEach(e => { if (S.e[ECLATS.indexOf(e)]) I.prepend(el('li', e.k, e.t)); }); $('aide').hidden = true; $('ok').textContent = 'Revenir à la maison'; $('ok').disabled = false; mode('revoir');
+  });
+}
+const eclatsIci = () => room ? ECLATS.filter(e => (e.room === room.id || (room.id === 'ecluse2' && e.room === 'ecluse')) && S.d[e.need]) : [];
+
+/* ------------------------------------------------------------------ une étape */
+function etape(i) {
+  si = i; st = room.steps[i]; S.s[room.id] = i; aideN = 0; dernierAide = null; choisi = []; drag = over = null; tourVu = 0;
+  const init = typeof st.init === 'function' ? st.init(S) : st.init || {}; a = S.p[key()] ? JSON.parse(JSON.stringify(S.p[key()])) : { ...init };
+  if (st.type === 'chemin' && !a.path) a = { path: [] }; if (st.type === 'grille' && a.o === undefined) a = { o: [3, 2, 0][i] }; if (st.type === 'ordre' && a.m1 === undefined) st.melange.forEach((m, j) => a[m] = j); if (st.type === 'boucle' && a.heure === undefined) st.traits.forEach(t => a[t.id] = null);
+  momVu = st.type === 'ordre' ? st.melange[0] : null;
+  clues = typeof st.clues === 'function' ? st.clues(S) : st.clues || []; clues.forEach(c => { if (c.tour !== undefined || st.type === 'garde' || st.type === 'grille') { if (!dec().includes(c.id)) dec().push(c.id); } });
+  V.red = st.type === 'boucle' ? .76 : 1; G.place(); monter(); panneau(); netteté(); save();
+  if (st.lecture && !S.vuL[st.lecture]) { S.vuL[st.lecture] = 1; save(); const L = LECTURES[st.lecture]; setTimeout(() => mot((si || room.id !== 'cuisine' ? 'Nouveau sens. ' : '') + L.n + ' : ' + L.d, 5200), 900); }
+  if (st.nuit) { bougie.x = V.x; bougie.y = V.y; }
+}
+function netteté() { const C = clues.filter(c => c.test && c.tour === undefined), n = C.length ? C.filter(c => dec().includes(c.id)).length / C.length : 1; netT = ['paire', 'choix', 'geste'].includes(st.type) ? 1 : st.nuit ? .95 : .52 + .22 * n; }
+/* construit les objets à l'écran pour l'étape en cours */
+function monter() {
+  P = []; const M = $('marques'); M.textContent = ''; const sp = st.type; const add = (n, o) => { const q = Object.assign({ n, s: 1, x: V.x, y: V.bas + 30, p: null }, o); P.push(q); return q; };
+  const placer = (r, id, s) => { // place finale d'une étape de type place / temoin déjà résolue
+    r.pieces.forEach(p => { const v = id[p]; if (v && r.slots[v] && !r.slots[v].hors) add(p, { slot: v, fixe: 1, s: s || 1 }); }); if (r.fixe) for (const k in r.fixe) add(k, { p: r.fixe[k], fixe: 1 }); };
+  let src = st, sa = a; if (['paire', 'choix'].includes(sp)) { let j = si - 1; while (j > 0 && ['paire', 'choix'].includes(room.steps[j].type)) j--; src = room.steps[j]; sa = S.p[room.id + j] || {}; }
+  const fige = src !== st || revoir;
+  switch (src.type) {
+    case 'place': case 'temoin':
+      if (fige) placer(src, sa); else { src.pieces.forEach(p => add(p, {})); if (src.fixe) for (const k in src.fixe) add(k, { p: src.fixe[k], fixe: 1 }); }
+      if (src.type === 'temoin') { const q = add('temoin', { temoin: 1, fixe: fige }); if (fige) { q.p = src.postes[sa.temoin || 'banc'].p; q.temoin = 0; } } break;
+    case 'echelle': src.pieces.forEach(p => add(p, { p: src.pos[p], ech: 1, fixe: fige })); break;
+    case 'scinde': src.pieces.forEach(p => add(p, { fixe: fige })); break;
+    case 'grenier': if (!fige) src.pieces.forEach(p => add(p, { p0: src.pos[p] })); else add('medaille', { p: src.pos.medaille, fixe: 1 }); break;
+    case 'garde': src.objets(S).forEach(o => add(o.id, { info: o })); break;
+  }
+  P.src = src; P.sa = sa; P.fige = fige;
+  if (sp === 'chemin' || src.type === 'chemin') for (const k in src.noeuds) { const s = el('span', '', src.noeuds[k].n); s.dataset.k = k; M.append(s); }
+  if (src.type === 'scinde') for (const [t, x] of [[src.A, .2], [src.B, .8]]) { const s = el('span', 'an', t); s.dataset.x = x; M.append(s); }
+  if (src.type === 'echelle' && !fige) src.pieces.forEach(p => { const s = el('span', '', ''); s.dataset.e = p; M.append(s); });
+  if (sp === 'place' && src.slots.L1 && !fige) [1, 2, 3, 4].forEach(i => { const s = el('span', '', i + (i > 1 ? 'e' : 're')); s.dataset.l = 'L' + i; M.append(s); });
+  // extras : changements venus d'autres souvenirs
+  if (room.id === 'cuisine' && S.l.tarte === 'r') add('carton', { p: [.75, -1.75, 0], fixe: 1 });
+  if (room.id === 'cuisine') add('suz35', { p: [-1.35, 1.05, 0], fixe: 1, s: .92 });
+  if (room.id === 'noel' && S.l.tarte === 'r') add('carton', { p: [-2.6, -1.0, 0], fixe: 1 }); if (room.id === 'noel' && S.d.grenier) add('rond', { p: [1.8, -1.0, 0], fixe: 1 });
+  if (room.id === 'bal' && S.l.octobre === 'r' && revoir) add('unetasse', { p: [-2.1, -.75, .1], fixe: 1 });
+  if (room.id === 'panne') add('helene', { p: [-1.1, -.55, .5], fixe: 1 });
+  if (room.id === 'atelier' && fige) add('suz23', {}) && P.pop();
+  if (sp === 'geste') { P = []; P.fige = 1; add('suz82', { p: [-.15, .15, 0], s: 1.12, fixe: 1 }); add('camille', { p: [1.6, -.6, 0], s: .92, fixe: 1 }); add('claire59', { p: [-1.6, -1.0, 0], s: .95, fixe: 1 }); add('lettres', { p: [.7, -1.6, 0], s: 1.2, fixe: 1 }); P.src = src; P.sa = sa; }
+  if (st.type === 'garde') add('suz82', { p: [-.05, .05, 0], s: 1.1, fixe: 1 });
+  P.forEach(q => { const c = cible(q); q.x = c[0]; q.y = c[1]; q.k = c[2]; }); marques();
+}
+let rects = {};
+const spots = [[-.8, .75], [-1.7, .35], [-.8, -.15], [-1.7, -.6], [-.8, -1.05], [-2.55, -.1], [-2.55, .75], [-1.65, 1.2], [-3.1, .3]];
+/* où doit se trouver un objet : [x, y, échelle] */
+function cible(q) {
+  const s = P.src || st, sa = P.sa || a, u = V.u; let pos = q.p, k = q.s * taille(q.n);
+  if (q.temoin) pos = s.postes[sa.temoin || 'marches'].p;
+  else if (q.ech) { const S0 = sprite(q.n); k = (sa[q.n] || 1) * .29 / (S0.h || 1.7); }
+  else if (q.slot) pos = s.slots[q.slot].p;
+  else if (q.fixe && s.mesures && s.mesures[q.n]) k = s.mesures[q.n] * .29 / sprite(q.n).h;
+  else if (!q.fixe || s.type === 'scinde') {
+    if (s.type === 'place' || s.type === 'temoin') { const v = sa[q.n]; pos = v && s.slots[v] && !s.slots[v].hors ? s.slots[v].p : null; if (pos && v === 'cloche' && sa.caisse === 'cloche0') pos = [pos[0], pos[1], pos[2] + .29]; }
+    else if (s.type === 'grenier') { const v = sa[q.n]; if (v && v !== 'grenier') { const d = $('zone').querySelector('[data-d="' + v + '"]'); if (d) { const r = rects[v] || (rects[v] = d.getBoundingClientRect()); return [r.left + r.width / 2, r.top + 35, Math.min(.8 * k, 26 / (sprite(q.n).h * V.u))]; } } pos = q.p0; }
+    else if (s.type === 'garde') { const w = s.places.find(p => sa[p] === q.n); pos = w ? s.slots[w] : null; }
+    else if (s.type === 'scinde') { const v = sa[q.n]; if (v) { const L = s.pieces.filter(p => sa[p] === v), i = L.indexOf(q.n), sp = spots[i], c = ecran(v === 'A' ? sp[0] : -sp[0], sp[1]); q.z = -sp[1]; return [c[0], c[1], k * .92]; } }
+    if (s.mesures && s.mesures[q.n]) k = s.mesures[q.n] * .29 / sprite(q.n).h * (pos ? 1 : 1.25);
+  }
+  if (q.slot && s.mesures && s.mesures[q.n]) { k = s.mesures[q.n] * .29 / sprite(q.n).h; if (q.slot === 'cloche' && sa.caisse === 'cloche0') pos = [pos[0], pos[1], pos[2] + .29]; }
+  if (!pos) { const L = P.filter(o => !o.fixe && !o.temoin && horsJeu(o)), i0 = L.indexOf(q), R = L.length > 6 ? 2 : 1, m = R > 1 ? Math.ceil(L.length / 2) : L.length, r = i0 / m | 0, i = i0 - r * m, n = r ? L.length - m : m, w = V.W / Math.max(n, 5), f = Math.min(1, w / (u * 1.05)); q.tab = 1; const h = (sprite(q.n).h || 1) * k * u; const lim = Math.min(f, 60 / h); return [V.W / 2 + (i - (n - 1) / 2) * w, V.bas + 62 + r * 64, k * lim]; }
+  q.tab = 0; q.z = prof(pos); if (q.n === 'assiette' && s.miroir) { const c = [pos[0], -.02, .97]; return [X(c), Y(c), k]; } return [X(pos), Y(pos), k];
+}
+function horsJeu(o) { const s = P.src || st, sa = P.sa || a; if (s.type === 'place' || s.type === 'temoin') { const v = sa[o.n]; return !v || (s.slots[v] && s.slots[v].hors); } if (s.type === 'garde') return !s.places.some(p => sa[p] === o.n); if (s.type === 'scinde') return !sa[o.n]; return false; }
+function marques() {
+  const s = P.src || st; for (const m of $('marques').children) {
+    let x = 0, y = 0; const d = m.dataset; if (d.k) { const p = s.noeuds[d.k].p; y = Y(p) + 13; const i = (a.path || []).indexOf(d.k); m.classList.toggle('on', i >= 0); m.textContent = typo((i >= 0 ? i + 1 + '. ' : '') + s.noeuds[d.k].n); const l = m.offsetWidth / 2 + 4; x = clamp(X(p), l, V.W - l); }
+    else if (d.x) { x = V.W * d.x; y = V.tete + V.Q * .13; } else if (d.e) { const p = s.pos[d.e]; x = X(p); y = Y(p) + 11; m.textContent = typo(NOMS[d.e] + ' ' + a[d.e]); } else if (d.l) { const p = s.slots[d.l].p; x = X(p); y = Y(p) + 21; }
+    m.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-50%)`;
+  }
+}
+
+/* ------------------------------------------------------------------ panneau du bas */
+const tab = () => ['place', 'temoin', 'scinde', 'garde'].includes(st.type) && P.src === st && !revoir;
+function panneau() {
+  const Z = $('zone'), I = $('indices'), b = $('bas'); Z.textContent = ''; I.textContent = ''; $('aide').hidden = false; $('ok').hidden = false; $('ok').textContent = 'Se souvenir'; $('consigne').textContent = typo(st.consigne || st.texte || room.regle);
+  I.hidden = false; cadrer();
+  if (st.type === 'boucle') tableau(Z); else if (st.type === 'ordre') file(Z); else if (st.type === 'grenier') { const D = el('div', 'dest'); st.dest.forEach(d => { const e = el('div', '', st.destN[d].join(' ')); e.dataset.d = d; D.append(e); }); Z.append(D); }
+  else if (st.type === 'garde') gens(Z); else if (st.type === 'grille') lettre(Z);
+  else if (st.type === 'paire') { I.hidden = true; const D = el('div', 'cartes'); st.cartes.forEach(c => { const e = el('button', '', c.t); e.onclick = () => { const i = choisi.indexOf(c.id); i >= 0 ? choisi.splice(i, 1) : choisi.push(c.id); if (choisi.length > 2) choisi.shift(); [...D.children].forEach((x, j) => x.classList.toggle('on', choisi.includes(st.cartes[j].id))); Snd.play('papier', 0, .3); pret(); }; D.append(e); }); Z.append(D); $('ok').textContent = 'Rapprocher'; }
+  else if (st.type === 'choix') { I.hidden = true; $('aide').hidden = $('ok').hidden = true; const m = MENSONGES[st.lie], D = el('div', 'duo'), dl = el('dl'); $('consigne').textContent = typo(m.n); D.append(el('p', '', st.texte)); dl.append(el('dt', '', 'Elle dit'), el('dd', '', m.faux), el('dt', '', 'Il reste'), el('dd', '', m.vrai)); D.append(dl); for (const [v, c] of [['r', 'rendre'], ['t', 'taire']]) { const e = el('button', c, m[v]); e.onclick = () => choix(v); D.append(e); } Z.append(D); }
+  else if (st.type === 'geste') { I.hidden = true; $('aide').hidden = $('ok').hidden = true; const D = el('div', 'duo'); st.opts.forEach(([k, t]) => { const e = el('button', 'rendre', t); e.onclick = () => geste(k); D.append(e); }); Z.append(D); $('consigne').textContent = typo(st.texte); }
+  if (!I.hidden) indices(); pret();
+}
+function cadrer() { const b = $('bas'); if (!st && !revoir) return; const nT = st && tab() ? P.filter(o => !o.fixe && !o.temoin && horsJeu(o)).length : 0; let top = V.bas + (st && tab() ? nT > 6 ? 138 : 74 : 8); rects = {}; b.classList.toggle('perce', !!st && st.type === 'grenier' && !revoir); if (st && (st.type === 'choix' || st.type === 'paire' || st.type === 'geste')) top = V.bas - 34; b.style.top = top + 'px'; }
+function indices(neuf) {
+  const I = $('indices'); I.textContent = ''; const D = dec(), vis = clues.filter(c => c.tour === undefined), L = D.map(i => vis.find(c => c.id === i)).filter(Boolean).reverse();
+  const reste = vis.length - L.length; if (reste > 0) I.append(el('li', 'vide', L.length ? `Encore ${reste} ${reste > 1 ? 'choses' : 'chose'} à trouver dans la scène.` : 'Touche ce qui brille pour trouver des indices.'));
+  L.forEach(c => { const e = el('li', c.k || 'vue', c.t); e.dataset.c = c.id; if (c.id === neuf) e.classList.add('neuf'); if (c.id === dernierAide) e.classList.add('montre'); I.append(e); });
+  if (st.fiches) Object.keys(st.fiches).filter(k => D.includes('f_' + k)).forEach(k => I.append(el('li', 'lettre', st.fiches[k]))); I.scrollTop = 0;
+}
+function pret() { const c = st.type === 'paire' ? choisi.length === 2 : !['choix', 'geste'].includes(st.type) && Logic.complete(st, a); $('ok').disabled = !c; }
+function maj() { S.p[key()] = JSON.parse(JSON.stringify(a)); save(); pret(); marques(); cadrer(); if (st.type === 'garde') gens($('zone')); }
+/* tableau des tours du quai */
+function tableau(Z) {
+  Z.textContent = ''; const t = el('table'), c = el('tr'); c.append(el('th', '', 'Tour')); st.tours.forEach((_, i) => { const h = el('th'), b = el('button', tourVu === i ? 'on' : '', String(i + 1)); b.onclick = () => { tourVu = i; Snd.play('prend', 0, .3); tableau(Z); quaiScene(); }; h.append(b); c.append(h); }); const hv = el('th'), bv = el('button', tourVu < 0 ? 'on' : '', 'Vrai'); bv.onclick = () => { tourVu = -1; tableau(Z); quaiScene(); }; hv.append(bv); c.append(hv); t.append(c);
+  const court = { heure: ['17 h 40', '17 h 20'], temps: ['pluie', 'soleil'], bebe: ['Lucie', 'Suz.'], lucie: ['oui', 'non'], mots: ['Ne reviens pas', 'Reviens vite', 'Écris-moi'] }, nom = { heure: 'Heure', temps: 'Ciel', bebe: 'Porte Claire', lucie: 'Se retourne', mots: 'Suzanne dit' };
+  const melange = { heure: [1, 0], temps: [1, 0], bebe: [1, 0], lucie: [1, 0], mots: [1, 2, 0] };
+  st.traits.forEach((r, j) => { const w = el('tr'); w.append(el('td', '', nom[r.id])); st.tours.forEach((x, i) => w.append(el('td', (tourVu === i ? 'on ' : '') + (aideN && a[r.id] !== null && a[r.id] !== x[j] ? 'ec' : ''), court[r.id][x[j]]))); const d = el('td'), b = el('button', '', a[r.id] === null ? '?' : court[r.id][a[r.id]]); b.onclick = () => { const O = melange[r.id]; a[r.id] = a[r.id] === null ? O[0] : O[(O.indexOf(a[r.id]) + 1) % O.length]; tourVu = -1; Snd.play('pose', 4, .3); maj(); tableau(Z); quaiScene(); }; d.append(b); w.append(d); t.append(w); });
+  Z.append(t); quaiScene();
+}
+let quaiV = null; function quaiScene() { quaiV = tourVu < 0 ? a : Object.fromEntries(st.traits.map((t, i) => [t.id, st.tours[tourVu][i]])); Snd.pluie(quaiV.temps === 0 ? 1 : 0); }
+/* file des moments */
+function file(Z) {
+  Z.textContent = ''; const D = el('div', 'file'), M = st.moments; Z.append(D); D.textContent = '';
+  const put = () => [...D.children].forEach(b => { b.style.left = a[b.dataset.m] / 7 * 100 + '%'; b.classList.toggle('on', b.dataset.m === momVu); });
+  const voir = () => { const m = M.find(x => x.id === momVu); $('consigne').textContent = typo((a[momVu] + 1) + '. ' + m.t); Snd.pluie(m.pluie); };
+  st.melange.forEach((id, i) => { const b = el('button', '', 'ABCDEFG'[i]); b.dataset.m = id; D.append(b);
+    b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); momVu = id; put(); voir(); Snd.play('prend', 0, .4); });
+    b.addEventListener('pointermove', e => { if (!b.hasPointerCapture(e.pointerId)) return; const r = D.getBoundingClientRect(), n = clamp((e.clientX - r.left) / r.width * 7 | 0, 0, 6), o = a[id]; if (n === o) return; for (const m of M) if (m.id !== id) { if (o < n && a[m.id] > o && a[m.id] <= n) a[m.id]--; else if (o > n && a[m.id] >= n && a[m.id] < o) a[m.id]++; } a[id] = n; put(); voir(); Snd.play('pose', 7, .25); maj(); }); });
+  put(); setTimeout(() => { if (st && st.type === 'ordre' && momVu) Snd.pluie(M.find(x => x.id === momVu).pluie); }, 0);
+}
+/* les gens à garder */
+function gens(Z) { Z.textContent = ''; const D = el('div', 'gens'), T = st.objets(S); for (const g in st.gens) D.append(el('span', st.places.some(p => a[p] && T.find(o => o.id === a[p]).qui.includes(g)) ? 'on' : '', st.gens[g])); [...D.children].forEach((e, i) => { if (e.className === 'on') e.style.background = COUL[Object.keys(st.gens)[i]]; }); Z.append(D); }
+const COUL = { L: '#c8402f', C: '#b5711a', H: '#2f5f9c', M: '#3f7050', E: '#80507f' };
+/* lettre et carte percée */
+function lettre() {
+  const M = $('marques'); M.textContent = ''; const L = el('div'); L.id = 'lettre'; const w = Math.min(V.Q * .9, 380), h = V.Q * .93; L.style.cssText = `left:${V.x - w / 2}px;top:${V.y - h / 2}px;width:${w}px;height:${h}px;pointer-events:auto;font-size:${w * .056}px`;
+  const p = el('div', 'pap'), sp = () => { const i = document.createElement('i'); i.style.gridColumn = '1/-1'; return i; }; p.append(sp()); st.texte.forEach(l => l.split(' ').forEach(m => p.append(el('span', '', m)))); p.append(sp());
+  const bird = '<path d="M2 9c5-1 8 1 10 4 1-5 4-9 10-10-3 3-4 6-4 9 0 4-3 7-7 7l-6 3 3-5C6 15 4 12 2 9z"/>', hir = (o, col) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.classList.add('hir'); s.innerHTML = bird; s.style.cssText = `${o & 2 ? 'bottom' : 'top'}:2px;${o & 1 ? 'right' : 'left'}:6px;${col ? 'fill:' + col : ''}`; return s; };
+  p.append(hir(st.bon)); L.append(p); const c = el('div', 'car'), T = new Set(st.trous.map(t => t.join())); const bo = () => el('i', 'bo'); c.append(bo()); for (let y = 0; y < 7; y++) for (let x = 0; x < 5; x++) c.append(el('i', T.has(y + ',' + x) ? 't' : '')); c.append(bo()); c.append(hir(0, '#fff3dc')); L.append(c); M.append(L);
+  const tour = () => c.style.transform = `rotateY(${a.o & 1 ? 180 : 0}deg) rotateX(${a.o & 2 ? 180 : 0}deg)`; tour(); let x0, y0, on = 0;
+  L.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; on = 1; L.setPointerCapture(e.pointerId); c.style.opacity = .95; });
+  L.addEventListener('pointermove', e => { if (!on) return; const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.max(Math.abs(dx), Math.abs(dy)) < 34) return; on = 0; a.o ^= Math.abs(dx) > Math.abs(dy) ? 1 : 2; tour(); Snd.play('papier', 0, .5); maj(); $('consigne').textContent = typo(st.consigne || 'Lis les mots visibles, de haut en bas.'); });
+  L.addEventListener('pointerup', e => { if (on && Math.hypot(e.clientX - x0, e.clientY - y0) < 8) { a.o ^= 1; tour(); Snd.play('papier', 0, .5); maj(); } on = 0; });
+  $('consigne').textContent = typo(st.consigne || `La lettre de ${st.an}.` + (st.note ? ' ' + st.note : '')); if (st.note && st.consigne) $('zone').append(el('p', '', st.note));
+}
+
+/* ------------------------------------------------------------------ indices dans la scène */
+const OBJ = { caf: [-.15, .15, 1.0], tasse: [.3, -.55, .95], mant: [-2.42, -1.95, 1.2], suc: [.55, .1, .95], pluie: [-2.4, -.65, 1.9] };
+function pointsActifs() { // indices pas encore trouvés : [id, x, y, sens]
+  const L = []; if (!room) return L;
+  if (revoir) { eclatsIci().forEach(e => { const i = ECLATS.indexOf(e); if (!S.e[i]) L.push({ e: i, x: X(e.p), y: Y(e.p), k: e.k, t: e.t }); }); return L; }
+  const D = dec(); let perrin = 0;
+  for (const c of clues) { if (D.includes(c.id) || c.tour !== undefined || !c.k || st.type === 'grille') continue; let x, y;
+    if (c.piece) { const q = P.find(o => o.n === c.piece); if (!q) continue; x = q.x; y = q.y - sprite(q.n).h * q.k * V.u * .55; } else if (c.p) { x = X(c.p); y = Y(c.p); } else if (c.m) [x, y] = ecran(...c.m); else if (c.slot) { const p = st.slots[c.slot].p; x = X(p); y = Y(p) - 12; } else if (c.obj) { const p = OBJ[c.obj]; x = X(p); y = Y(p); } else if (c.perrin) { if (perrin++) continue; const q = P.find(o => o.temoin); x = q.x; y = q.y - V.u * 1.1; } else continue;
+    L.push({ c, x, y, k: c.k, piece: c.piece || (c.perrin && 'temoin') }); }
+  return L;
+}
+function trouver(h) {
+  if (h.e !== undefined) { S.e[h.e] = 1; save(); mot(h.t, 5200); Snd.play('lumiere', 5, .5); $('indices').prepend(el('li', h.k + ' neuf', h.t)); return; }
+  dec().push(h.c.id); save(); indices(h.c.id); netteté(); Snd.play({ vue: 'boite', odeur: 'souffle', voix: 'siffle', lettre: 'papier' }[h.k] || 'boite', h.k === 'vue' ? 5 : 0, .45, .5); vib(12);
+}
+
+/* ------------------------------------------------------------------ doigt */
+const parRang = () => { const n = P.filter(o => o.tab).length; return Math.max(n > 6 ? Math.ceil(n / 2) : n, 5); };
+let pt = null; const dist = (x, y, a, b) => Math.hypot(x - a, y - b);
+const corps = q => [q.x, q.y - sprite(q.n).h * q.k * V.u * .45];
+function prise(x, y) { let m = null, d = 1e9; for (const q of P) { if (q.fixe || q.n === 'suz82') continue; const [cx, cy] = corps(q), ry = Math.max(30, sprite(q.n).h * q.k * V.u * .55), rx = q.tab ? Math.max(20, Math.min(36, V.W / parRang() / 2)) : 32, e = Math.hypot((x - cx) / rx, (y - cy) / ry); if (e < 1.15 && e < d) { d = e; m = q; } } return m; }
+G.cv.addEventListener('pointerdown', e => {
+  Snd.init(); if (pt || busy) return; pt = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, b: 0 }; try { G.cv.setPointerCapture(e.pointerId); } catch (_) { }
+  if (nuitOn()) { bougie.x = pt.x; bougie.y = pt.y - 30; }
+  if (!st || revoir || etat !== 'piece' || P.fige) return;
+  if (st.type === 'chemin') { tracer(pt.x, pt.y, 1); return; }
+  const q = prise(pt.x, pt.y); if (q) { drag = { q, dx: q.x - pt.x, dy: q.y - pt.y, on: 0, v0: a[q.n] }; }
+}, { passive: true });
+G.cv.addEventListener('pointermove', e => {
+  if (!pt || e.pointerId !== pt.id) return; pt.x = e.clientX; pt.y = e.clientY; const loin = dist(pt.x, pt.y, pt.x0, pt.y0) > 9; if (loin) pt.b = 1;
+  if (nuitOn()) { bougie.x = pt.x; bougie.y = pt.y - 30; }
+  if (st && st.type === 'chemin' && etat === 'piece' && !P.fige) { if (loin) tracer(pt.x, pt.y, 0); return; }
+  if (!drag) return; if (!drag.on && loin) { drag.on = 1; Snd.play('prend', 0, .5); vib(8); }
+  if (!drag.on) return;
+  if (drag.q.ech) { const n = clamp(drag.v0 + Math.round((pt.y0 - pt.y) / 17), 1, 6); if (n !== a[drag.q.n]) { a[drag.q.n] = n; Snd.play('boite', n * 2 - 6, .35); maj(); } return; }
+  over = cibleSous(pt.x, pt.y - 26); const nom = over && nomCible(over); if (nom !== drag.nom) { drag.nom = nom; $('consigne').textContent = typo(NOMS[drag.q.n] ? NOMS[drag.q.n] + (nom ? ' : ' + nom : '') : nom || drag.q.info && drag.q.info.n || ''); }
+}, { passive: true });
+function fini(e) {
+  if (!pt || e.pointerId !== pt.id) return; const p = pt; pt = null; const D = drag; drag = null; const ov = over; over = null;
+  if (busy) return; if (etat === 'maison') { if (!p.b) toucheMaison(p.x, p.y); return; } if (etat === 'parole') { if (!p.b) suite(); return; }
+  if (D && D.on) { if (!D.q.ech) deposer(D.q, ov); else save(); $('consigne').textContent = typo(st.consigne || room.regle); return; }
+  if (p.b || !room) return;
+  const H = pointsActifs(); let h = null, d = 44; for (const o of H) { const k = D && o.piece === D.q.n ? 0 : dist(p.x, p.y, o.x, o.y); if (k < d) { d = k; h = o; } }
+  if (h) { trouver(h); if (st.fiches && D && st.fiches[D.q.n]) fiche(D.q.n); return; }
+  if (D) { if (st.fiches && st.fiches[D.q.n]) fiche(D.q.n); else if (D.q.info) mot(D.q.info.n + '. ' + D.q.info.d + ' (' + D.q.info.qui.map(g => st.gens[g]).join(', ') + ')', 4200); else { const c = clues.filter(c => c.piece === D.q.n && dec().includes(c.id))[0]; if (c) montrer(c.id); else if (NOMS[D.q.n]) $('consigne').textContent = typo(NOMS[D.q.n]); D.q.saut = tm; } Snd.play('prend', 3, .3); }
+}
+function fiche(n) { const k = 'f_' + n; if (!dec().includes(k)) { dec().push(k); save(); } indices(); mot(st.fiches[n], 3600); }
+function montrer(id) { dernierAide = id; indices(); const e = $('indices').querySelector('[data-c="' + id + '"]'); if (e) $('indices').scrollTop = Math.max(0, e.offsetTop - $('indices').offsetTop - 4); }
+G.cv.addEventListener('pointerup', fini); G.cv.addEventListener('pointercancel', e => { if (pt && e.pointerId === pt.id) { pt = null; drag = null; over = null; } });
+/* emplacement sous le doigt */
+function cibleSous(x, y) {
+  const q = drag.q; if (st.type === 'scinde') return y < V.bas + 6 && y > V.tete ? { s: x < V.x ? 'A' : 'B' } : null;
+  if (st.type === 'grenier') { for (const e of $('zone').querySelectorAll('[data-d]')) { const r = e.getBoundingClientRect(), i = x > r.left - 3 && x < r.right + 3 && y + 26 > r.top - 3 && y + 26 < r.bottom + 3; e.classList.toggle('on', i); if (i) over = e; } const o = $('zone').querySelector('.on'); return o ? { s: o.dataset.d } : null; }
+  let m = null, d = 74; const essai = (s, p) => { const k = dist(x, y, X(p), Y(p) - 24); if (k < d) { d = k; m = { s, p }; } };
+  if (q.temoin) for (const k in st.postes) essai(k, st.postes[k].p); else if (st.type === 'garde') st.places.forEach(k => essai(k, st.slots[k])); else (st.slotsOf ? st.slotsOf(q.n) : Object.keys(st.slots)).forEach(k => { if (!st.slots[k].hors) essai(k, st.slots[k].p); });
+  return m;
+}
+const nomCible = o => st.type === 'scinde' ? st[o.s] : st.type === 'grenier' ? st.destN[o.s].join(' ') : st.type === 'garde' ? '' : (o.p && drag.q.temoin ? st.postes : st.slots)[o.s].n;
+function deposer(q, ov) {
+  const n = q.n, hors = st.slots && st.slots.hors ? 'hors' : null; Snd.play('pose', q.s < 1 ? 3 : 0, .6); vib(14); q.saut = tm;
+  if (q.temoin) { if (ov) a.temoin = ov.s; }
+  else if (st.type === 'scinde') a[n] = ov ? ov.s : null;
+  else if (st.type === 'grenier') { document.querySelectorAll('.dest .on').forEach(e => e.classList.remove('on')); if (!ov) a[n] = 'grenier'; else { const o = st.pieces.find(p => p !== n && a[p] === ov.s); if (o) a[o] = a[n] || 'grenier'; a[n] = ov.s; } }
+  else if (st.type === 'garde') { const de = st.places.find(p => a[p] === n); if (de) delete a[de]; if (ov) { const o = a[ov.s]; a[ov.s] = n; if (o && de) a[de] = o; mot(q.info.d.replace(/[«»]/g, '').trim(), 2600); } }
+  else { if (!ov) a[n] = hors; else { const o = st.pieces.find(p => p !== n && a[p] === ov.s); if (o) { const v = a[n]; a[o] = v && v !== hors && (!st.slotsOf || st.slotsOf(o).includes(v)) ? v : hors; } a[n] = ov.s; } if (st.miroir && !ov) a[n] = null; }
+  if (st.type === 'grenier') st.pieces.forEach(p => { if (a[p] === undefined && st.pieces.filter(x => a[x] === undefined).length === 1 && p === 'medaille') a[p] = 'grenier'; });
+  maj();
+}
+/* tournée : tracé */
+function tracer(x, y, deb) {
+  let m = null, d = 42; for (const k in st.noeuds) { const p = st.noeuds[k].p, e = dist(x, y, X(p), Y(p) - 4); if (e < d) { d = e; m = k; } }
+  if (deb) for (const o of pointsActifs()) if (dist(x, y, o.x, o.y) < 30) { return; }
+  if (!m) return; const L = a.path, i = L.indexOf(m); if (i >= 0) { if (deb && i < L.length - 1) { L.length = i + 1; Snd.play('prend', -4, .4); maj(); } else if (!deb && i === L.length - 2) { L.pop(); Snd.play('prend', -4, .3); maj(); } return; }
+  if (!L.length) { if (deb || m === 'poste') { if (m !== 'poste') { mot('La tournée part de la poste.'); return; } L.push(m); } } else if (st.rues.some(r => r.includes(m) && r.includes(L[L.length - 1]))) L.push(m); else { if (deb) mot('Aucune rue directe. Suis les chemins clairs.'); return; }
+  Snd.play('siffle', L.length * 1.5 - 5, .35); vib(8); maj();
+}
+
+/* ------------------------------------------------------------------ vérifier, aider */
+$('ok').addEventListener('click', () => { Snd.init(); if (revoir) return maison(); if (busy || !st) return; if (st.type === 'paire') return paire(); const F = Logic.failing(st, a, S); if (!F.length) return reussi();
+  secoue = tm; Snd.play('non', 0, .7); vib([20, 40, 20]); const vus = F.filter(c => dec().includes(c.id)), n = vus.length;
+  mot(n ? (n === 1 ? 'Un indice ne colle pas avec cette scène.' : `${n} indices ne collent pas avec cette scène.`) : "La scène ne tient pas encore. Il reste quelque chose à trouver."); });
+function paire() { const ok = st.bon.some(p => p.every(x => choisi.includes(x))); if (ok) return reussi(); Snd.play('non', 0, .6); mot(choisi.includes(st.bon[0][0]) ? "L'une des deux est la bonne. L'autre n'y change rien." : 'Ces deux-là peuvent être vraies ensemble.'); }
+$('aide').addEventListener('click', aide);
+function proche() { // la solution la plus voisine de la scène actuelle
+  if (st.type === 'grenier') { const o = {}; st.pieces.forEach(p => { const c = clues.find(c => c.piece === p); o[p] = [...st.dest, 'grenier'].find(d => c.test({ [p]: d })); }); return o; }
+  if (st.type === 'garde') { // garde le plus possible des choix du joueur
+    const libre = Logic.solve(st, S, 4000).out; let b = null, m = -1; for (const s of libre) { const n = st.places.filter(p => a[p] && s[p] === a[p]).length; if (n > m) { m = n; b = s; } } return b; }
+  const L = Logic.solve(st, S).out; if (st.type === 'chemin') { let b = L[0], m = -1; for (const p of L) { let n = 0; while (p[n] === a.path[n] && n < 9) n++; if (n > m) { m = n; b = p; } } return { path: b }; }
+  let b = L[0], m = -1; for (const s of L) { const n = Object.keys(s).filter(k => s[k] === a[k]).length; if (n > m) { m = n; b = s; } } return b;
+}
+function aide() {
+  if (busy || !st) return; Snd.init(); Snd.play('boite', 0, .3); aideN++;
+  if (st.type === 'paire') return mot(aideN < 3 ? st.aide[Math.min(aideN - 1, 1)] : 'Rapproche : ' + st.bon[0].map(b => st.cartes.find(c => c.id === b).t).join(' et '), 5200);
+  const pas = pointsActifs(); if (pas.length) { flash = tm; return mot({ vue: "Il reste quelque chose à voir. Touche ce qui brille.", odeur: "Une odeur traîne encore. Suis la volute.", voix: "Quelqu'un n'a pas fini de parler. Touche les ondes.", lettre: 'Il reste quelque chose à lire.' }[pas[0].k]); }
+  const F = Logic.failing(st, a, S).filter(c => c.why); if (!F.length) return mot(Logic.complete(st, a) ? 'Tout colle. Touche « Se souvenir ».' : 'Rien ne se contredit. Continue à placer.');
+  const c = F[0]; if (st.type === 'boucle') tableau($('zone'));
+  const n = c.id === dernierAide ? 2 + (aideN > 2 ? 1 : 0) : 1; if (c.id !== dernierAide) aideN = 1; dernierAide = c.id; if (c.tour === undefined && st.type !== 'garde') montrer(c.id);
+  if (n === 1) return mot(c.tour !== undefined ? 'Compare avec le tour ' + (c.tour + 1) + '. Les différences sont cerclées.' : 'Relis cet indice : la scène actuelle le contredit.', 3600);
+  if (n === 2) return mot(c.why, 6000);
+  const s = proche(); if (!s) return; aideN = 0; dernierAide = null;
+  if (st.type === 'chemin') { let i = 0; while (a.path[i] === s.path[i] && i < a.path.length) i++; a.path = s.path.slice(0, i + 1); }
+  else if (st.type === 'ordre') { const m = st.moments.slice().sort((x, y) => s[x.id] - s[y.id]).find(x => a[x.id] !== s[x.id]); const o = a[m.id], v = s[m.id]; st.moments.forEach(x => { if (x !== m && a[x.id] >= v && a[x.id] < o) a[x.id]++; }); a[m.id] = v; momVu = m.id; file($('zone')); }
+  else { const T = Object.keys(s).filter(k => s[k] !== a[k]), k = T.find(k => !F[0].test({ ...a, [k]: s[k] }) ? 0 : 1) || T[0]; if (st.type === 'grille') { a.o = s.o; lettre(); } else if (st.type === 'garde') { for (const p of st.places) if (a[p] === s[k]) delete a[p]; a[k] = s[k]; } else { if (Logic.uniq(st) && k !== 'temoin') { const o = (st.pieces || []).find(p => p !== k && a[p] === s[k] && s[k] !== 'hors' && s[k] !== 'grenier'); if (o) a[o] = null; } a[k] = s[k]; } if (st.type === 'boucle') tableau($('zone')); }
+  Snd.play('pose', 0, .5); maj(); mot('Je remets ceci en place. À toi pour la suite.');
+}
+async function reussi() {
+  if (busy) return; busy = true; netT = 1; flash = 0; S.p[key()] = JSON.parse(JSON.stringify(a)); if (st.hyp) S.h = st.hyp(a); save(); Snd.play(room.bg === 'ecluse' && st.type === 'place' ? 'cloche' : room.id === 'quai' && st.type === 'boucle' ? 'train' : 'lumiere', 0, .7, .6); vib([15, 60, 30]); P.forEach(q => q.saut = tm + .1 * Math.random());
+  if (st.type === 'boucle') { tourVu = -1; quaiScene(); } if (st.type === 'garde') S.garde = st.places.map(p => st.objets(S).find(o => o.id === a[p]).n);
+  const t = typeof st.ok === 'function' ? st.ok(S, a) : st.ok || (st.message && '« ' + st.message + ' »'); $('ok').disabled = true; await pause(500);
+  const B = $('zone'), I = $('indices'); B.textContent = ''; I.textContent = ''; I.hidden = false; $('aide').hidden = true; $('consigne').textContent = typo(st.message ? '« ' + st.message + ' »' : ''); if (t && !(st.message && !st.ok)) { const e = el('p', '', t); e.style.cssText = 'font-size:18px;line-height:1.42'; B.append(e); } $('ok').textContent = 'Continuer'; $('ok').disabled = false; $('ok').hidden = false; busy = false;
+  $('ok').addEventListener('click', function f(e) { e.stopImmediatePropagation(); $('ok').removeEventListener('click', f, true); avancer(); }, true);
+}
+function avancer() { if (si + 1 < room.steps.length) { const g = room.steps[si + 1].type; etape(si + 1); if (g === 'choix') net = 1; } else finir(); }
+function choix(v) { if (busy) return; S.l[st.lie] = v; save(); Snd.play(v === 'r' ? 'lumiere' : 'papier', v === 'r' ? 3 : 0, .6); vib(20); if (si + 1 < room.steps.length) etape(si + 1); else finir(); }
+function finir() { const R = room; S.d[R.id] = 1; S.der = R.id; delete S.s[R.id]; save(); if (!R.apres) return maison(); fondu(async () => { await present(); dire(R.apres(S), maison); }); }
+function geste(g) { S.g = g; const F = fin(S, g); S.f[F.id] = 1; S.d.reste = 1; S.der = 'reste'; save(); Snd.lieu('reste', 1);
+  fondu(async () => { await present(1); net = netT = 1; dire(F.L, () => { ouvrirFeuille(D => { D.append(el('h2', '', F.t)); D.append(el('p', '', "Une fin parmi six. La maison reste ouverte : tu peux revoir chaque souvenir, ou faire un autre dernier geste.")); D.append(el('p', '', `Éclats retrouvés : ${Object.keys(S.e).length} sur ${ECLATS.length}.`)); rejouer(D); }); maison(); }); }); }
+function rejouer(D) { const b = el('button', '', 'Reprendre au dernier choix'); b.onclick = () => { fermer(); fondu(async () => { delete S.d.reste; S.s.reste = 1; const R = ROOM.reste; await ouvrir(R); }); }; D.append(b); const c = el('button', '', 'Changer ce que tu as rendu ou tu'); c.onclick = () => { ouvrirFeuille(revenir); }; D.append(c); }
+function revenir(D) { D.append(el('h2', '', 'Rendre ou taire')); D.append(el('p', '', "Touche une ligne pour changer d'avis. Les souvenirs suivront, et il faudra choisir à nouveau ce qui reste.")); for (const k in MENSONGES) if (S.l[k]) { const m = MENSONGES[k], b = el('button', '', ''); const t = () => b.textContent = typo(m.n + ' : ' + (S.l[k] === 'r' ? 'rendu' : 'tu')); t(); b.onclick = () => { S.l[k] = S.l[k] === 'r' ? 't' : 'r'; delete S.p.reste0; delete S.s.reste; delete S.d.reste; save(); t(); }; D.append(b); } }
+
+/* ------------------------------------------------------------------ carnet, fins, réglages */
+function ouvrirFeuille(f) { const D = $('fIn'); D.textContent = ''; D.scrollTop = 0; f(D); $('feuille').classList.add('vu'); }
+const fermer = () => { $('feuille').classList.remove('vu'); if (etat === 'maison') titre(); }; $('fX').onclick = fermer;
+$('bC').onclick = () => { Snd.init(); ouvrirFeuille(D => {
+  D.append(el('h2', '', 'Carnet')); const g = [['Suzanne', "Née en 1939. Ta grand-mère. Couturière."], ['Claire', "Née le 9 avril 1962. Ta mère." + (S.d.atelier ? " Fille de Lucie et de Joris." : '')], ['Henri', "Né en 1935, mort en 1989. Facteur, mari de Suzanne."], S.d.cuisine && ['Hélène', "La mère de Suzanne. Aveugle à la fin de sa vie."], S.d.cuisine && ['Général', "Une oie. 1948 - Noël 1958."], S.d.ecluse && ['Marcel', "Le père de Suzanne. Éclusier."], S.d.ecluse && ['Lucie', "Née en juin 1944. La petite sœur. Partie au Canada en 1962."], S.d.bal && ['Joris', "Marinier de l'Hirondelle. Roux."]].filter(Boolean);
+  D.append(el('h3', '', 'Les gens')); g.forEach(x => { const p = el('p'), b = el('b', '', x[0] + '. '); p.append(b, typo(x[1])); D.append(p); });
+  const F = ROOMS.filter(x => S.d[x.id]); if (F.length) D.append(el('h3', '', 'Ce qui est établi')); const an = { cuisine: '1974', ecluse: '1950', bal: '1958, 1961', noel: '1970', atelier: '1962, avril', quai: '1962, septembre', tournee: '1973', panne: '1978', grenier: 'Grenier', ecluse2: '1950', lettres: '1963-1989', octobre: '1989', reste: '2021' };
+  const ord = ['ecluse', 'ecluse2', 'bal', 'atelier', 'quai', 'lettres', 'noel', 'tournee', 'cuisine', 'panne', 'octobre', 'grenier', 'reste']; ord.filter(i => S.d[i] && !(i === 'ecluse' && S.d.ecluse2)).forEach(i => { const R = ROOM[i], s = R.steps.filter(s => s.ok).slice(-1)[0], t = typeof s.ok === 'function' ? s.ok(S, S.p[i + R.steps.indexOf(s)] || {}) : s.ok; const p = el('p'); p.append(el('b', '', an[i] + '. '), typo(t)); D.append(p); });
+  const L = Object.keys(MENSONGES).filter(k => S.l[k]); if (L.length) { D.append(el('h3', '', 'Ce que tu en as fait')); L.forEach(k => D.append(el('p', '', MENSONGES[k].n + ' : ' + (S.l[k] === 'r' ? 'rendu.' : 'tu.')))); }
+  const E = ECLATS.filter((_, i) => S.e[i]); D.append(el('h3', '', `Éclats (${E.length} sur ${ECLATS.length})`)); if (!E.length) D.append(el('small', '', "De petits souvenirs apparaissent quand on revient dans une pièce allumée.")); E.forEach(e => D.append(el('p', '', e.t)));
+}); };
+$('bF').onclick = () => { Snd.init(); ouvrirFeuille(D => { D.append(el('h2', '', 'Fins')); for (const k in FINS) D.append(el('p', '', S.f[k] ? FINS[k] : '. . .')); if (S.d.reste) rejouer(D); else D.append(el('small', '', 'Elles dépendent de ce que tu rends et de ce que tu tais.')); }); };
+$('bR').onclick = () => { Snd.init(); ouvrirFeuille(D => { D.append(el('h2', '', 'Réglages')); const t = (n, k, f) => { const b = el('button', '', n + ' : ' + (S[k] ? 'oui' : 'non')); b.onclick = () => { S[k] = S[k] ? 0 : 1; b.textContent = typo(n + ' : ' + (S[k] ? 'oui' : 'non')); f && f(S[k]); save(); }; D.append(b); }; t('Musique et sons', 'son', v => Snd.set(!!v)); t('Vibrations', 'vib');
+  const r = el('button', '', 'Tout recommencer'); let n = 0; r.onclick = () => { if (!n++) { r.textContent = typo('Toucher encore pour tout effacer'); return; } const o = { son: S.son, vib: S.vib, f: S.f }; S = Object.assign(VIDE(), o); save(); fermer(); maison(); }; D.append(r); D.append(el('p', '', 'La partie se sauvegarde toute seule, à chaque geste.')); D.append(el('small', '', 'Polices : Young Serif, Atkinson Hyperlegible, Caveat (licence OFL).')); }); };
+$('bGo').onclick = () => { Snd.init(); if (!S.pro) return prologue(); const d = dispo(); if (d.length) return entrer(d[0]); $('bF').onclick(); };
+$('ret').onclick = () => { save(); maison(); };
+window.goBack = () => { if ($('feuille').classList.contains('vu')) { fermer(); return true; } if (etat === 'piece' || etat === 'revoir') { save(); maison(); return true; } if (etat === 'parole') { return true; } return false; };
+
+/* ------------------------------------------------------------------ dessin */
+const W1 = G.rgba(1, 1, 1, 1); const pous = Array.from({ length: 26 }, (_, i) => [Math.random(), Math.random(), .3 + Math.random(), Math.random() * 6]);
+function lumiere(x, y) { const d = dist(x, y, bougie.x, bougie.y) / V.Q; return .24 + bougie.f * .95 * Math.exp(-d * d * 15); }
+function objet(q, dt) {
+  const s = P.src || st, D = drag && drag.on && drag.q === q && !q.ech; let c = D ? [pt.x + drag.dx * .3, pt.y - 34 + drag.q.k * V.u * sprite(q.n).h * .2, taille(q.n) * q.s * (s.mesures && s.mesures[q.n] ? s.mesures[q.n] * .29 / sprite(q.n).h : 1) * 1.08] : cible(q);
+  const k = D ? 28 : 12; q.x = ease(q.x, c[0], dt, k); q.y = ease(q.y, c[1], dt, k); q.k = ease(q.k, c[2], dt, k);
+  let r = 0, sy = 1, y = q.y; const j = tm - (q.saut || -9); if (j < .45 && j > 0) { const e = Math.sin(j / .45 * Math.PI); y -= e * 7; sy = 1 + .05 * Math.sin(j * 28) * (1 - j / .45); } if (tm - secoue < .4 && !q.fixe) r = Math.sin(tm * 60) * .05 * (1 - (tm - secoue) / .4); if (parleur && q.dq === parleur.q) { const e = tm - parleur.t; if (e < 1.1) { y -= Math.abs(Math.sin(e * 8.5)) * 4 * (1.1 - e); } sy = 1 + .012 * Math.sin(tm * 2.6); }
+  let l = 1; if (nuitOn()) l = D || q.tab ? 1 : Math.min(1, lumiere(q.x, q.y - 14)); const dim = parleur && q.dq && parleur.q !== 'N' && q.dq !== parleur.q ? .82 : 1; l *= dim;
+  const slot = s && s.slots && (q.slot || a[q.n]), eau = !D && slot && s.slots[slot] && s.slots[slot].eau; if (nuitOn() && l < .1) return;
+  G.spr(sprite(q.n), q.x, y + (eau ? Math.sin(tm * 2.2) * 2 : 0), q.k * V.u, G.rgba(l, l * (nuitOn() ? .93 : 1), l * (nuitOn() ? .8 : 1), 1), r, 1, sy, eau ? .42 : 0);
+}
+function piece(n, p, k = 1, l = 1) { G.spr(sprite(n), X(p), Y(p), V.u * k * taille(n), G.rgba(l, l, l, 1)); }
+function goutte(n, f) { for (let i = 0; i < n; i++) { const z = (i * 73 % 97) / 97, y = V.tete + ((tm * (1.1 + z * .5) + i * .137) % 1) * V.Q * .92, x = V.x - V.Q / 2 + ((i * 61 % 101) / 101) * V.Q - (y - V.tete) * .06; G.line(x, y, x - 1.6, y + 15, 1.2, G.rgba(.32 * f, .38 * f, .46 * f, .28 * f)); } }
+const tri = []; const parZ = (p, q) => (p.z || 0) - (q.z || 0);
+function dessineScene(dt) {
+  const u = V.u, q0 = V.x - V.Q / 2, N = nuitOn(), s = P.src || st; bougie.f = N ? .94 + .06 * Math.sin(tm * 11) * Math.sin(tm * 7.3) : 0;
+  G.mem(bgN, q0, V.tete, V.Q, V.Q, net, tm, fA, N, bougie.x, bougie.y, bougie.f, 1);
+  const actif = st && !P.fige && etat === 'piece';
+  // emplacements visibles pendant un déplacement
+  if (actif && drag && drag.on && !drag.q.ech && st.type !== 'scinde' && st.type !== 'grenier') { const L = drag.q.temoin ? st.postes : st.slots; const O = st.slotsOf ? st.slotsOf(drag.q.n) : Object.keys(L); for (const k of drag.q.temoin ? Object.keys(L) : O) { const p = L[k].p || L[k]; if (L[k].hors) continue; const on = over && over.s === k, e = on ? 1 : .55; G.spr(ATLAS.disc, X(p), Y(p) - 2, u * (on ? .62 : .46), G.rgba(e, e * .86, e * .55, on ? .5 : .25), 0, 1, .55); } }
+  if (st && st.type === 'temoin' && !P.fige) { const w = P.find(o => o.temoin), po = st.postes[a.temoin]; if (w && po && !(drag && drag.q === w)) for (const z of po.voit) { const p = st.slots[z].p, x = X(p), y = Y([p[0], p[1], 0]), g = .10 + .02 * Math.sin(tm * 2); G.poly(w.x - 3, w.y - u * 1.2, w.x + 3, w.y - u * 1.2, x - u * .75, y, x + u * .75, y, G.rgba(.5, .42, .22, 0), G.rgba(g * 1.5, g * 1.3, g * .7, 0)); G.spr(ATLAS.glow, x, y - 8, u * .95, G.rgba(.42, .35, .18, 0), 0, 1, .6); } }
+  if (st && P.src && P.src.type === 'chemin') { const L = P.sa.path || []; for (let i = 0; i + 1 < L.length; i++) { const p = s.noeuds[L[i]].p, r = s.noeuds[L[i + 1]].p, x0 = X(p), y0 = Y(p), x1 = X(r), y1 = Y(r); G.line(x0, y0, x1, y1, 7, G.rgba(.78, .25, .18, 1)); const f = (tm * .7) % 1; G.spr(ATLAS.dot, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 4, W1); } if (L.length) { const p = s.noeuds[L[L.length - 1]].p; G.spr(ATLAS.henri, X(p) + 3, Y(p) + 2, u * .52, W1, 0, 1, 1 + .03 * Math.sin(tm * 5)); } else { const p = s.noeuds.poste.p; G.spr(ATLAS.ring, X(p), Y(p), u * (.5 + .08 * Math.sin(tm * 4)), G.rgba(.78, .25, .18, .9), 0, 1, .7); } }
+  if (st && P.src && P.src.type === 'garde') { const T = {}; P.src.objets(S).forEach(o => T[o.id] = o.qui); P.src.places.forEach((p, i) => { const r = P.src.places[(i + 1) % 6], A = P.sa[p], B = P.sa[r]; const c = A && B && T[A].find(g => T[B].includes(g)), h = c ? hex(COUL[c]) : [1, 1, 1], f = c ? .95 : A && B ? .28 : .16; const a0 = P.src.slots[p], b0 = P.src.slots[r]; G.line(X(a0), Y(a0), X(b0), Y(b0), c ? 6 : 2.5, G.rgba(h[0] * f, h[1] * f, h[2] * f, f)); }); }
+  if (actif && st.type === 'grenier') G.poly(0, V.bas + 8, V.W, V.bas + 8, 0, V.H, V.W, V.H, G.rgba(1, .98, .957, 1));
+  tri.length = 0; for (const q of P) if (!(drag && drag.on && drag.q === q && !q.ech)) tri.push(q); tri.sort(parZ);
+  if (P.src && P.src.miroir) return noel(dt, actif);
+  for (const q of tri) if (!q.tab) objet(q, dt); for (const q of tri) if (q.tab) objet(q, dt);
+  if (st && P.src) { if (P.src.type === 'boucle') quai(); if (P.src.type === 'ordre') octobre(); }
+  if (st && st.type === 'echelle' && drag && drag.q.ech) { const p = drag.q.p, x = X(p) + (p[0] > 1 ? -34 : 34), y = Y(p); for (let i = 1; i <= 6; i++) { const on = i <= a[drag.q.n]; G.line(x - 9, y - i * .29 * .866 * u, x + 9, y - i * .29 * .866 * u, on ? 4 : 2, on ? G.rgba(.78, .25, .18, 1) : G.rgba(.17, .12, .2, .6)); } }
+  if (drag && drag.on && !drag.q.ech) objet(drag.q, dt);
+}
+function noel(dt, actif) { // les gens derrière la table, puis la table redessinée, puis le miroir
+  const u = V.u, q0 = V.x - V.Q / 2; for (const q of tri) if (!q.tab && q.n !== 'assiette' && q.n !== 'carton' && q.n !== 'rond') objet(q, dt); G.flush();
+  const y1 = ecran(0, 1.12)[1], y0 = ecran(0, .20)[1], x0 = ecran(-3.6, 0)[0], w = 7.2 * u; if (G.TEX.noel) { G.part(x0, y1, w, y0 - y1, (x0 - q0) / V.Q, (y1 - V.tete) / V.Q, (x0 + w - q0) / V.Q, (y0 - V.tete) / V.Q, W1); G.flush(G.TEX.noel); }
+  for (const q of tri) if (q.tab || q.n === 'assiette' || q.n === 'carton' || q.n === 'rond') objet(q, dt);
+  const [mx, my] = ecran(0, 3.0), f = .66; G.poly(mx - 3.0 * u, my - 1.95 * u, mx + 3.0 * u, my - 1.95 * u, mx - 3.0 * u, my - .1 * u, mx + 3.0 * u, my - .1 * u, G.rgba(.24, .10, .16, 1), G.rgba(.50, .22, .22, 1));
+  for (const q of tri) { if (q.tab || q.n === 'carton' || q.n === 'rond') continue; const z = P.sa[q.n]; if (!z) continue; const X0 = -P.src.slots[z].p[0] * .86; if (q.n !== 'assiette') G.spr(sprite(q.n), mx + X0 * u, my - .22 * u, u * f, G.rgba(.86, .80, .86, 1), 0, -1, 1, .18); }
+  G.poly(mx - 2.95 * u, my - .52 * u, mx + 2.95 * u, my - .52 * u, mx - 2.95 * u, my - .12 * u, mx + 2.95 * u, my - .12 * u, G.rgba(.82, .76, .76, 1), G.rgba(.70, .62, .64, 1)); const as = P.find(q => q.n === 'assiette'); if (as && P.sa.assiette) G.spr(ATLAS.assiette, mx - P.src.slots[P.sa.assiette].p[0] * .86 * u, my - .36 * u, u * .5, G.rgba(.86, .8, .86, 1), 0, -1);
+  const g = Math.sin(tm * .5) * 1.2; G.poly(mx + (g - .5) * u, my - 1.95 * u, mx + (g + .2) * u, my - 1.95 * u, mx + (g - 1.1) * u, my - .1 * u, mx + (g - .4) * u, my - .1 * u, G.rgba(.10, .09, .10, 0)); G.spr(ATLAS.miroir, mx, my, u, W1);
+  if (drag && drag.on) objet(drag.q, dt);
+}
+function quai() {
+  const v = etat === 'revoir' || P.fige ? P.sa : quaiV || {}; const h = [1.0, .30, 1.72]; G.spr(ATLAS[v.heure === 1 ? 'h1720' : 'h1740'], X(h), Y(h), V.u * 1.05, W1);
+  piece('henri23', [-1.55, -1.1, 0], .95); piece('suzquai', [-.25, -1.15, 0], 1); const dos = v.lucie === 1, L = [1.15, -.15, 0]; piece('valise', [1.95, -.35, 0]); piece(dos ? 'lucdos' : 'lucmanteau', L);
+  if (v.bebe !== null && v.bebe !== undefined) { const b = v.bebe === 0 ? [1.35, -.35, .62] : [-.05, -1.35, .62]; G.spr(ATLAS.bebe, X(b), Y(b), V.u * .72, W1); } if (v.temps === 0) goutte(46, 1); else if (v.temps === 1) G.spr(ATLAS.glow, V.x - V.Q * .3, V.tete + V.Q * .2, V.Q * .42, G.rgba(.35, .28, .12, 0));
+}
+function octobre() {
+  const M = P.src.moments, m = P.fige ? M[6] : M.find(x => x.id === momVu); if (!m) return; if (m.mant === 'clou') piece('manteau', [-2.42, -1.95, .85], 1.0);
+  piece('suz50', m.suc === 'buffet' && m.pluie ? [-.45, 1.25, 0] : m.tasse === 'casse' ? [-1.2, -.7, .5] : [-1.2, -.7, .5], .95); if (m.mant !== 'parti') piece(m.mant === 'dos' ? 'henri54' : 'henri54', m.mant === 'dos' ? [1.0, -.6, 0] : [1.2, .7, .5], .95);
+  if (m.mant === 'dos') piece('manteau', [1.35, -.95, .15], .8); piece('caf' + m.caf, [-.2, .2, .92], 1.15); if (m.suc === 'table') piece('sucre', [.62, .22, .92], 1.05); else piece('sucre', [-.95, 2.1, 1.0], 1.05);
+  piece(m.tasse === 'deux' ? 'deuxtasses' : 'unetasse', [.2, -.42, .92], 1.15); if (m.tasse === 'casse') piece('eclats', [.75, -1.35, 0], 1.3); if (m.tasse === 'une' && m.mant === 'dos') piece('mot', [.45, -.15, .92], .8); if (P.fige || m.suc === 'buffet') G.spr(ATLAS.mot, X([-.78, 2.05, 1.0]), Y([-.78, 2.05, 1.0]), V.u * .5, W1); if (!m.pluie && m.mant === 'parti') piece('telephone', [-2.2, 1.05, .95], 1.2);
+  if (m.pluie) goutte(30, .8); if (m.caf === 3) for (let i = 0; i < 3; i++) { const f = (tm * .35 + i / 3) % 1; G.spr(ATLAS.volute, X([-.2, .2, 1.7]) + i * 3 - 3, Y([-.2, .2, 1.7]) - f * 22, 12, G.rgba(.5 * (1 - f), .5 * (1 - f), .5 * (1 - f), 0)); }
+}
+function indicesFx() {
+  const L = pointsActifs(), f = tm - flash < 3 && flash ? 1.7 : 1; for (let i = 0; i < L.length; i++) { const h = L[i], b = (.75 + .25 * Math.sin(tm * 3 + i)) * f, z = 15 * (.9 + .12 * Math.sin(tm * 3 + i)) * (f > 1 ? 1.4 : 1); let v = 1; if (nuitOn() && !(drag && drag.on)) v = clamp(lumiere(h.x, h.y) * 1.4, .32, 1);
+    G.spr(ATLAS.disc, h.x, h.y, z * 1.12, G.rgba(.17 * .62 * v, .12 * .62 * v, .2 * .62 * v, .62 * v)); const e = b * v;
+    if (h.k === 'vue') G.spr(ATLAS.eclat, h.x, h.y, z * 1.1, G.rgba(1 * e, .82 * e, .4 * e, .2), tm * .4); else if (h.k === 'odeur') G.spr(ATLAS.volute, h.x, h.y - Math.sin(tm * 2 + i) * 2, z, G.rgba(.72 * e, 1 * e, .52 * e, .2), Math.sin(tm + i) * .2); else if (h.k === 'voix') G.spr(ATLAS.onde, h.x - 4, h.y, z * 1.1, G.rgba(.6 * e, .85 * e, 1 * e, .2)); else G.spr(ATLAS.dot, h.x, h.y, z * .4, G.rgba(1, .5, .4, .3)); }
+}
+function dessineMaison(dt) {
+  const w = 7.8 * V.hu, h = 10.4 * V.hu, x = V.hx - w / 2, y = HY(4.72 + 5.2); if (!G.TEX.maison_eteinte || !G.TEX.maison_allumee) return; const c = G.rgba(1, 1, 1, 1);
+  G.spr(ATLAS.glow, V.hx, V.hy + h * .1, w * .8, G.rgba(.22, .14, .16, 0)); G.flush(); G.part(x, y, w, h, 0, 0, 1, 1, c); G.flush(G.TEX.maison_eteinte);
+  for (let i = 0; i < 12; i++) { const R = dansFen(i); let l = !R ? 0 : ouvert(R) ? .40 + .34 * Math.sin(tm * 2.6 + i) : 1; if (!S.pro) l = i ? 0 : .4 + .34 * Math.sin(tm * 2.6); if (R && ouvert(R) && ROOMS.some(q => q.win === i && S.d[q.id])) l = .62 + .36 * Math.sin(tm * 4); lum[i] = ease(lum[i], l, dt, 3); if (lum[i] < .01) continue; const r = rect(i), X0 = HX(r[0]), Y0 = HY(r[1] + r[3]), k = lum[i];
+    if (i === 8) { for (let j = 0; j < 8; j++) { const z0 = r[1] + r[3] * j / 8, z1 = z0 + r[3] / 8, hw = 3.45 * (1 - (j + .5) / 8 * .74); G.part(HX(-hw), HY(z1), hw * 2 * V.hu, HY(z0) - HY(z1), (HX(-hw) - x) / w, (HY(z1) - y) / h, (HX(hw) - x) / w, (HY(z0) - y) / h, G.rgba(k, k, k, k)); } continue; }
+    G.part(X0, Y0, r[2] * V.hu, r[3] * V.hu, (X0 - x) / w, (Y0 - y) / h, (X0 + r[2] * V.hu - x) / w, (Y0 + r[3] * V.hu - y) / h, G.rgba(k, k, k, k)); }
+  G.flush(G.TEX.maison_allumee);
+  if (echoFx) { const f = clamp((tm - echoFx.t) / 1.5, 0, 1), A = rect(echoFx.de), B = rect(echoFx.a), ax = HX(A[0] + A[2] / 2), ay = HY(A[1] + A[3] / 2), bx = HX(B[0] + B[2] / 2), by = HY(B[1] + B[3] / 2); for (let i = 0; i < 26; i++) { const t = i / 26; if (t > f) break; const u = 1 - t, mx = (ax + bx) / 2 + 40, my = Math.min(ay, by) - 40, px = u * u * ax + 2 * u * t * mx + t * t * bx, py = u * u * ay + 2 * u * t * my + t * t * by; G.spr(ATLAS.glow, px, py, 9 + 3 * Math.sin(tm * 6 + i), G.rgba(1, .72, .34, 0)); } if (f >= 1) { const r = (tm - echoFx.t - 1.5); G.spr(ATLAS.ring, bx, by, (B[2] * .5 + r * .25) * V.hu, G.rgba(.9 / (1 + r * 2), .65 / (1 + r * 2), .3 / (1 + r * 2), 0)); } }
+}
+function poussiere() { const N = nuitOn(), p0 = etat === 'maison'; for (const p of pous) { const y = ((p[1] - tm * .012 * p[2]) % 1 + 1) % 1, x = p[0] + .02 * Math.sin(tm * .4 + p[3]), f = (.16 + .14 * Math.sin(tm * p[2] + p[3])) * Math.sin(y * Math.PI) * (N ? .3 : 1); G.spr(ATLAS.glow, x * V.W, (p0 ? .1 : .12) * V.H + y * (p0 ? V.H * .8 : V.Q), 5 + 5 * p[2], G.rgba(f, f * .85, f * .6, 0)); } }
+
+/* ------------------------------------------------------------------ boucle : résolution adaptative, comme dans Marelune */
+const perf = window.CQR = { cpu: 0, n: 0, worst: 0, on: false }; let lent = 0, vite = 0, prec = 0;
+function image(t) {
+  requestAnimationFrame(image); if (G.lost || document.hidden) return; const c0 = perf.on ? performance.now() : 0; let dt = (t - T0) / 1000; T0 = t; if (dt > .1 || dt < 0) dt = .016; tm += dt;
+  if (!busy && etat !== 'charge') { if (dt > .0215) lent += dt; else lent = Math.max(0, lent - dt * .5); if (lent > 1.2 && V.q > .6) { V.q = Math.max(.6, V.q - .13); lent = 0; G.size(); } }
+  for (let i = 0; i < 3; i++) { fA[i] = ease(fA[i], tA[i], dt, 3); fB[i] = ease(fB[i], tB[i], dt, 3); } net = ease(net, netT, dt, 1.7);
+  G.fond(fA, fB, tm); if (etat === 'maison') dessineMaison(dt); else if (etat !== 'charge') { dessineScene(dt); if (etat === 'piece' || etat === 'revoir') indicesFx(); } poussiere(); G.flush(); Snd.tick();
+  if (perf.on) { const d = performance.now() - c0; perf.cpu += d; perf.n++; if (d > perf.worst) perf.worst = d; }
+}
+addEventListener('resize', () => { G.size(); cadrer(); if (st && st.type === 'grille' && !revoir) lettre(); marques(); });
+document.addEventListener('visibilitychange', () => { Snd.pause(document.hidden); if (document.hidden) save(); }); document.addEventListener('contextmenu', e => e.preventDefault());
+(async () => { Snd.set(!!S.son); G.size(); await G.init(); await maison0(); requestAnimationFrame(image); setTimeout(() => $('voile').classList.add('off'), 120); document.body.classList.add('pret'); G.script('salon').catch(() => { }); })().catch(e => { console.error(e); mot('Ce navigateur ne sait pas afficher le jeu (WebGL).', 60000); $('voile').classList.add('off'); });
+Object.defineProperties(perf, Object.getOwnPropertyDescriptors({ get S() { return S; }, set S(v) { S = v; }, V, ouvrir: id => fondu(() => ouvrir(ROOM[id])), etape, get st() { return st; }, get a() { return a; }, set(v) { a = v; maj(); }, get P() { return P; }, get busy() { return busy; }, get etat() { return etat; }, points: pointsActifs, X, Y, corps, cible, maison, save, get room() { return room; }, get si() { return si; }, get net() { return net; }, revoirPiece, VIDE }));

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Ce qui reste</title>
+<meta name="claude:search" content="Ce qui reste est un jeu mobile d'enquête et de mémoire, en français, à un doigt. On entre dans les souvenirs d'une grand-mère qui oublie : des pièces miniatures en bois peint, où l'on déplace personnes, objets et moments pour retrouver la vraie scène par déduction. Chaque souvenir a sa propre règle, chaque correction change les autres, et certains mensonges sont voulus. Jeu de logique narratif, proche d'un diorama à énigmes, avec plusieurs fins.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#2b2338">
+<link rel="stylesheet" href="style.css"></head>
+<body data-e="charge">
+<canvas id="c"></canvas><div id="marques"></div>
+<header id="tete"><button id="ret" aria-label="Retour à la maison"><svg viewBox="0 0 24 24"><path d="M4 11.500 12 4l8 7.500M6.500 10v9.500h11V10"/></svg></button><div><h2 id="tT"></h2><p id="tR"></p></div></header>
+<section id="bas"><p id="consigne"></p><div id="zone"></div><ul id="indices"></ul><footer><button id="aide">Aide</button><button id="ok" class="fort">Se souvenir</button></footer></section>
+<section id="dial"><b id="dQ"></b><p id="dT"></p><i>Touche pour continuer</i></section>
+<main id="maison"><h1 aria-label="Ce qui reste"></h1><p id="mS"></p><nav><button id="bGo" class="fort"></button><div><button id="bC">Carnet</button><button id="bF">Fins</button><button id="bR">Réglages</button></div></nav></main>
+<aside id="feuille"><div id="fIn"></div><button id="fX" class="fort">Fermer</button></aside>
+<div id="mot" role="status"></div><div id="voile"></div>
+<script>var IMG = {};</script><script src="atlas.js"></script><script src="logic.js"></script><script src="story.js"></script><script src="gfx.js"></script><script src="sound.js"></script><script src="main.js"></script>
+</body></html>
