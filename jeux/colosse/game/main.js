@@ -208,7 +208,7 @@ function stepP() {
     if (P.tgt) { const T = P.eta - P.air; if (!usable(P.tgt, null) || T < -.5) P.tgt = null; else if (T > .03) { const ex = P.tgt.x - (P.x + P.vx * T), ey = P.tgt.y - (P.y + P.vy * T - .5 * g * T * T); P.vx += clamp(2 * ex / (T * T), -26, 26) * DT; P.vy += clamp(2 * ey / (T * T), -22, 22) * DT; } }     // la prevision tient sa promesse meme si la prise bouge
     P.x += P.vx * DT; P.y += P.vy * DT; P.rot += (clamp(-P.vx * .05, -.5, .5) - P.rot) * .08;
     const r = reach(); let b = null, bd = 9; for (let i = 0; i < nH; i++) { const q = H[i]; if (abs(q.x - P.x) > 3 || abs(q.y - P.y) > 2 || !usable(q, P.fromT > 0 || P.tgt ? P.from : null)) continue; if (P.air < .1 && q !== P.tgt) continue; if (catches(q, P.x, P.y, P.vy, r)) { const d = hypot(q.x - P.x, q.y - P.y) - (q === P.tgt ? .5 : 0); if (d < bd) { bd = d; b = q; } } }
-    if (b) attach(b); else if (P.y < P.y0 - 12 || P.y < -3 || abs(P.x - (P.last ? P.last.x : 0)) > 16) { if (P.en - fallCost() <= 0 && !pw('phenix')) { P.en = 0; exhausted(); } else recall(); }
+    if (b) attach(b); else if (P.y < P.y0 - 12 || P.y < -3 || abs(P.x - (P.last ? P.last.x : 0)) > 16) { if (P.en - fallCost() <= 0 && !pw('phenix') && !M.god) { P.en = 0; exhausted(); } else recall(); }
   } else if (P.st === 'rope') {
     P.rT += DT; const q = P.tgt; if (P.rT > .11) { const dx = q.x - P.x, dy = q.y - P.y, d = hypot(dx, dy), v = 25 * DT; if (d < .6 || P.rT > 1.4) { P.x = q.x; P.vx = dx * 2; attach(q); } else { P.x += dx / d * v; P.y += dy / d * v; P.dir = dx > 0 ? 1 : -1; P.rot = clamp(-dx / d, -.7, .7); } }
   } else if (P.st === 'recall') { P.rT += DT / .75; const t = smooth(min(1, P.rT)); P.x = lerp(P.rx, P.tgt.x, t) + sin(t * PI) * 1.2; P.y = lerp(P.ry, P.tgt.y, t); if (P.rT >= 1) { P.vx = 0; const q = P.tgt; attach(q, true); if (P.en <= 0) exhausted(); } }
@@ -229,7 +229,7 @@ function cards() {
   $('cT').textContent = ['Premier repos', 'Le village t’acclame', 'Dernier repos'][R.ci]; $('cL').innerHTML = o.map((p, i) => `<button data-i="${i}">${ico(p)}<b>${p.n}</b><span>${nb(p.d)}</span></button>`).join('');
 }
 const ico = p => `<svg viewBox="0 0 24 24" class="${p.s ? 's' : ''}"><path d="${p.i}"/></svg>`;
-function take(i) { const p = R.offer[i]; R.pw.push(p.id); if (p.id === 'miel') { P.enM *= 1.25; P.en = P.enM; } if (p.id === 'croc') P.ch = ropeMax(); mode = 'play'; show('play'); R.shT = max(R.shT, 7); R.evT = max(R.evT, 5); Snd.play('ok', 5, .4, 1); say(p.n, 1.4, 'good'); if (p.id === 'dble') setTimeout(() => say('Grappin vide ? Touche encore : second élan', 2.4), 1500); }
+function take(i) { const p = R.offer[i]; R.pw.push(p.id); if (p.id === 'miel') { P.enM *= 1.25; P.en = P.enM; } if (p.id === 'croc') P.ch = ropeMax(); mode = 'play'; show('play'); R.shT = max(R.shT, 7); R.evT = max(R.evT, 5); Snd.play('ok', 5, .4, 1); say(p.n, 1.4, 'good'); if (p.id === 'dble') setTimeout(() => mode === 'play' && say('Grappin vide ? Touche encore : second élan', 2.4), 1500); }
 
 /* ===================================================================== peines : cinq gestes */
 function startHeal(h) { heal = { h, k: R.gi, p: 0, t: 0, n: 0, pull: 0, g: 0, gt: 2, ok: 0, a: 0, bad: 0 }; AIM.on = AIM.down = false; say(['Tire vers l’extérieur, d’un coup sec', 'Frotte vite, de gauche à droite', 'Garde le doigt posé. Lâche quand le givre revient', 'Touche quand l’aiguille passe sur la clé', 'Appuie quand elle inspire, lâche quand elle souffle'][heal.k], 60, 'low'); Snd.play('sigh', -3, .6); }
@@ -273,7 +273,7 @@ function event(k) {
   const e = R.ev = { k, t: 0, n: 0, s: 0 }; R.evN = (R.evN || 0) + 1;
   if (k === 'main') { const J = GEANTS[R.gi].J; K.at(B.torso, J.sh[0], J.sh[1], o2); const wx = P.x + 1.5, wy = P.y + 14; if (hypot(wx - o2.x, wy - o2.y) > 60 || P.h && (P.h.b === B.arm || P.h.b === B.fore || P.h.b === B.hand)) return event(R.deck.length ? R.deck.shift() : 'oies'); S.hx = wx; S.hy = wy; S.hkT = 1; const n = mains[min(mains.length - 6, R.prog + 9)]; e.x = n.x; e.y = n.y + 12; say('Il se gratte. Monte sur sa main !', 3); Snd.play('roar', 5, .5); }
   if (k === 'oies') { const s = random() < .5 ? -1 : 1; for (let i = 0; i < 5; i++) { const h = hold(14, null, 0, 0); h.x = P.x - s * (10 + i * 2.6); h.y = P.y + 1.5 + (i % 3) * 1.7; h.vx = s * 3.6; h.vy = .5; h.fl = s; h.main = -4; } say('Des oies ! Attrape-les au vol', 2.6); Snd.play('goat', 9, .5, 1); }
-  if (k === 'chute') { say('Chute de ' + GEANTS[R.gi].debris + ' ! Écarte-toi des traits', 2.4, 'bad'); Snd.play('roar', 9, .5); }
+  if (k === 'chute') { say('Chute ' + (GEANTS[R.gi].debris[0] === 'é' ? 'd’' : 'de ') + GEANTS[R.gi].debris + ' ! Écarte-toi des traits', 2.4, 'bad'); Snd.play('roar', 9, .5); }
   if (k === 'reve') { say('Il rêve qu’il vole…', 3); Snd.play('flu', 12, .5, 1); }
   if (k === 'chevre') { let b = null, bd = 99; for (let i = 0; i < nH; i++) { const h = H[i]; if (h.t !== 0 && h.t !== 13 && h.t !== 10 || h.main >= 0 || h.main === -4) continue; const d = hypot(h.x - P.x, h.y - P.y - 5); if (h.y > P.y + 1 && d < bd) { bd = d; b = h; } } if (!b || bd > 9) return event('oies'); b.goat = 1; e.h = b; say('Une chevrette est coincée, là-haut !', 2.6); Snd.play('goat', 0, .8, 1); }
   if (k === 'hoquet') say('Il a le hoquet ! Bondis en même temps', 2.6);
