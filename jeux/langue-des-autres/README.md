@@ -22,6 +22,7 @@ Jeu mobile en portrait, à un doigt, hors ligne. Tu es l'interprète entre deux 
 |---|---|
 | `game/langue.js` | la langue : un seul moteur écrit, relit, traduit, prononce et dessine les signes |
 | `game/mots.js` | retrouver un mot de la liste à partir de ce qui est tapé |
+| `game/anciennes.js` | mode « Langues disparues » : six vraies écritures à déchiffrer (sources dans `ANCIENNES.md`) |
 | `game/monde.js` | confiance, tension, mensonges, réponses à ce qui a été dit |
 | `game/scenes.js` | l'histoire |
 | `game/gfx.js`, `ui.js`, `son.js` | WebGL, interface, sons de synthèse |
@@ -36,9 +37,10 @@ Jeu mobile en portrait, à un doigt, hors ligne. Tu es l'interprète entre deux 
 | `node test/partie.js` | l'histoire jouée dans la vraie page, sur trois tailles d'écran, avec reprises |
 | `node test/mots.js` | fautes de frappe, conjugaisons, synonymes, mots inconnus |
 | `node test/saisie.js` | noter un mot, clavier ouvert, sur trois tailles d'écran, avec une ancienne sauvegarde |
+| `node test/anciennes.js` | les étapes des langues disparues se résolvent toutes, sur trois tailles d'écran |
 | `node test/perf.js` | coût par image, processeur bridé x6 |
 | `node test/captures.js <dossier>` | captures de chaque écran |
 
 La fluidité n'a **pas** été vérifiée sur un vrai téléphone : les mesures viennent de Chromium sous Linux, avec un rendu graphique logiciel.
 
-Polices : Sirin Stencil, Overlock, Playwrite FR Moderne (licence SIL OFL).
+Polices : Sirin Stencil, Overlock, Playwrite FR Moderne, et Noto Sans pour les écritures anciennes (licence SIL OFL, `art/OFL-noto.txt`).
