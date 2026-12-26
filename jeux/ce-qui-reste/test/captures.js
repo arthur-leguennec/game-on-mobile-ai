@@ -9,6 +9,7 @@ if (require.main === module) (async () => {
   await p.goto('file://' + path.resolve(__dirname, '../game/index.html')); await p.waitForFunction(() => document.body.classList.contains('pret')); await p.waitForTimeout(500);
   const snap = async n => { await p.screenshot({ path: `${out}/${n}.png` }); };
   if (!want.length || want.includes('maison')) await snap('maison');
+  if (want.includes('parole')) { await p.click('#bGo'); await p.waitForTimeout(1800); await snap('parole0'); for (let i = 0; i < 2; i++) { await p.mouse.click(180, 700); await p.waitForTimeout(700); } await snap('parole1'); await p.evaluate(() => CQR.dire([['K', "J'ai fini les cartons. Il ne reste que son fauteuil."]], 1)); await p.waitForTimeout(1500); await snap('parole2'); }
   const S = { l: {}, d: {}, h: 'S' }; Object.keys(D.MENSONGES).forEach(k => S.l[k] = 'r');
   for (const R of D.ROOMS) for (let i = 0; i < R.steps.length; i++) {
     const st = R.steps[i], n = R.id + '#' + i; if (want.length && !want.includes(n)) continue;

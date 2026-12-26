@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Ce qui reste</string>
-    <color name="fond">#2b2338</color>
+    <color name="fond">#12141b</color>
     <style name="Base" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fond</item>
         <item name="android:colorBackground">@color/fond</item>

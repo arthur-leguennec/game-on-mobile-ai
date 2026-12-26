@@ -32,7 +32,7 @@ import java.util.Map;
 public final class MainActivity extends Activity {
     private static final String HOST = "cequireste.local";
     private static final String HOME = "https://" + HOST + "/index.html";
-    private static final int FOND = 0xFF2B2338;
+    private static final int FOND = 0xFF12141B;
 
     private WebView web;
 

@@ -4,7 +4,7 @@
 const REGARD = 'vue', NEZ = 'odeur', VOIX = 'voix', LETTRE = 'lettre';
 const LECTURES = {
   vue: { n: 'Regarder', d: "Touche ce qui brille. Chaque chose vue devient un indice." },
-  odeur: { n: 'Sentir', d: "Les odeurs restent quand les images s'effacent. Suis les volutes." },
+  odeur: { n: 'Sentir', d: "Suis les volutes. Une odeur suffit parfois à dater une soirée." },
   voix: { n: 'Écouter', d: "Quelqu'un raconte. Demande-toi toujours d'où il parle." },
   lettre: { n: 'Lire', d: "Une lettre dit deux choses : ce qui est écrit, et à qui." },
 };
@@ -42,7 +42,7 @@ const ROOMS = [
   ],
   apres: S => r(S, 'tarte') ? [['S', "Bertin. Mais oui. Vingt-deux francs."], ['S', "Le secret, c'était d'enlever l'étiquette."], ['C', "Et tu recevais les compliments ?"], ['S', "Je les recevais très bien."]] : [['S', "Le secret, c'est la pointe de cannelle."], ['C', "Tu me donneras la recette ?"], ['S', "Jamais. Il faut bien que vous reveniez."]] },
 
-{ id: 'ecluse', win: 1, bg: 'ecluse', an: '20 août 1950', t: "L'écluse, vue d'en bas", need: ['cuisine'], fond: ['#a9dcc6', '#4f9f98'], regle: "Vu par une enfant de onze ans. La taille des gens est celle de la peur, ou de l'amour.", mode: 'Remettre à l\'échelle',
+{ id: 'ecluse', win: 1, bg: 'ecluse', an: '20 août 1950', t: "L'écluse, vue d'en bas", need: ['cuisine'], fond: ['#a9dcc6', '#4f9f98'], regle: "Suzanne avait onze ans. Dans son souvenir, plus personne n'a la bonne taille.", mode: 'Remettre à l\'échelle',
   intro: [['S', "Tu es en retard, Lucie."], ['C', "C'est Camille, mamie."], ['S', "Lucie, ma petite sœur. Je l'ai sortie de l'écluse. Elle était grande comme un pouce."], ['C', "Et papa Marcel ?"], ['S', "Comme une maison."]],
   steps: [
     { type: 'echelle', pieces: ['marcel', 'suz11', 'luc6', 'oie', 'caisse'], consigne: "Fais glisser quelqu'un vers le haut ou vers le bas pour changer sa taille.",
@@ -54,7 +54,7 @@ const ROOMS = [
         { id: 'e4', k: REGARD, piece: 'oie', t: "Général arrivait au menton de Lucie : un trait de moins qu'elle.", test: a => a.oie === a.luc6 - 1, why: "L'oie mesure un trait de moins que Lucie." },
         { id: 'e5', k: REGARD, p: [-1.75, .1, .5], t: "La caisse était le plus petit de tout. Même l'oie la dépassait.", test: a => a.caisse < a.oie, why: "Si la caisse est plus petite que l'oie, elle fait 1 trait, et Lucie 3." },
       ],
-      ok: "Le monde reprend sa taille. L'écluse, elle, reste profonde." },
+      ok: "Chacun a repris sa taille. Marcel remet sa casquette et se cogne au linteau." },
     { type: 'place', pieces: ['suz11', 'luc6', 'caisse'], fixe: { marcel: [-1.2, .75, 0], oie: [-1.75, -1.55, 0] }, mesures: { marcel: 6, suz11: 4, luc6: 3, oie: 2, caisse: 1 }, consigne: "Une petite était dans l'eau. L'autre a sonné la cloche. Qui, et comment ?",
       slotsOf: p => p === 'caisse' ? ['cloche0', 'berge0'] : ['eau', 'cloche'],
       slots: { eau: { p: [.62, -.8, -.75], n: "dans l'eau", eau: 1 }, cloche: { p: [-.55, -1.75, 0], n: 'sous la cloche' }, cloche0: { p: [-.55, -1.75, 0], n: 'sous la cloche', sol: 1 }, berge0: { p: [2.05, -.7, 0], n: 'sur la berge', sol: 1 } },
@@ -108,7 +108,7 @@ const ROOMS = [
   steps: [
     { type: 'temoin', pieces: ['suz23', 'lucchemise', 'henri23', 'coussin', 'berceau'], lecture: 'voix', consigne: "Place Mlle Perrin sur le palier, puis chacun dans la pièce.",
       slots: { lit: { p: [-1.55, 1.5, .72], n: 'le lit' }, poele: { p: [1.45, 1.55, .06], n: 'devant le poêle' }, fenetre: { p: [-1.75, -.55, .06], n: 'la fenêtre' }, machine: { p: [.1, .1, 1.02], n: 'la machine à coudre' }, fauteuil: { p: [1.7, -.75, .5], n: 'le fauteuil' } },
-      postes: { banc: { p: [.2, -3.05, 0], n: 'le banc', voit: ['machine', 'poele'] }, marches: { p: [-1.7, -3.05, 0], n: "l'escalier", voit: ['fauteuil', 'lit'] }, serrure: { p: [2.05, -3.05, 0], n: 'la serrure', voit: ['fenetre', 'machine'] } },
+      postes: { banc: { p: [.55, -3.05, 0], n: 'le banc', voit: ['machine', 'poele'] }, marches: { p: [-.72, -3.05, 0], n: "l'escalier", voit: ['fauteuil', 'lit'] }, serrure: { p: [2.05, -3.05, 0], n: 'la serrure', voit: ['fenetre', 'machine'] } },
       init: { temoin: 'marches', suz23: 'lit', henri23: 'fauteuil', lucchemise: 'fenetre', coussin: null, berceau: null },
       dits: [['suz23', 'lit', "« Suzanne au lit, la pauvre ! On ne voyait que ses cheveux. »"], ['henri23', 'fauteuil', "« Henri dans le fauteuil, blanc comme un linge. »"], ['berceau', 'poele', "« Le berceau devant le poêle, bien au chaud. »"], ['coussin', 'machine', "« Un gros coussin sur la machine. Drôle d'heure pour coudre. »"], ['lucchemise', 'fenetre', "« Et la Lucie à la fenêtre, à bayer aux corneilles ! »"]],
       clues: S => { const st = ROOM.atelier.steps[0]; return st.dits.map((d, i) => ({ id: 'd' + i, k: VOIX, perrin: 1, t: d[2], test: a => st.postes[a.temoin].voit.includes(d[1]) ? a[d[0]] === d[1] : a[d[0]] !== d[1],
@@ -126,7 +126,7 @@ const ROOMS = [
       traits: [{ id: 'heure', n: "L'horloge", opts: ['17 h 40', '17 h 20'] }, { id: 'temps', n: 'Le ciel', opts: ['Pluie', 'Soleil'] }, { id: 'bebe', n: 'Qui porte Claire', opts: ['Lucie', 'Suzanne'] }, { id: 'lucie', n: 'Lucie', opts: ['Se retourne', 'Ne se retourne pas'] }, { id: 'mots', n: 'Suzanne dit', opts: ["« Ne reviens pas. »", "« Reviens vite. »", "« Écris-moi. »"] }],
       tours: [[0, 1, 0, 0, 1], [0, 0, 1, 1, 0], [1, 0, 0, 0, 2], [0, 0, 0, 1, 1]],
       clues: S => { const st = ROOM.quai.steps[0], ids = st.traits.map(t => t.id); return st.tours.map((t, i) => ({ id: 't' + i, tour: i, t: `Tour ${i + 1} : deux mensonges exactement.`, test: a => ids.filter((x, j) => a[x] !== t[j]).length === 2, why: `Compare ta scène au tour ${i + 1} : il doit y avoir deux différences, ni plus ni moins.` }))
-        .concat([{ id: 'bil', k: REGARD, p: [1.9, -1.2, .1], t: "Un ticket de quai, poinçonné à 17 h 40.", test: a => a.heure === 0, why: "L'heure est sûre : 17 h 40. Le tour 3 ment donc déjà une fois sur l'heure." }]); },
+        .concat([{ id: 'bil', k: REGARD, p: [.35, -.45, .1], t: "Un ticket de quai, poinçonné à 17 h 40.", test: a => a.heure === 0, why: "L'heure est sûre : 17 h 40. Le tour 3 ment donc déjà une fois sur l'heure." }]); },
       ok: "Le train part, et cette fois il ne revient pas. Lucie s'est retournée. Suzanne a dit : « Ne reviens pas. »" },
     { type: 'choix', lie: 'quai', texte: "Elle avait peur que Lucie reprenne l'enfant. Soixante ans qu'elle accuse le train. Tu lui rends les trois mots ?" },
   ],
@@ -167,13 +167,13 @@ const ROOMS = [
     { type: 'paire', consigne: "Hélène savait-elle ? Rapproche deux indices qui se contredisent.",
       cartes: [{ id: 'a', t: "« Maman a tout cru, jusqu'au bout. »" }, { id: 'b', t: "Toute la France était dans le noir." }, { id: 'c', t: "Sur la boîte d'Hélène, en grosses lettres : « Factures lues par Suzanne ». Le ruban est neuf." }, { id: 'd', t: "Hélène demandait souvent qu'on relise le passage du manteau rouge." }, { id: 'e', t: "Une facture a une fenêtre lisse. Une lettre, non." }],
       bon: [['a', 'c'], ['a', 'e']], aide: ["Qu'est-ce qu'une aveugle sent très bien sous ses doigts ?", "« Maman a tout cru » ne tient pas devant l'étiquette de la boîte."],
-      ok: "Hélène savait depuis la première facture. Elle a laissé sa fille lire. C'était cela, les nouvelles." },
+      ok: "Hélène savait depuis la première facture. Elle a laissé sa fille lire." },
     { type: 'choix', lie: 'factures', texte: "Suzanne croit avoir trompé sa mère pendant des années. Tu lui montres le ruban ?" },
   ],
   apres: S => r(S, 'factures') ? [['S', "Elle savait."], ['S', "Et elle me faisait relire. Le manteau rouge, trois fois."], ['C', "Peut-être qu'elle aimait ta voix."], ['S', "Alors j'ai bien fait de mettre le ton."]] : [['S', "Elle s'endormait contente. C'est le principal."], ['C', "Tu lisais bien ?"], ['S', "Même les majorations."]] },
 
-{ id: 'grenier', win: 8, bg: 'grenier', an: 'Sans date', t: 'Le grenier', need: ['quai', 'tournee'], fond: ['#e6c27a', '#8a5a34'], sombre: 0, regle: "Ici s'entasse ce qui a perdu son souvenir. Rends chaque chose à sa fenêtre.", mode: 'Rendre à chacun',
-  intro: [['S', "Au grenier, il y a ce dont je ne sais plus quoi faire."], ['C', "Des affaires ?"], ['S', "Des moments."]],
+{ id: 'grenier', win: 8, bg: 'grenier', an: 'Sans date', t: 'Le grenier', need: ['quai', 'tournee'], fond: ['#e6c27a', '#8a5a34'], sombre: 0, regle: "Tout ce qui a perdu sa date a fini ici. Rends chaque chose à sa fenêtre.", mode: 'Rendre à chacun',
+  intro: [['S', "Au grenier, il y a ce dont je ne sais plus quoi faire."], ['C', "Des affaires ?"], ['S', "Ça dépend des jours."]],
   steps: [
     { type: 'grenier', dest: ['cuisine', 'ecluse', 'bal58', 'bal61', 'noel', 'atelier', 'quai', 'tournee'], consigne: "Un objet par souvenir. L'un d'eux n'est jamais arrivé : laisse-le ici.",
       destN: { cuisine: ['Cuisine', '1974'], ecluse: ['Écluse', '1950'], bal58: ['Bal', '1958'], bal61: ['Bal', '1961'], noel: ['Noël', '1970'], atelier: ['Atelier', '1962'], quai: ['Quai', '1962'], tournee: ['Tournée', '1973'] },
@@ -226,7 +226,7 @@ const ROOMS = [
     ok: [null, null, "La dernière lettre est d'avril 1989. En octobre, Henri mourait. Lucie n'a plus jamais écrit."][i] })),
   apres: S => [['S', "Vingt-sept fois. Toujours le 9 avril."], ['C', "Tu ne les as jamais décodées ?"], ['S', "J'ai reconnu la grille. C'est pour ça que je ne l'ai pas sortie."]] },
 
-{ id: 'octobre', win: 10, bg: 'octobre', an: '12 octobre 1989', t: 'Un matin d\'octobre', need: ['lettres'], fond: ['#e3a779', '#9b4a3a'], sombre: 0, regle: "L'horloge est arrêtée et les moments sont en désordre. Seules les choses savent l'heure.", mode: 'Remettre dans l\'ordre',
+{ id: 'octobre', win: 10, bg: 'octobre', an: '12 octobre 1989', t: 'Un matin d\'octobre', need: ['lettres'], fond: ['#e3a779', '#9b4a3a'], sombre: 0, regle: "L'horloge est arrêtée et les moments sont en désordre. Fie-toi aux objets.", mode: 'Remettre dans l\'ordre',
   intro: [['S', "Henri est mort en allant au marché. Il voulait des dahlias."], ['C', "Un jeudi ?"], ['S', "Le marché, c'est le samedi."], ['N', "Elle s'arrête. Elle lisse sa jupe, deux fois."]],
   steps: [
     { type: 'ordre', consigne: "Touche un moment pour le revoir. Fais-le glisser pour le déplacer.",
@@ -244,7 +244,7 @@ const ROOMS = [
     { type: 'paire', consigne: "« Il m'a quittée. » Trouve ce qui le contredit.",
       cartes: [{ id: 'a', t: "Elle pense : il est parti pour de bon." }, { id: 'b', t: "Il pleuvait quand il est sorti." }, { id: 'c', t: "Le mot sous le sucre : « Je vais chercher Lucie. Je rentre le 19. Garde-moi du café. »" }, { id: 'd', t: "On l'a trouvé à la gare. Le cœur." }, { id: 'e', t: "Dans sa poche : un billet aller, deux billets retour." }],
       bon: [['a', 'c'], ['a', 'e']], aide: ["Quelqu'un qui part pour de bon ne prévoit pas de rentrer.", "Regarde les billets, ou lis le mot."],
-      ok: "Un aller. Deux retours. Il ne la quittait pas. Il allait chercher sa sœur." },
+      ok: "Un aller pour lui, deux retours pour deux personnes. Il allait chercher Lucie." },
     { type: 'choix', lie: 'octobre', texte: "Depuis trente-deux ans, elle croit qu'il la quittait, et elle raconte le marché. Tu lui rends le mot ?" },
   ],
   apres: S => r(S, 'octobre') ? [['S', "« Garde-moi du café. »"], ['N', "Elle relit le mot. Puis elle le relit comme si c'était la première fois."], ['S', "Il écrivait mal, pour un facteur."], ['C', "Il rentrait, mamie."], ['S', "Oui. Le 19."]] : [['S', "Des dahlias. Il se trompait toujours de couleur."], ['C', "Lesquels tu préférais ?"], ['S', "Ceux qu'il ramenait."]] },
@@ -310,7 +310,7 @@ const ECLATS = [
 ];
 
 /* ------------------------------------------------------------------ prologue, fins */
-const PROLOGUE = [['N', "Octobre 2021. Ta grand-mère Suzanne a quatre-vingt-deux ans. Elle déménage lundi."], ['N', "Tu viens l'aider à trier. Pas les meubles. Le reste."], ['S', "Tu es en retard, Lucie."], ['C', "C'est Camille, mamie. C'est qui, Lucie ?"], ['S', "Donne ta main. Je vais te montrer la maison."]];
+const PROLOGUE = [['N', "Octobre 2021. Ta grand-mère Suzanne a quatre-vingt-deux ans. Elle déménage lundi."], ['N', "Tu viens l'aider. Elle a déjà rempli un carton toute seule : une passoire, un annuaire de 1994 et une chaussure."], ['S', "Tu es en retard, Lucie."], ['C', "C'est Camille, mamie. C'est qui, Lucie ?"], ['S', "Donne ta main. Je vais te montrer la maison."]];
 
 function fin(S, g) {
   const n = Object.values(S.l).filter(x => x === 'r').length, R = k => r(S, k), L = [];
@@ -328,7 +328,7 @@ function fin(S, g) {
     L.push(R('ecluse') ? ['S', "Elle sonnait les cloches, ma sœur."] : ['S', "Je l'ai tirée de l'eau, une fois."], ['X', R('ecluse') ? "Seulement debout sur une caisse." : "Alors elle vous doit une fière chandelle."]);
     L.push(['N', "Suzanne ne sait pas à qui elle parle. Elle ne raccroche pas. Au bout d'un moment, elle fredonne la valse, et la voix, là-bas, chante les notes qui manquent."]);
     L.push(R('atelier') ? ['N', "Claire a écouté, debout près de la porte. Elle tend la main vers le téléphone."] : ['N', "Claire demande qui c'était. « Quelqu'un de la famille », dis-tu. Il faudra bien finir la phrase."]);
-    if (id === 'allumee') L.push(['N', "Ce soir-là, toutes les fenêtres sont allumées. Certaines éclairent des choses tristes. On y voit clair."]);
+    if (id === 'allumee') L.push(['N', "Ce soir-là, toutes les fenêtres sont allumées. Suzanne demande qui va payer l'électricité."]);
   } else if (g === 'claire') {
     t = 'Les cheveux roux';
     L.push(['N', "Claire lit la première lettre debout, la deuxième assise. À la cinquième, elle va chercher ses lunettes. Elle ne lit plus depuis un moment."], ['K', "Au collège, un garçon m'a demandé d'où je sortais mes cheveux. Maman a répondu : « De chez Bertin. »"]);
@@ -350,7 +350,7 @@ function fin(S, g) {
   } else {
     t = id === 'belle' ? 'La belle version' : 'La boîte refermée';
     L.push(['N', "Tu refermes la boîte. Le couvercle ne ferme pas très bien. Il n'a jamais bien fermé."]);
-    if (id === 'belle') L.push(['N', "La tarte est de sa main, la médaille est en or, Henri est au marché. Tout tient. C'est une histoire solide, elle a eu soixante ans pour la construire."], ['S', "On a eu une belle vie, non ?"], ['C', "Oui, mamie."], ['N', "Tu es maintenant le seul endroit au monde où l'autre version existe."]);
+    if (id === 'belle') L.push(['N', "La tarte est de sa main, la médaille est en or, Henri est au marché. Tout tient. C'est une histoire solide, elle a eu soixante ans pour la construire."], ['S', "On a eu une belle vie, non ?"], ['C', "Oui, mamie."], ['N', "La boîte part dans ton coffre, sous la roue de secours. Personne d'autre ne sait."]);
     else {
       L.push(['N', n >= 4 ? "Suzanne sait presque tout, certains jours. Les autres jours, elle sait que quelqu'un d'autre le sait. Ça a l'air de lui suffire." : "Elle a repris quelques vérités et laissé les autres sur la table, comme des arêtes."]);
       L.push(R('atelier') ? ['S', "Il faudra le dire à ta mère. Mais pas un dimanche."] : ['K', "Il y a quoi, dans cette boîte ?"], R('atelier') ? ['C', "Quel jour, alors ?"] : ['C', "Des vieilles lettres."]);

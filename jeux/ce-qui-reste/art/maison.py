@@ -1,50 +1,76 @@
-"""La maison de la mémoire, éteinte puis allumée. blender -b -P art/maison.py -- <sortie> eteinte|allumee [éch.]"""
+"""La maison de la mémoire, la nuit, dans son jardin : éteinte puis allumée. Les fenêtres montrent les vraies pièces.
+blender -b -P art/maison.py -- <sortie> eteinte|allumee|icone <fonds finis> [éch.] [échelle]"""
 import sys, os
+A = sys.argv[sys.argv.index("--") + 1:]; OUT, LIT, FD = A[0], A[1] != 'eteinte', A[2]; SP = int(A[3]) if len(A) > 3 else 48; EC = float(A[4]) if len(A) > 4 else 1
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import *
-A = sys.argv[sys.argv.index("--") + 1:]; OUT, LIT = A[0], A[1] == 'allumee'; SP = int(A[2]) if len(A) > 2 else 96
-reset(SP, (.36, .42, .72), .55); H = 10.4; CW, CH, D = 2.2, 1.72, 1.5
-out = mat((.50, .36, .42), .8, bump=.25); wd = mat((.86, .74, .62), .6); fl = mat((.42, .25, .14), .5, col2=(.32, .18, .09), pat='bois')
-CX = [-(CW + .12), 0, CW + .12]; Z = lambda r: r * (CH + .12) + .1
-cell = {'cuisine': (0, 0), 'porte': (1, 0), 'reste': (2, 0), 'ecluse': (0, 1), 'bal': (1, 1), 'noel': (2, 1), 'atelier': (0, 2), 'quai': (1, 2), 'tournee': (2, 2), 'panne': (0, 3), 'lettres': (1, 3), 'octobre': (2, 3)}
-WM = dict(cuisine=(.96, .78, .42), porte=(.45, .30, .34), reste=(.76, .66, .80), ecluse=(.42, .70, .66), bal=(.36, .26, .56), noel=(.62, .14, .17), atelier=(.90, .62, .58), quai=(.45, .58, .72), tournee=(.62, .74, .38), panne=(.30, .26, .38), lettres=(.60, .72, .84), octobre=(.82, .50, .32))
-X = 3 * CW / 2 + .12
-for n, (c, r) in cell.items():
-    x, z = CX[c], Z(r)
-    box((x, D / 2 + .05, z), (CW, .08, CH), mat(WM[n], .85, bump=.15), .005); box((x, -.02, z - .05), (CW - .01, D - .02, .058), fl, .005)
-for r in range(5): box((0, .02, Z(r) - .12), (X * 2 + .24, D + .1, .12), wd, .02)
-for x in (-X - .06, -CW / 2 - .06, CW / 2 + .06, X + .06): box((x, .0, 0), (.13, D + .12, Z(4)), wd, .02)
-for s in (-1, 1): box((s * (X + .16), .05, 0), (.12, D + .16, Z(4)), out, .02)
-# toit, grenier
-zt = Z(4); rf = mat((.56, .22, .16), .75, bump=.4, bscale=14); hh = 2.25; half = X + .35
-panel([(-half + .3, D / 2, zt), (half - .3, D / 2, zt), (0, D / 2, zt + hh)], mat((.80, .58, .36), .85, bump=.3), .06)
-L_ = math.hypot(half, hh); an = math.degrees(math.atan2(hh, half))
-for s in (-1, 1):
-    for i in range(9): t = (i + .5) / 9; box((s * half * (1 - t), 0, zt + hh * t + .0), (L_ / 9 + .05, D + .4, .09), rf, .02, (0, s * (an - 3), 0))
-box((1.7, .3, zt + 1.0), (.42, .42, 1.5), mat((.62, .32, .24), .8, bump=.4), .02); box((1.7, .3, zt + 2.45), (.5, .5, .1), wd, .02)
-box((0, 0, -.35), (X * 2 + 1.0, D + .9, .25), mat((.34, .44, .26), .9, bump=.6, bscale=10), .08)
-P = lambda c, r, dx=0, dy=0, dz=0: (CX[c] + dx, dy, Z(r) + dz)
-oak = mat((.62, .38, .19), .5, col2=(.46, .27, .12), pat='bois'); wal = mat((.30, .16, .08), .45); wh = mat((.92, .90, .86), .5); gold = mat((.9, .62, .2), .25, metal=1)
-# mobilier miniature, un signe par souvenir
-x, y, z = P(0, 0); cyl((x, 0, z + .5), .5, .06, oak); cyl((x, 0, z), .08, .5, oak); cyl((x, 0, z + .56), .26, .1, mat((.80, .46, .17), .7)); [ball((x + .16 * math.cos(a), .16 * math.sin(a), z + .67), .055, mat((.7, .03, .05), .2, coat=1), seg=10) for a in (0, 1.2, 2.4, 3.6, 4.8)]; ball((x, 0, z + .67), .06, mat((.7, .03, .05), .2)); box((x - .8, .5, z), (.45, .4, .7), wh, .03); [cyl((x + dx, .2, z), .18, .32, oak) for dx in (-.7, .72)]; box((x + .3, .68, z + .85), (.55, .06, .55), mat((.6, .8, .95), .5, emit=.6 if LIT else .1))
-x, y, z = P(1, 0); dr = mat((.16, .40, .42), .5, coat=.3); box((x, .55, z), (.85, .1, 1.35), dr, .03); [box((x + d, .48, z + .15), (.28, .04, h), dr, .02) for d in (-.2, .2) for h in (.45,)]; box((x, .5, z + 1.35), (1.05, .14, .1), wh, .02); ball((x + .3, .46, z + .65), .05, gold); box((x, -.1, z), (1.1, .7, .03), mat((.6, .22, .2), .95, bump=.5)); lathe((x - .8, .3, z), [(.12, 0), (.17, .25), (.16, .25)], mat((.7, .32, .18))); [ball((x - .8 + .12 * math.cos(a), .3 + .12 * math.sin(a), z + .42), .13, mat((.2, .42, .18)), seg=10) for a in (0, 2, 4)]
-x, y, z = P(2, 0); v = mat((.30, .46, .44), .9, bump=.3); box((x, .1, z + .1), (.8, .7, .32), v, .09); box((x, .42, z + .2), (.8, .2, .85), v, .09); [box((x + d * .4, .1, z + .2), (.18, .7, .4), v, .07) for d in (-1, 1)]; [box((x + d, .5, z), (.38, .38, h), mat((.74, .53, .31), .9), .02) for d, h in ((-.85, .5), (.85, .4))]; box((x + .85, .5, z + .4), (.3, .3, .3), mat((.70, .50, .30), .9), .02)
-x, y, z = P(0, 1); box((x, 0, z), (CW - .1, D - .2, .06), mat((.08, .36, .34), .06, coat=1, bump=.3, bscale=4)); box((x - .75, .1, z), (.6, 1.0, .16), mat((.36, .52, .18), .9, bump=.6)); box((x - .85, .2, z + .16), (.09, .09, 1.2), wal); box((x - .62, .2, z + 1.28), (.5, .08, .08), wal); lathe((x - .5, .2, z + .92), [(.17, 0), (.13, .05), (.1, .22), (.001, .3)], gold); tube([(x - .5, .2, z + .92), (x - .5, .2, z + .45)], .018, wh); [box((x + .55 + d * .24, .3, z), (.46, .1, .8), wal, .02, (0, 0, d * 9)) for d in (-1, 1)]
-x, y, z = P(1, 1); [lathe((x - .8 + i * .4, .1, z + 1.12 - .12 * (2 - abs(i - 2))), [(.05, 0), (.12, .07), (.13, .13), (.12, .2), (.05, .26)], mat(((1, .42, .16), (1, .75, .25), (.95, .25, .30), (.45, .75, .55), (1, .6, .75))[i], .8, emit=2.4 if LIT else .06, bump=0), seg=18) for i in range(5)]; box((x, 0, z), (1.7, 1.0, .08), oak, .02); [lathe((x + d, -.05, z + .08), [(.2, 0), (.1, .32), (.11, .42), (.04, .5)], mat(c, .5)) or ball((x + d, -.05, z + .68), .12, mat((.86, .55, .40))) for d, c in ((-.42, (.08, .25, .72)), (.42, (.80, .035, .035)))]
-x, y, z = P(2, 1); [lathe((x - .45, .25, z + .1 + k * .3), [(.42 - k * .1, 0), (.1, .36), (.001, .42)], mat((.10, .30, .15), .9, bump=.8), seg=12) for k in range(4)]; ball((x - .45, .25, z + 1.48), .07, mat((1, .8, .3), .3, emit=3 if LIT else .1)); random.seed(3); [ball((x - .45 + (.4 - .1 * k) * math.cos(a), .25 + (.4 - .1 * k) * math.sin(a), z + .15 + k * .3), .05, mat(random.choice([(.9, .65, .2), (.9, .1, .1), (.95, .95, 1)]), .15, coat=1), seg=8) for k in range(4) for a in (4, 5, 6, 3.3)]; cyl((x + .5, .0, z + .42), .4, .05, oak); cyl((x + .5, 0, z), .06, .42, oak); lathe((x + .5, 0, z + .47), [(.12, 0), (.25, .03), (.001, .02)], wh)
-x, y, z = P(0, 2); box((x, .1, z + .5), (.95, .45, .06), oak); [box((x + d, .1, z), (.06, .4, .5), mat((.07, .07, .08))) for d in (-.38, .38)]; mk = mat((.05, .05, .06), .2, coat=1); box((x + .28, .1, z + .56), (.13, .16, .3), mk, .04); box((x + .05, .1, z + .78), (.55, .13, .11), mk, .04); box((x - .17, .1, z + .62), (.1, .12, .2), mk, .03); lathe((x - .8, .4, z + .45), [(.12, 0), (.15, .1), (.1, .25), (.15, .42), (.12, .5), (.04, .58)], mat((.86, .74, .58), .9)); cyl((x - .8, .4, z), .02, .5, wal); [cyl((x + .5 + i * .17, .55, z + 1.05), .055, .17, mat(c)) for i, c in enumerate(((.8, .2, .2), (.2, .35, .65), (.93, .7, .25)))]; box((x + .67, .55, z + 1.0), (.6, .2, .05), oak)
-x, y, z = P(1, 2); cyl((x, .45, z + .95), .38, .1, mat((.10, .16, .22), .4), rot=(90, 0, 0)); cyl((x, .37, z + .95), .32, .04, mat((.96, .94, .88), .5, emit=.5 if LIT else 0), rot=(90, 0, 0)); tube([(x, .32, z + .95), (x + .08, .32, z + .80)], .025, mk, False); tube([(x, .32, z + .95), (x - .2, .32, z + .83)], .018, mk, False); box((x - .55, 0, z), (.45, .18, .32), mat((.45, .22, .10), .5), .04); box((x + .5, .1, z + .26), (.8, .3, .05), oak); [box((x + .5 + d, .1, z), (.05, .28, .26), mk) for d in (-.3, .3)]; box((x, -.45, z), (CW - .1, .12, .03), mat((.93, .88, .4)))
-x, y, z = P(2, 2); yl = mat((.95, .72, .08), .35, coat=.4); box((x - .5, .2, z + .45), (.42, .3, .55), yl, .05); box((x - .5, .04, z + .82), (.28, .02, .05), mk); cyl((x - .5, .2, z), .04, .45, mk); [torus((x + .15 + i * .62, .1, z + .28), .25, .025, mk, (90, 0, 0)) for i in (0, 1)]; [tube(p, .025, mat((.12, .3, .6), .3), False) for p in ([(x + .15, .1, z + .28), (x + .3, .1, z + .62), (x + .65, .1, z + .62), (x + .77, .1, z + .28)], [(x + .3, .1, z + .62), (x + .45, .1, z + .28), (x + .65, .1, z + .62)], [(x + .65, .1, z + .62), (x + .62, .1, z + .78), (x + .5, .1, z + .8)])]; box((x + .15, .1, z + .56), (.26, .24, .2), mat((.5, .3, .15)), .03)
-x, y, z = P(0, 3); box((x, .1, z + .4), (.8, .6, .05), wal); [box((x + a * .33, .1 + b * .22, z), (.05, .05, .4), wal) for a in (-1, 1) for b in (-1, 1)]; cyl((x, .05, z + .45), .07, .34, wh); ball((x, .05, z + .87), .05, mat((1, .7, .3), 1, emit=26 if LIT else .1, bump=0), (1, 1, 1.8)); lathe((x, .05, z + .45), [(.16, 0), (.18, .02), (.001, .02)], gold); box((x + .7, .4, z), (.5, .5, .6), mat((.52, .28, .30), .9), .1); [box((x - .7, .5, z + i * .06), (.45, .3, .05), mat((.9, .88 - .05 * (i % 2), .85)), .01, (0, 0, i * 5)) for i in range(5)]
-x, y, z = P(1, 3); box((x, .15, z + .5), (1.4, .55, .06), oak); [box((x + d, .15, z), (.3, .5, .5), oak, .02) for d in (-.5, .5)]; box((x - .35, .15, z + .56), (.5, .34, .24), mat((.20, .42, .50), .4), .03); [box((x - .52 + i * .08, .15, z + .64), (.04, .28, .28), wh, .004, (0, 0, i * 2 - 4)) for i in range(5)]; [box((x + .1 + i * .28, .68, z + .95 + .1 * (i % 2)), (.24, .02, .17), wh, .003, (0, i * 9 - 9, 0)) for i in range(3)]; box((x + .35, .1, z + .565), (.4, .26, .012), wh, .003, (0, 0, 14))
-x, y, z = P(2, 3); cyl((x, 0, z + .5), .5, .06, wal); cyl((x, 0, z), .08, .5, wal); lathe((x + .08, 0, z + .56), [(.15, 0), (.17, .03), (.12, .3), (.1, .34)], mat((.10, .30, .55), .3, coat=1)); ball((x + .08, 0, z + .95), .035, gold); cyl((x - .28, -.1, z + .56), .1, .14, mat((.12, .28, .6), .4)); lathe((x + .8, .55, z + .3), [(.16, 0), (.13, .5), (.05, .62)], mat((.27, .20, .15), .9)); [cyl((x + dx, .25, z), .18, .32, wal) for dx in (-.72,)]; box((x - .3, .68, z + .8), (.6, .06, .6), mat((.55, .6, .68), .5, emit=.35 if LIT else .05))
-z = zt; box((-.9, .1, z), (.75, .5, .42), mat((.20, .34, .36), .6), .05); box((.35, .15, z), (.55, .5, .45), mat((.72, .50, .28), .9), .02); box((.4, .15, z + .45), (.4, .4, .3), mat((.75, .54, .3), .9), .02); cyl((-.05, .7, z + 1.1), .28, .06, mat((1, .85, .55), 1, emit=2.5 if LIT else .1, bump=0), rot=(90, 0, 0)); torus((-.05, .66, z + 1.1), .3, .04, wh, (90, 0, 0)); torus((1.25, .3, z + .35), .32, .03, mk, (80, 0, 20)); ball((-1.7, .2, z + .2), .22, mat((.8, .5, .5)), (1.2, .8, .8))
-if LIT:
-    warm = {'bal': (1, .55, .6), 'panne': (1, .6, .25), 'ecluse': (.9, 1, .8), 'quai': (.9, .9, 1), 'lettres': (1, .9, .75)}
-    for n, (c, r) in cell.items(): x, _, z = P(c, r); point((x, -.45, z + 1.45), warm.get(n, (1, .78, .48)), 26 if n != 'panne' else 13, .15)
-    point((0, -.4, zt + 1.35), (1, .72, .4), 34, .15)
-random.seed(9)
-for i in range(16):
-    s = random.choice((-1, 1)); x = s * random.uniform(X + .05, X + .55); y = random.uniform(-1.0, -.5); ball((x, y, -.02), random.uniform(.1, .2), mat((.22, .38, .20), .9, bump=.8, bscale=9), seg=10)
-camera(0, 8, W, H, 0, 4.72, PX); sun(0, 40, 40, (.62, .68, 1), .9)
+_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pieces.py')).read(); exec(_src[_src.index("from lib import *"):_src.index("@room", _src.index("def eau("))].replace("A = sys.argv[sys.argv.index(\"--\") + 1:]; OUT, NAME = A[0], A[1]; SP = int(A[2]) if len(A) > 2 else 64; EC = float(A[3]) if len(A) > 3 else 1", ""))
+reset(SP, (.10, .15, .34), .75); s = bpy.context.scene; s.render.film_transparent = False; EL = 12; se, ce = math.sin(math.radians(EL)), math.cos(math.radians(EL)); YF = -.75
+ZW = lambda v: (v - YF * se) / ce                       # hauteur à l'écran, sur la façade -> hauteur du monde
+CW, CH = 2.2, 1.72; CX = [-(CW + .12), 0, CW + .12]; ZC = lambda r: (r * (CH + .12) + .1) * .99 - .1 + CH / 2; X = 3 * CW / 2 + .12
+cell = dict(cuisine=(0, 0), salon=(2, 0), ecluse=(0, 1), bal=(1, 1), noel=(2, 1), atelier=(0, 2), quai=(1, 2), tournee=(2, 2), panne=(0, 3), bureau=(1, 3), octobre=(2, 3))
+CADRE = dict(cuisine=(0, .18, 4.6), salon=(-.3, .3, 4.2), ecluse=(.2, .9, 4.6), bal=(0, .7, 5.2), noel=(0, .4, 5.4), atelier=(-.2, .2, 4.4), quai=(-.2, .3, 4.6), tournee=(.2, .6, 5.6), panne=(0, .2, 4.4), bureau=(-1.3, 2.4, 3.6), octobre=(0, .3, 4.6), grenier=(0, .5, 4.8))
+def vue(n, x, z, w, h, y):
+    """La pièce elle-même, derrière la vitre."""
+    k = ('v', n); m = bpy.data.materials.new("v"); m.use_nodes = True; N = m.node_tree.nodes; t = N.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(f"{os.path.abspath(FD)}/{n}.png"); b = N["Principled BSDF"].inputs; b["Base Color"].default_value = (.01, .012, .02, 1); b["Roughness"].default_value = .08; m.node_tree.links.new(t.outputs[0], b["Emission Color"]); b["Emission Strength"].default_value = 2.3 if LIT else .04
+    l = RIG[n].get('l', 7); a, dy, lw = CADRE[n]; fw = lw / l * .92; fh = fw * (h / w) * (7 / 15.2); cx, cy = .5 + a / l, 1 - 6.6 / 15.2 + dy / l * 7 / 15.2
+    me = bpy.data.meshes.new("v"); me.from_pydata([(x - w / 2, y, z - h / 2), (x + w / 2, y, z - h / 2), (x + w / 2, y, z + h / 2), (x - w / 2, y, z + h / 2)], [], [(0, 1, 2, 3)]); u = me.uv_layers.new()
+    for i, q in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))): u.data[i].uv = (cx + q[0] * fw / 2, cy + q[1] * fh / 2)
+    link(bpy.data.objects.new("v", me)).data.materials.append(m)
+crepi = mat((.46, .38, .29), .92, bump=.55, bscale=26, col2=(.36, .29, .22), pat='bruit', scale=2.2); pierre = [mat(c, .88, bump=.6, bscale=9) for c in ((.42, .37, .30), (.34, .30, .25), (.50, .45, .37))]; bo = mat((.62, .58, .49), .55, bump=.12); vo = mat((.075, .17, .165), .6, bump=.12); rd = random.Random(5)
+ZT = ZW(4 * (CH + .12) + .06); box((0, 1.0, -.1), (2 * X + .34, 3.5, ZT - .18), crepi, .03); box((0, YF + .31, ZT - .4), (2 * X - .5, .5, .5), crepi, .0)
+for sg in (-1, 1):
+    for i in range(19): L_ = .46 if i % 2 else .30; box((sg * (X + .17 - L_ / 2 + .02), YF - .02, .02 + i * ZT / 19), (L_, .10, ZT / 19 - .022), pierre[rd.randrange(3)], .025)
+for i in range(16): box((-X - .1 + (i + .5) * (2 * X + .2) / 16, YF - .03, -.05), ((2 * X + .2) / 16 - .025, .14, .24 + .04 * rd.random()), pierre[rd.randrange(3)], .03)
+fl = ((.60, .05, .035), (.68, .20, .24), (.70, .48, .08))
+def fen(n, x, z, w=1.12, h=1.16):
+    y = YF; box((x, y + .06, z - h / 2 - .02), (w + .04, .3, h + .04), mat((.02, .018, .02), .9), .0)
+    vue(n, x, z, w, h, y - .10); f = .055
+    for sx in (-1, 1): box((x + sx * (w / 2 + f / 2), y - .11, z - h / 2 - f), (f, .16, h + 2 * f), bo, .012)
+    for zz in (z - h / 2 - f, z + h / 2): box((x, y - .11, zz), (w + 2 * f, .16, f), bo, .012)
+    box((x, y - .135, z - h / 2), (.05, .06, h), bo, .008); [box((x, y - .13, z - h / 2 + h * k), (w, .04, .026), bo, .005) for k in (.36, .70)]
+    box((x, y - .13, z + h / 2 + f), (w + .26, .12, .11), pierre[2], .02); box((x, y - .20, z - h / 2 - f - .09), (w + .24, .30, .08), pierre[0], .02)
+    for sx in (-1, 1):
+        a = groupe(lambda: (box((sx * .19, 0, 0), (.37, .045, h + .06), vo, .01), [box((sx * .19, -.03, .08 + k * (h - .1) / 9), (.27, .02, .05), vo, .006, (28, 0, 0)) for k in range(9)])); a.location = (x + sx * (w / 2 + .07), y - .08, z - h / 2 - .03); a.rotation_euler = (0, 0, math.radians(-sx * (rd.choice((9, 14, 20, 34)))))
+    box((x, y - .30, z - h / 2 - .10), (w - .04, .17, .15), mat((.30, .11, .05), .85, bump=.3), .02); C = [(x + (k - 3) * w * .145, y - .32 - .02 * (k % 2), z - h / 2 + .09 + .03 * (k % 3), .095) for k in range(7)]; feuillage(C, 5200, .024, ((.03, .09, .03), (.06, .15, .04)), int(x * 9 + z * 7)); c = fl[(int(x * 3 + 20) + int(z)) % 3]; feuillage(C, 2600, .020, (c, tuple(v * .6 for v in c)), 3)
+    if LIT: area((x, y - .16, z), (x, y - 3, z - 1.4), .9, (1, .62, .28), 15); point((x, y - .75, z - .1), (1, .60, .26), 7, .25)
+for n, (c, r) in cell.items(): fen(n, CX[c], ZW(ZC(r)))
+# la porte, la lanterne, le perron
+zp = 1.42; d = mat((.24, .035, .03), .42, bump=.1, coat=.4); box((0, YF - .02, 0), (1.12, .16, zp + .14), pierre[1], .02); box((0, YF - .08, 0), (.86, .12, zp), d, .015); [box((sx * .20, YF - .155, .12 + k * .46), (.29, .03, .36), d, .02) for sx in (-1, 1) for k in (0, 1)]
+vue('salon', 0, 1.22, .66, .26, YF - .15); ball((.33, YF - .19, .66), .038, laiton()); [box((0, YF - .3 - k * .24, -.06 - k * .10), (1.3 + k * .3, .5, .12), pierre[k % 3], .025) for k in range(3)]; box((0, YF - .42, .062), (.7, .3, .02), mat((.20, .10, .05), .95, bump=.8), .004)
+tube([(.72, YF - .02, 1.55), (.72, YF - .28, 1.66), (.72, YF - .30, 1.5)], .016, fer()); cyl((.72, YF - .30, 1.24), .075, .2, mat((1, .72, .35), .4, emit=7, bump=0)); lathe((.72, YF - .30, 1.44), [(.11, 0), (.03, .09), (.001, .1)], fer()); point((.72, YF - .5, 1.32), (1, .62, .28), 9, .08)
+# grenier et toit
+HT = 2.35; panel([(-X - .17, YF - .0, ZT - .3), (X + .17, YF - .0, ZT - .3), (X + .17, YF, ZT), (-X - .17, YF, ZT)][:2] + [(X + .17, YF, ZT), (0, YF, ZT + HT), (-X - .17, YF, ZT)], crepi, .0); panel([(-.01, YF + .2, ZT), (.01, YF + .2, ZT), (0, YF - .0, ZT + HT)], crepi, .06); tu = mat((.26, .085, .05), .75, bump=.4, bscale=16); TU = [mat(tuple(v * k for v in (.25, .085, .05)), .75, bump=.35, bscale=18) for k in (.7, .9, 1.1, 1.35)]; ha = X + .52; Ln = math.hypot(ha, HT + .25); an = math.atan2(HT + .25, ha)
+for sg in (-1, 1):
+    for i in range(26):
+        t = (i + .5) / 26
+        for j in range(4): box((sg * ha * (1 - t), YF - .24 + j * .30, ZT - .22 + (HT + .28) * t + .06), (Ln / 26 * 1.3, .29, .05), TU[rd.randrange(4)], .012, (0, sg * (math.degrees(an) - 5), 0))
+    q = groupe(lambda: box((0, 0, -.05), (Ln, .07, .17), bo, .015)); q.location = (sg * ha / 2, YF - .33, ZT - .22 + (HT + .28) / 2 - .03); q.rotation_euler = (0, sg * an, 0)
+for j in range(5): cyl((0, YF - .36 + j * .28, ZT + HT + .10), .075, .3, TU[1], rot=(-90, 0, 0), seg=14)
+zg = ZT + .84; cyl((0, YF - .02, zg), .62, .10, pierre[2], rot=(90, 0, 0), seg=56); vue('grenier', 0, zg, 1.02, 1.02, YF - .135); torus((0, YF - .13, zg), .56, .075, bo, (90, 0, 0)); 
+for k in range(0): a = 0; box((.62 * math.cos(a) , YF - .08, .62 * math.sin(a) + zg - .06), (.12, .12, .12), pierre[k % 3], .02, (0, 0, 0))
+box((0, YF - .16, zg - .56), (.045, .05, 1.12), bo, .006); box((0, YF - .16, zg - .02), (1.12, .05, .045), bo, .006)
+if LIT: area((0, YF - .2, zg), (0, YF - 3, zg - 1.4), .9, (1, .62, .28), 15); point((0, YF - .8, zg), (1, .60, .26), 7, .25)
+br = [mat(c, .85, bump=.5) for c in ((.30, .12, .075), (.24, .095, .06), (.36, .15, .09))]; [box((1.95 + dx, .2, ZT + .9 + k * .105), (.29, .5, .095), br[rd.randrange(3)], .012) for k in range(10) for dx in (-.15 + .04 * (k % 2), .15 - .04 * (k % 2))]; box((1.95, .2, ZT + 1.96), (.74, .64, .09), pierre[2], .02); [cyl((1.95 + dx, .2, ZT + 2.05), .10, .24, br[2], r2=.075) for dx in (-.17, .17)]
+# le rosier grimpant
+tr = mat((.10, .06, .035), .9, bump=.6); V_ = ((.03, .085, .03), (.055, .14, .045), (.10, .19, .06)); C = []
+for sg, hmax in ((-1, 5.9), (1, 3.4)):
+    x = sg * (X + .12); p = [(x + sg * .05 * math.sin(k * 1.3), YF - .14, k * hmax / 9) for k in range(10)]; tube(p, .035, tr); C += [(a + rd.uniform(-.09, .09), b - .05, c + .1, .13 + .09 * rd.random()) for a, b, c in p]
+C += [(-X + .12 + k * .22, YF - .16, ZW(.02 + 3 * (CH + .12)) + .05 * math.sin(k * 2), .10 + .03 * (k % 2)) for k in range(9)]; feuillage(C, 2600, .032, V_, 7); feuillage(C, 420, .042, ((.62, .22, .28), (.70, .46, .46)), 8)
+# jardin
+so = mat((.030, .060, .022), .95, bump=.7, bscale=12); box((0, 0, -.4), (60, 80, .3), so); al = lambda y: .55 * math.sin((y + 1) * .16) * min(1, (-1.6 - y) * .2) if y < -1.6 else 0
+herbe(lambda x, y: None if abs(x - al(y)) < .62 or (y > -1.0 and abs(x) < 3.8) else -.1, 60000, .20, ((.035, .085, .022), (.06, .125, .035), (.10, .16, .05)), (-5, 5), (-19, 3), 4, .014)
+for i in range(46): y = -1.75 - i * .37; box((al(y) + rd.uniform(-.22, .22) + (-.27 if i % 2 else .27), y, -.12), (.44 + .1 * rd.random(), .34, .06), pierre[rd.randrange(3)], .04, (0, 0, rd.uniform(-14, 14)))
+for sg in (-1, 1):
+    B = [(sg * (.95 + k * .42), -1.2 - .10 * (k % 2), .10 + .04 * (k % 3), .25 + .04 * (k % 2)) for k in range(7)]; [ball(b[:3], b[3] * .8, mat((.012, .03, .012), .9, bump=.8), seg=12) for b in B]; feuillage(B, 1500, .035, V_, 11); feuillage(B, 260, .035, ((.55, .48, .62), (.40, .22, .50), (.70, .62, .50)), 12 + sg)
+for i in range(34):
+    y = -2.6 - i * .5; sg = -1 if i % 2 else 1; x = al(y) + sg * rd.uniform(.95, 3.2); c = rd.choice(((.62, .30, .38), (.66, .60, .50), (.36, .22, .55), (.66, .44, .10))); feuillage([(x, y, .0, .20)], 1300, .03, V_, i); feuillage([(x, y, .09, .19)], 420, .034, (c,), i + 50)
+arbre(-5.0, 1.8, 6.8, SOMBRE, 1.7, seed=3, n=700, t=.07); arbre(5.0, 2.4, 8.2, SOMBRE, 1.6, seed=6, n=700, t=.07); arbre(-4.1, 4.5, 11.5, SOMBRE, .9, seed=2, peuplier=True, n=900, t=.07); arbre(4.6, 5.5, 12.6, SOMBRE, .9, seed=8, peuplier=True, n=900, t=.07)
+# ciel : dégradé, étoiles, lune
+m = bpy.data.materials.new("ciel"); m.use_nodes = True; N, K = m.node_tree.nodes, m.node_tree.links; tc = N.new("ShaderNodeTexCoord"); se_ = N.new("ShaderNodeSeparateXYZ"); ra = N.new("ShaderNodeValToRGB"); K.new(tc.outputs["Generated"], se_.inputs[0]); K.new(se_.outputs[2], ra.inputs[0]); e = ra.color_ramp.elements; e[0].position, e[0].color = .22, (.115, .10, .165, 1); e[1].position, e[1].color = .86, (.010, .014, .042, 1); q = e.new(.45); q.color = (.045, .05, .12, 1); em = N.new("ShaderNodeEmission"); K.new(ra.outputs[0], em.inputs[0]); em.inputs[1].default_value = 1.0; K.new(em.outputs[0], N["Material Output"].inputs[0])
+me = bpy.data.meshes.new("c"); me.from_pydata([(-14, 14, -8), (14, 14, -8), (14, 14, 22), (-14, 14, 22)], [], [(0, 1, 2, 3)]); o = link(bpy.data.objects.new("c", me)); o.data.materials.append(m); o.visible_diffuse = o.visible_shadow = o.visible_glossy = False
+et = mat((1, .95, .85), 1, emit=5, bump=0); [ball((rd.uniform(-5, 5), 13.5, 1 + 17 * rd.random() ** .7), .010 + .020 * rd.random() ** 3, et, seg=6) for _ in range(46)]
+if A[1] == 'icone': camera(0, EL, 2.1, 2.1, CX[0], ZC(0) + .06, 512 / 2.1 * EC)
+else: camera(0, EL, 8.3, 8.3 * 1976 / 910, 0, 4.72, 1024 / 8.3 * EC)
+sun(0, -38, 44, (.52, .64, 1), 1.25, .06); area((-6, -9, 9), (0, 0, 4), 7, (.38, .48, .95), 260); s.view_settings.exposure = .62
+if os.environ.get("BANDE"): r = s.render; r.use_border = True; r.border_min_x, r.border_max_x = 0, 1; r.border_min_y, r.border_max_y = map(float, os.environ["BANDE"].split(","))
 save(f"{OUT}/maison_{A[1]}.png"); print("OK", A[1])

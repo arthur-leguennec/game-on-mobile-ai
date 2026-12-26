@@ -2,7 +2,7 @@
 
 Jeu mobile d'enquête et de mémoire, en français, vertical, à un doigt, hors ligne.
 
-Suzanne, quatre-vingt-deux ans, déménage lundi et oublie. Tu entres dans ses souvenirs, des pièces miniatures en bois peint, et tu retrouves la vraie scène par déduction. Chaque souvenir a sa propre règle. Chaque correction change les autres. Certains souvenirs sont faux parce qu'elle l'a voulu : à toi de rendre la vérité ou de laisser le mensonge.
+Suzanne, quatre-vingt-deux ans, déménage lundi et oublie. Tu entres dans ses souvenirs, des pièces miniatures sculptées, et tu retrouves la vraie scène par déduction. Chaque souvenir a sa propre règle. Chaque correction change les autres. Certains souvenirs sont faux parce qu'elle l'a voulu : à toi de rendre la vérité ou de laisser le mensonge.
 
 - 13 souvenirs dans 12 fenêtres, 6 choix, 6 fins, 12 éclats cachés.
 - Durée : environ 1 h 15 à 2 h pour une première partie. C'est une estimation, aucun joueur n'a encore été chronométré.
@@ -19,7 +19,7 @@ Ouvrir `game/index.html` dans un navigateur. Aucune dépendance, aucun réseau.
 | Dossier | Contenu |
 |---|---|
 | `game/` | `story.js` (textes et énigmes), `logic.js` (règles pures), `gfx.js` (WebGL), `sound.js` (musique synthétisée), `main.js` (déroulement), `img/` (images, chargées pièce par pièce) |
-| `art/` | dioramas et objets Blender, puis `pack.py` pour l'atlas et les fonds |
+| `art/` | décors, personnages et objets Blender, puis finition et assemblage |
 | `android/` | coquille WebView et `build.sh`, sans gradle |
 | `test/` | solveur, robot joueur, captures, performance |
 
@@ -35,14 +35,18 @@ Playwright global : `export NODE_PATH=$(npm root -g)`.
 
 Une scène est acceptée si et seulement si tous les indices montrés au joueur sont vrais : il n'y a pas de solution secrète. Quand plusieurs scènes conviennent, toutes sont acceptées.
 
-Mesuré ici, processeur bridé x6 : moins de 0,3 ms de JavaScript par image, 3 à 5 appels de dessin. La puce graphique n'est pas mesurée, et le jeu n'a pas été essayé sur un vrai téléphone.
+Mesuré ici, processeur bridé x6 : environ 0,5 ms de JavaScript par image au plus, 2 à 6 appels de dessin. La puce graphique n'est pas mesurée, et le jeu n'a pas été essayé sur un vrai téléphone.
 
 ## Images
 
-    blender -b -P art/objets.py -- /tmp/obj
-    blender -b -P art/pieces.py -- /tmp/fonds cuisine 64
-    blender -b -P art/maison.py -- /tmp/fonds allumee 64
-    python3 art/pack.py /tmp/obj /tmp/fonds game
+Tout est sculpté et éclairé dans Blender 4.5 (Cycles, processeur, sans écran). Chaque souvenir est étalonné comme la pellicule de son année (`art/epoque.py`).
+
+    blender -b -P art/pieces.py  -- /tmp/F cuisine 40 1     # décor pleine page et caches (13 pièces)
+    blender -b -P art/sprites.py -- /tmp/s cuisine 0/1 32   # personnages et objets, éclairés comme la pièce
+    python3 art/finir.py /tmp/F /tmp/G                      # lumière, halo, étalonnage, grain
+    blender -b -P art/maison.py  -- /tmp/M allumee /tmp/G   # la maison ; aussi : eteinte, icone
+    python3 art/pack.py /tmp/s /tmp/F /tmp/G game           # un atlas par pièce, fonds 1024 x 2048
+    node test/vignettes.js                                  # les photos du souvenir d'octobre
 
 ## APK
 

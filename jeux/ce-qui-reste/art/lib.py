@@ -2,8 +2,9 @@
 import bpy, sys, math, random
 from mathutils import Vector
 R2 = math.sqrt(.5)
-W = 7.8            # largeur du cadre d'un diorama, en unités
-PX = 1024 / W      # pixels par unité, identique pour les pièces et les objets
+W = 7.0            # largeur du cadre, en unités
+PX = 130           # pixels par unité, identique pour les pièces et les objets
+HAUT, BAS = 6.6, 8.6   # le décor déborde : unités au-dessus et au-dessous du centre
 
 
 def reset(samples=48, world=(1, .95, .9), strength=.55):
@@ -19,6 +20,9 @@ def reset(samples=48, world=(1, .95, .9), strength=.55):
     b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (*world, 1); b.inputs[1].default_value = strength
 
 
+NB = [0]
+def nom():
+    NB[0] += 1; return f"o{NB[0]}"
 def link(o): bpy.context.collection.objects.link(o); return o
 
 
@@ -42,7 +46,7 @@ def sun(az, left=50, high=48, col=(1, .93, .82), power=3.2, angle=.25):
 
 def area(loc, tgt, size, col, power):
     l = bpy.data.lights.new("a", "AREA"); l.color, l.energy, l.size = col, power, size
-    o = link(bpy.data.objects.new("a", l)); o.location = loc
+    o = link(bpy.data.objects.new("a", l)); o.location = loc; o.visible_camera = False; o.visible_glossy = False
     o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 
 
@@ -82,13 +86,20 @@ def mat(col, rough=.55, emit=0, bump=.12, bscale=22, col2=None, pat=None, metal=
     if bump:
         n = N("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = bscale; n.inputs["Detail"].default_value = 4; L(tc.outputs["Object"], n.inputs["Vector"])
         bp = N("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump; bp.inputs["Distance"].default_value = .05; L(n.outputs["Fac"], bp.inputs["Height"]); L(bp.outputs["Normal"], I["Normal"])
+    if not emit and alpha == 1 and not metal:
+        ao = N("ShaderNodeAmbientOcclusion"); ao.samples = 4; ao.inputs["Distance"].default_value = .22; mr = N("ShaderNodeMapRange"); mr.inputs[1].default_value = .15; mr.inputs[2].default_value = .85; mr.inputs[3].default_value = .42; mr.inputs[4].default_value = 1; L(ao.outputs["AO"], mr.inputs[0])
+        g = N("ShaderNodeTexNoise"); g.inputs["Scale"].default_value = 1.3; g.inputs["Detail"].default_value = 6; L(tc.outputs["Object"], g.inputs["Vector"]); m2 = N("ShaderNodeMapRange"); m2.inputs[1].default_value = .3; m2.inputs[2].default_value = .7; m2.inputs[3].default_value = .84; m2.inputs[4].default_value = 1.12; L(g.outputs["Fac"], m2.inputs[0]); mu = N("ShaderNodeMath"); mu.operation = 'MULTIPLY'; L(mr.outputs[0], mu.inputs[0]); L(m2.outputs[0], mu.inputs[1])
+        vs = N("ShaderNodeVectorMath"); vs.operation = 'SCALE'; src = I["Base Color"].links[0].from_socket if I["Base Color"].is_linked else None
+        if src: L(src, vs.inputs[0])
+        else: vs.inputs[0].default_value = col
+        L(mu.outputs[0], vs.inputs["Scale"]); L(vs.outputs[0], I["Base Color"])
     MC[k] = m; return m
 
 
 def fin(o, m, bev=0, smooth=True, seg=3):
     o.data.materials.append(m)
     if smooth:
-        for p in o.data.polygons: p.use_smooth = True
+        o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
     if bev:
         b = o.modifiers.new("b", "BEVEL"); b.width = bev; b.segments = seg; b.limit_method = 'ANGLE'; b.angle_limit = .7
         n = o.modifiers.new("n", "WEIGHTED_NORMAL"); n.keep_sharp = False
@@ -99,9 +110,9 @@ def box(c, s, m, bev=.03, rot=(0, 0, 0)):
     """c = centre du bas, s = dimensions."""
     x, y, z = (v / 2 for v in s)
     V = [(a * x, b * y, h * s[2]) for h in (0, 1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    me = bpy.data.meshes.new("b"); me.from_pydata(V, [], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-    o = link(bpy.data.objects.new("b", me)); o.location = c; o.rotation_euler = [math.radians(a) for a in rot]
-    return fin(o, m, min(bev, min(s) * .45))
+    me = bpy.data.meshes.new(nom()); me.from_pydata(V, [], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    o = link(bpy.data.objects.new(nom(), me)); o.location = c; o.rotation_euler = [math.radians(a) for a in rot]
+    return fin(o, m, min(bev, min(s) * .45) if max(s) > .14 else 0, max(s) > .14)
 
 
 def lathe(c, prof, m, seg=40, rot=(0, 0, 0), sc=(1, 1, 1)):
@@ -112,7 +123,7 @@ def lathe(c, prof, m, seg=40, rot=(0, 0, 0), sc=(1, 1, 1)):
     for j in range(n - 1):
         for i in range(seg): k = (i + 1) % seg; F.append((j * seg + i, j * seg + k, (j + 1) * seg + k, (j + 1) * seg + i))
     F.append(tuple(reversed(range(seg)))); F.append(tuple(range((n - 1) * seg, n * seg)))
-    me = bpy.data.meshes.new("l"); me.from_pydata(V, [], F); o = link(bpy.data.objects.new("l", me)); o.location = c; o.rotation_euler = [math.radians(a) for a in rot]; o.scale = sc
+    me = bpy.data.meshes.new(nom()); me.from_pydata(V, [], F); o = link(bpy.data.objects.new(nom(), me)); o.location = c; o.rotation_euler = [math.radians(a) for a in rot]; o.scale = sc
     fin(o, m); s = o.modifiers.new("e", "EDGE_SPLIT"); s.split_angle = math.radians(50); return o
 
 
@@ -121,22 +132,28 @@ def cyl(c, r, h, m, r2=None, bev=.02, rot=(0, 0, 0), seg=40):
     return lathe(c, [(max(r - b, .001), 0), (r, b), (r2, h - b), (max(r2 - b, .001), h)], m, seg, rot)
 
 
+SPH = {}
 def ball(c, r, m, sc=(1, 1, 1), rot=(0, 0, 0), seg=28):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=c, segments=seg, ring_count=seg // 2, rotation=[math.radians(a) for a in rot]); o = bpy.context.object; o.scale = sc; return fin(o, m)
+    k = (seg, seg // 2)
+    if k not in SPH:
+        a, b = k; V = [(0, 0, 1)] + [(math.sin(math.pi * j / b) * math.cos(math.tau * i / a), math.sin(math.pi * j / b) * math.sin(math.tau * i / a), math.cos(math.pi * j / b)) for j in range(1, b) for i in range(a)] + [(0, 0, -1)]
+        F = [(0, 1 + i, 1 + (i + 1) % a) for i in range(a)] + [(1 + j * a + i, 1 + (j + 1) * a + i, 1 + (j + 1) * a + (i + 1) % a, 1 + j * a + (i + 1) % a) for j in range(b - 2) for i in range(a)] + [(len(V) - 1, 1 + (b - 2) * a + (i + 1) % a, 1 + (b - 2) * a + i) for i in range(a)]; SPH[k] = (V, F)
+    V, F = SPH[k]; me = bpy.data.meshes.new(nom()); me.from_pydata([(x * r, y * r, z * r) for x, y, z in V], [], F); o = link(bpy.data.objects.new(nom(), me)); o.location = c; o.rotation_euler = [math.radians(a) for a in rot]; o.scale = sc; return fin(o, m)
 
 
 def torus(c, R, r, m, rot=(0, 0, 0), sc=(1, 1, 1)):
-    bpy.ops.mesh.primitive_torus_add(location=c, major_radius=R, minor_radius=r, major_segments=48, minor_segments=14, rotation=[math.radians(a) for a in rot]); o = bpy.context.object; o.scale = sc; return fin(o, m)
+    a, b = (48, 12) if R > .06 else (28, 8); V = [((R + r * math.cos(math.tau * j / b)) * math.cos(math.tau * i / a), (R + r * math.cos(math.tau * j / b)) * math.sin(math.tau * i / a), r * math.sin(math.tau * j / b)) for i in range(a) for j in range(b)]; F = [(i * b + j, ((i + 1) % a) * b + j, ((i + 1) % a) * b + (j + 1) % b, i * b + (j + 1) % b) for i in range(a) for j in range(b)]
+    me = bpy.data.meshes.new(nom()); me.from_pydata(V, [], F); o = link(bpy.data.objects.new(nom(), me)); o.location = c; o.rotation_euler = [math.radians(a) for a in rot]; o.scale = sc; return fin(o, m)
 
 
 def tube(pts, r, m, smooth=True, taper=None):
-    cu = bpy.data.curves.new("t", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth, cu.bevel_resolution, cu.use_fill_caps = r, 4, True
+    cu = bpy.data.curves.new(nom(), "CURVE"); cu.dimensions = "3D"; cu.bevel_depth, cu.bevel_resolution, cu.use_fill_caps = r, 4, True
     sp = cu.splines.new("BEZIER" if smooth else "POLY"); P = sp.bezier_points if smooth else sp.points; P.add(len(pts) - 1)
     for i, p in enumerate(pts):
         P[i].co = p if smooth else (*p, 1)
         if smooth: P[i].handle_left_type = P[i].handle_right_type = "AUTO"
         if taper: P[i].radius = taper[i]
-    o = link(bpy.data.objects.new("t", cu)); o.data.materials.append(m); return o
+    o = link(bpy.data.objects.new(nom(), cu)); o.data.materials.append(m); return o
 
 
 def panel(verts, m, thick=0):
