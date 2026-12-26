@@ -33,6 +33,7 @@ for (const R of D.ROOMS) R.steps.forEach((st, i) => {
   const inutiles = C.filter(c => c.test && L.solve({ ...st, clues: C.filter(x => x !== c) }, S).out.length === sol.out.length).map(c => c.id);
   C.forEach(c => { if (!c.why) err(tag, c.id, 'sans aide'); });
   if (st.init && st.type !== 'echelle') { const I = typeof st.init === 'function' ? st.init(S) : st.init; if (L.complete(st, I) && !L.failing(st, I, S).length) err(tag, 'déjà résolu au départ'); }
+  if (sol.out.length > 1 && !st.hyp) err(tag, 'ambigu :', sol.out.length, 'solutions');
   console.log(tag, ': solutions', sol.out.length, inutiles.length ? '| indices redondants : ' + inutiles : '', '\n     ', st.type === 'chemin' ? sol.out.map(p => p.join('>')).join('\n      ') : deduce(st, S));
   if (sol.out.length < 3 && st.type !== 'chemin') console.log('     ', JSON.stringify(sol.out));
 });
@@ -50,7 +51,7 @@ console.log('ordres de parcours possibles', ordres, ', tous complets');
 /* fins et textes */
 const vus = {}; let txt = 0;
 const INTERDIT = [ // [état, motif] : phrase impossible dans cet état
-  [S => S.l.quai === 't', /J'ai dit une bêtise, sur le quai/], [S => S.l.quai === 'r', /partie sans se retourner/], [S => S.l.ecluse === 'r', /Je l'ai tirée de l'eau|nagé comme un poisson/], [S => S.l.ecluse === 't', /sonnait les cloches/],
+  [S => S.l.quai === 't', /J'ai dit une bêtise, sur le quai/], [S => S.l.quai === 'r', /partie sans se retourner/], [S => S.l.ecluse === 'r', /Elle se noyait\. J'ai|à m'en arracher les bras/], [S => S.l.ecluse === 't', /sonnait les cloches/],
   [S => S.l.octobre === 'r', /dahlias|au marché/], [S => S.l.octobre === 't', /Il rentre le 19\./], [S => S.l.atelier === 'r', /accouchement facile/i], [S => S.l.atelier === 't', /de la part de ta mère/], [S => S.l.factures === 't', /C'étaient des factures/], [S => S.l.tarte === 't', /mon meilleur fournisseur/], [S => S.l.tarte === 'r', /cannelle/]];
 for (let m = 0; m < 64; m++) for (const h of ['S', 'L']) {
   const S = S0(m, h);

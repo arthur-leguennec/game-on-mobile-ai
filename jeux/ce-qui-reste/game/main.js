@@ -163,7 +163,6 @@ function monter() {
   if (room.id === 'cuisine' && S.l.tarte === 'r') add('carton', { p: [.75, -1.75, 0], fixe: 1 });
   if (room.id === 'cuisine') add('suz35', { p: [-1.55, .75, 0], fixe: 1 });
   if (room.id === 'noel' && S.l.tarte === 'r') add('carton', { p: [-2.6, -1.0, 0], fixe: 1 }); if (room.id === 'noel' && S.d.grenier) add('rond', { p: [1.8, -1.0, 0], fixe: 1 });
-  if (room.id === 'bal' && S.l.octobre === 'r' && revoir) add('unetasse', { p: [-2.1, -.75, .1], fixe: 1 });
   if (room.id === 'panne') add('helene', { p: [-1.1, -.55, .5], fixe: 1 });
   if (sp === 'geste') { P = []; P.fige = 1; add('suz82', { p: [-.05, .05, 0], fixe: 1 }); add('camille', { p: [1.5, -.75, 0], fixe: 1 }); add('claire59', { p: [-1.35, -1.25, 0], fixe: 1 }); add('lettres', { p: [.7, -1.6, 0], s: 1.2, fixe: 1 }); P.src = src; P.sa = sa; }
   if (st.type === 'garde') add('suz82', { p: [-.05, .05, 0], fixe: 1 });
@@ -215,11 +214,11 @@ function cadrer() { const b = $('bas'); if (!st && !revoir) return; const nT = s
 function indices(neuf) {
   const I = $('indices'); I.textContent = ''; const D = dec(), vis = clues.filter(c => c.tour === undefined), L = D.map(i => vis.find(c => c.id === i)).filter(Boolean).reverse();
   const reste = vis.length - L.length; if (reste > 0) I.append(el('li', 'vide', L.length ? `Encore ${reste} ${reste > 1 ? 'choses' : 'chose'} à trouver dans la scène.` : 'Touche ce qui brille pour trouver des indices.'));
-  L.forEach(c => { const e = el('li', c.k || 'vue', c.t); e.dataset.c = c.id; if (c.id === neuf) e.classList.add('neuf'); if (c.id === dernierAide) e.classList.add('montre'); I.append(e); });
+  L.forEach(c => { const e = el('li', c.k || 'vue', c.t); e.dataset.c = c.id; if (c.perrin) { const v = st.postes[a.temoin] && st.postes[a.temoin].voit.includes(c.perrin); e.append(el('em', v ? 'vu' : '', v ? 'De là, elle le voit : vrai.' : 'De là, elle ne le voit pas : faux.')); } if (c.id === neuf) e.classList.add('neuf'); if (c.id === dernierAide) e.classList.add('montre'); I.append(e); });
   if (st.fiches) Object.keys(st.fiches).filter(k => D.includes('f_' + k)).forEach(k => I.append(el('li', 'lettre', st.fiches[k]))); I.scrollTop = 0;
 }
 function pret() { const c = st.type === 'paire' ? choisi.length === 2 : !['choix', 'geste'].includes(st.type) && Logic.complete(st, a); $('ok').disabled = !c; }
-function maj() { S.p[key()] = JSON.parse(JSON.stringify(a)); save(); pret(); marques(); cadrer(); if (st.type === 'garde') gens($('zone')); }
+function maj() { S.p[key()] = JSON.parse(JSON.stringify(a)); save(); pret(); marques(); cadrer(); if (st.type === 'garde') gens($('zone')); if (st.type === 'temoin') { const I = $('indices'), y = I.scrollTop; indices(); I.scrollTop = y; } }
 /* le quai : une planche de cinq prises, en images */
 const ICO = (() => { const h = (a, b) => `<circle cx="12" cy="12" r="9"/><path d="M12 12 ${a}M12 12 ${b}"/>`, tete = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" class="${c}"/>`; return {
   heure: [h('8.300 14.600', '8.400 7'), h('9 14.300', '17.600 15.400')], temps: ['<path d="M7 13a4 4 0 0 1 .6-8 5 5 0 0 1 9.300 1.400A3.400 3.400 0 0 1 17 13zM8 16l-1.200 4M12.500 16l-1.200 4M17 16l-1.200 4"/>', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M18.400 5.600l-1.800 1.800M7.400 16.600l-1.800 1.800"/>'],
@@ -230,8 +229,8 @@ const svg = (r, v) => { const w = document.createElement('i'); w.innerHTML = `<s
 const QUOI = { heure: 'Horloge', temps: 'Ciel', bebe: 'Bébé', lucie: 'Lucie', mots: 'Paroles' }, TOURNE = { heure: [1, 0], temps: [1, 0], bebe: [1, 0], lucie: [1, 0], mots: [1, 2, 0] };
 function tableau(Z) {
   Z.textContent = ''; const D = el('div', 'prises'), col = i => { tourVu = i; Snd.play('prend', i, .3); tableau(Z); quaiScene(); };
-  D.append(el('span', 'nom', '')); st.tours.forEach((_, i) => { const b = el('button', 'tete' + (tourVu === i ? ' on' : ''), String(i + 1)); b.setAttribute('aria-label', 'Tour ' + (i + 1)); b.onclick = () => col(i); D.append(b); }); const v = el('button', 'tete vrai' + (tourVu < 0 ? ' on' : ''), 'Vrai'); v.onclick = () => col(-1); D.append(v);
-  st.traits.forEach((r, j) => { D.append(el('span', 'nom', QUOI[r.id])); st.tours.forEach((x, i) => { const b = el('button', 'case' + (tourVu === i ? ' on' : '') + (aideN && a[r.id] !== null && a[r.id] !== x[j] ? ' ec' : '')); b.append(svg(r.id, x[j])); b.setAttribute('aria-label', `Tour ${i + 1}, ${QUOI[r.id]} : ${r.opts[x[j]]}`); b.onclick = () => col(i); D.append(b); });
+  D.append(el('span', 'nom', '')); st.tours.forEach((_, i) => { const b = el('button', 'tete' + (tourVu === i ? ' on' : ''), String(i + 1)); b.setAttribute('aria-label', 'Version ' + (i + 1)); b.onclick = () => col(i); D.append(b); }); const v = el('button', 'tete vrai' + (tourVu < 0 ? ' on' : ''), 'Vrai'); v.onclick = () => col(-1); D.append(v);
+  st.traits.forEach((r, j) => { D.append(el('span', 'nom', QUOI[r.id])); st.tours.forEach((x, i) => { const b = el('button', 'case' + (tourVu === i ? ' on' : '') + (aideN && a[r.id] !== null && a[r.id] !== x[j] ? ' ec' : '')); b.append(svg(r.id, x[j])); b.setAttribute('aria-label', `Version ${i + 1}, ${QUOI[r.id]} : ${r.opts[x[j]]}`); b.onclick = () => col(i); D.append(b); });
     const b = el('button', 'case vrai'); if (a[r.id] === null) b.textContent = '?'; else b.append(svg(r.id, a[r.id])); b.setAttribute('aria-label', `Vrai, ${QUOI[r.id]} : ${a[r.id] === null ? 'à choisir' : r.opts[a[r.id]]}`); b.onclick = () => changer(r.id); D.append(b); });
   Z.append(D); quaiScene();
 }
@@ -346,7 +345,9 @@ function tracer(x, y, deb) {
 /* ------------------------------------------------------------------ vérifier, aider */
 $('ok').addEventListener('click', () => { Snd.init(); if (revoir) return maison(); if (busy || !st) return; if (st.type === 'paire') return paire(); const F = Logic.failing(st, a, S); if (!F.length) return reussi();
   secoue = tm; Snd.play('non', 0, .7); vib([20, 40, 20]); const vus = F.filter(c => dec().includes(c.id)), n = vus.length;
-  mot(n ? (n === 1 ? 'Un indice ne colle pas avec cette scène.' : `${n} indices ne collent pas avec cette scène.`) : "La scène ne tient pas encore. Il reste quelque chose à trouver."); });
+  // on montre lequel, pour que l'échec apprenne quelque chose
+  if (n && vus[0].tour === undefined && st.type !== 'garde' && st.type !== 'grille') { dernierAide = vus[0].id; aideN = 1; montrer(vus[0].id); }
+  mot(n ? (vus[0].tour !== undefined ? `La version ${vus[0].tour + 1} doit avoir deux détails faux. Ici, elle en a ${st.traits.filter((x, j) => a[x.id] !== st.tours[vus[0].tour][j]).length}.` : n === 1 ? 'Un indice contredit cette scène.' : `${n} indices contredisent cette scène. En voici un.`) : "La scène ne tient pas encore. Il reste quelque chose à trouver."); });
 function paire() { const ok = st.bon.some(p => p.every(x => choisi.includes(x))); if (ok) return reussi(); Snd.play('non', 0, .6); mot(choisi.includes(st.bon[0][0]) ? "L'une des deux est la bonne. L'autre n'y change rien." : 'Ces deux-là peuvent être vraies ensemble.'); }
 $('aide').addEventListener('click', aide);
 function proche() { // la solution la plus voisine de la scène actuelle
@@ -363,7 +364,7 @@ function aide() {
   const F = Logic.failing(st, a, S).filter(c => c.why); if (!F.length && Logic.complete(st, a)) return mot('Tout colle. Touche « Se souvenir ».'); if (!F.length && aideN < 3) return mot('Rien ne se contredit. Continue à placer, ou redemande de l\'aide.');
   const c = F[0]; if (c) { if (st.type === 'boucle') tableau($('zone'));
   const n = c.id === dernierAide ? 2 + (aideN > 2 ? 1 : 0) : 1; if (c.id !== dernierAide) aideN = 1; dernierAide = c.id; if (c.tour === undefined && st.type !== 'garde') montrer(c.id);
-  if (n === 1) return mot(c.tour !== undefined ? 'Compare avec le tour ' + (c.tour + 1) + '. Les différences sont cerclées.' : 'Relis cet indice : la scène actuelle le contredit.', 3600);
+  if (n === 1) return mot(c.tour !== undefined ? 'Compare avec la version ' + (c.tour + 1) + '. Les différences sont cerclées.' : 'Relis cet indice : la scène actuelle le contredit.', 3600);
   if (n === 2) return mot(c.why, 6000); }
   const s = proche(); if (!s) return; aideN = 0; dernierAide = null;
   if (st.type === 'chemin') { let i = 0; while (a.path[i] === s.path[i] && i < a.path.length) i++; a.path = s.path.slice(0, i + 1); }

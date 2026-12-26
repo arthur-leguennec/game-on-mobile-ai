@@ -29,7 +29,7 @@ h2{font:400 21px/1.1 Titre,serif}#tR{font-size:14px;line-height:1.32;margin-top:
 #indices li{font-size:15px;line-height:1.36;padding:7px 2px 7px 0;position:relative;text-wrap:pretty;transition:background .3s}
 #indices li::before{content:"";position:absolute;left:-22px;top:11px;width:9px;height:9px;border:2px solid var(--encre);border-radius:50%}
 #indices .odeur::before{border-radius:50% 0;background:#6f8f3e;border-color:#6f8f3e}#indices .voix::before{content:"–";border:0;top:5px;font-weight:700}#indices .lettre::before{border-radius:0;height:5px}
-#indices .vide{color:#565a78}#indices .vide::before{display:none}
+#indices em{display:block;font-style:normal;font-weight:700;font-size:13px;color:#a8323f}#indices em.vu{color:#4c6b22}#indices .vide{color:#565a78}#indices .vide::before{display:none}
 #indices .montre{background:linear-gradient(transparent 20%,#ffe36e 20% 88%,transparent 88%)}#indices .neuf{animation:neuf .5s}@keyframes neuf{from{transform:translateY(10px);opacity:0}}
 #bas footer{display:grid;grid-template-columns:92px 1fr;gap:10px;flex:none}#ok:disabled{opacity:.30}
 #bas footer:has(#aide[hidden]){grid-template-columns:1fr}[hidden]{display:none!important}
