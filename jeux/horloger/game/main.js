@@ -2,6 +2,7 @@
 /* L'Horloger des Morts - scene, doigts, textes. La logique est dans sim.js et rules.js. */
 const $ = id => document.getElementById(id), { min, max, abs, floor, PI, sin, cos, hypot, random } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const fr = s => s.replace(/ ([?!;:»])/g, '\u202f$1').replace(/« /g, '«\u202f'), VT = G.V, ID = SIM.ID, IDS = SIM.IDS, GE = SIM.GEARS, NM = SIM.NM;
+const nb = n => String(n).replace(/(\d)(?=(\d{3})+$)/g, '$1\u202f');
 const setT = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 const el = (t, h, c) => { const e = document.createElement(t); e.innerHTML = h; if (c) e.className = c; return e; };
 const NUIT = ['', 'Première', 'Deuxième', 'Troisième', 'Quatrième', 'Cinquième', 'Sixième', 'Septième', 'Huitième', 'Neuvième', 'Dixième', 'Onzième', 'Douzième'].map(s => s + ' nuit');
@@ -19,14 +20,14 @@ const endN = () => Object.keys(S.ends).length;
 let topY = 500, mode = 'load', T = 0, day = 0, dayT = 0, yB = 300, yT = 300, C = null, way = '', shake = 0, clkA = 1, clkN = 0, lifeN = 0;
 const show = m => { mode = m; document.body.dataset.m = m; Snd.mood(dayT ? 2 : m === 'build' || m === 'run' ? 1 : 0); layout(); top_(); };
 /* haut des etiquettes : au-dessus, l'etabli reste visible */
-const top_ = () => requestAnimationFrame(() => { const e = $(mode); if (e && e.firstElementChild) topY = e.firstElementChild.getBoundingClientRect().top / VT.css; });
+const top_ = () => requestAnimationFrame(() => { const e = $(mode); const q = e && (mode === 'title' ? e.lastElementChild : e.firstElementChild); if (q) topY = q.getBoundingClientRect().top / VT.css; });
 const L = { ctl: 740, tray: 630, rows: 2, info: 590, by: 280, bh: 300, p: 60, ox: 180, oy: 400, y0: 214 };
 function layout() {
   const H = VT.h; L.ctl = $('ctl').getBoundingClientRect().top / VT.css || H - 58; L.rows = H < 700 ? 1 : 2; L.tray = L.ctl - L.rows * 51 - 5; L.info = L.tray - 47;
   L.y0 = H < 700 ? 172 : clamp(H * .268, 196, 236); L.by = L.y0 + 60; L.bh = L.info - L.by - 1;
   yT = mode === 'build' || mode === 'run' ? L.y0 : mode === 'title' ? min(316, H * .44) : min(300, H * .40);
   if (C) { const B = C.B; L.p = min(350 / (B.w + .14), L.bh / (B.h + .16), 72); L.ox = 180 - B.cx * L.p; L.oy = L.by + L.bh / 2 - B.cy * L.p; }
-  const r = v => v / 16 + 'rem'; $('rule').style.top = r(L.y0 - 34); $('lab').style.top = r(L.y0 - 23.5); $('info').style.top = r(L.info + 1); $('tools').style.top = r(L.y0 - 138);
+  const r = v => v / 16 + 'rem'; $('rule').style.top = r(L.y0 - 34); $('lab').style.top = r(L.y0 - 23.5); $('info').style.top = r(L.info + 1); $('tools').style.top = r(H < 700 ? 50 : L.y0 - 162); $('tools').className = H < 700 ? 'row' : '';
 }
 addEventListener('resize', () => { clearTimeout(layout.t); layout.t = setTimeout(() => { G.size(); layout(); }, 60); });
 
@@ -109,12 +110,12 @@ function tell(txt, cls) {
     else if (!pr.ami && pr.used) { s = 'L’autre cadran n’est pas encore relié au ressort.'; c = 'warn'; } else if (C.w === 'epure' && pr.used > 5) { s = 'Cinq rouages au plus.'; c = 'warn'; }
     else s = `${pr.used ? pr.used + ' rouage' + (pr.used > 1 ? 's' : '') + '. ' : ''}${['Trop peu pour une heure.', 'Une heure fragile.', 'Une heure juste.', 'Une heure pleine.'][pr.tier]}`;
   }
-  s = fr(s); if (e._s !== s) { e.innerHTML = s; e._s = s; } e.className = c;
+  s = fr(s); if (e._s !== s) { e.innerHTML = `<span>${s}</span>`; e._s = s; } e.className = c;
 }
 function openBuild(id, w) {
   way = w || ''; C = RULES.visit(R, id); if (way === 'rendre') C.w = 'offrir'; const B = C.B; ty = C.ty.slice(); lv = C.lv.slice(); own = new Array(B.n).fill(-1); turns = way === 'rendre' ? 6 : min(C.max, 3); sel = selB = -1; pvw = 1; scrollX = 0; theta = 0; ang.fill(0); glow.fill(0); pop.fill(0); hintN = 0;
   if (R.bld && R.bld.id === id && (R.bld.way || '') === way) { const fr = RULES.free(R); R.bld.own.forEach((u, i) => { const g = fr.find(q => q.u === u); if (g && i < B.n && !C.lock[i]) { own[i] = u; ty[i] = g.k; lv[i] = g.l; } }); if (way !== 'rendre') turns = min(C.max, R.bld.turns); }
-  const W = SIM.WISHES[C.wish] || { n: 'Sa montre', t: 'Tous les coups s’additionnent. Les rouages déjà en place ne bougent pas.' }; $('rN').textContent = fr(W.n); $('rT').textContent = fr(C.w === 'dormir' ? `Un coup au-dessus de ${C.o.cap} réveille : il compte zéro.` : W.t);
+  const W = SIM.WISHES[C.wish] || { n: 'Sa montre', t: 'Tous les coups s’additionnent. Les rouages déjà en place ne bougent pas.' }; $('rN').textContent = fr(W.n); $('rT').textContent = fr(C.w === 'dormir' ? `Un coup au-dessus de ${nb(C.o.cap)} réveille : il compte zéro.` : W.t);
   const t = $('turns'); t.innerHTML = ''; t.style.display = way === 'rendre' ? 'none' : ''; for (let i = 1; i <= C.max; i++) t.appendChild(el('i', i)); $('cB').style.display = '';
   show('build'); focus(way ? '*' : id); if (way) gh.forEach(g => { if (g.id === '*') g.th = 214; }); changed(true); layout(); Snd.play('paper', 0, .7);
 }
@@ -198,8 +199,8 @@ function drawBoard(dt) {
 const gone = new Float32Array(NM), pv_ = new Float64Array(NM);
 /* jauge : la prevision est exacte ; reperes demi, juste, pleine */
 function drawGauge(tot, P, S_, c, k) {
-  const y = L.y0 + 16, x0 = 84, w = 262, rg = G.rgba, F = C.full, f = clamp(tot / F, 0, 1), ps = L.y0 - 22; const a = k === undefined ? 0 : k;
-  G.num(P, 62, ps + 4, 23 + a * 6, -1, rg(1, .74, .36, 1)); G.num(0, 0, -99, 1, 0, 0); G.spr('a×', 126, ps + 5, 15, 25, 0, rg(.95, .93, .82, 1)); G.num(S_, 176, ps + 4, 23 + a * 6, -1, rg(.52, .84, 1, 1)); G.spr('a=', 236, ps + 5, 15, 25, 0, rg(.95, .93, .82, 1)); G.num(c, 252, ps + 4, 23 + a * 8, -1, rg(1, .97, .86, 1));
+  const y = L.y0 + 16, x0 = 84, w = 262, rg = G.rgba, F = C.full, f = clamp(tot / F, 0, 1), ps = L.y0 - 22; const a = k === undefined ? 0 : k; G.spr('px', 180, L.y0 - 19, 360, 34, 0, rg(.024, .07, .063, .86));
+  G.num(P, 60, ps + 4, 23 + a * 6, -1, rg(1, .74, .36, 1)); G.num(0, 0, -99, 1, 0, 0); G.spr('a×', 119, ps + 5, 15, 25, 0, rg(.95, .93, .82, 1)); G.num(S_, 166, ps + 4, 23 + a * 6, -1, rg(.52, .84, 1, 1)); G.spr('a=', 236, ps + 5, 15, 25, 0, rg(.95, .93, .82, 1)); G.num(c, 252, ps + 4, 23 + a * 8, -1, rg(1, .97, .86, 1));
   G.num(tot, 76, y, 20, 1, rg(1, .97, .86, 1)); G.spr('px', x0 + w / 2, y, w + 4, 14, 0, rg(.02, .05, .045, .92)); const gd = C.goal / F, hf = gd / 2, t = tot >= F ? 3 : tot >= C.goal ? 2 : tot >= C.goal / 2 ? 1 : 0, q = [[.50, .34, .22], [.74, .48, .22], [.98, .72, .26], [1, .94, .74]][t];
   if (f > 0) { G.spr('px', x0 + w * f / 2, y, w * f, 10, 0, rg(q[0], q[1], q[2], 1)); G.spr('px', x0 + w * f / 2, y - 3, w * f, 2, 0, rg(.4, .4, .3, 0)); G.spr('glow', x0 + w * f, y, 34, 34, 0, rg(q[0] * .7, q[1] * .7, q[2] * .7, 0)); }
   for (let i = 0; i < 3; i++) { const g = i === 0 ? hf : i === 1 ? gd : 1, v = i === 1 ? C.goal : C.full, x = x0 + w * g, on = tot >= F * g - .5; G.spr('px', x, y, i ? 2.4 : 1.4, i ? 18 : 12, 0, on ? rg(1, 1, 1, 1) : rg(.75, .68, .5, .9)); if (i) G.num(v, i === 2 ? x + 2 : x, y + 15, 13, i === 2 ? 1 : 0, on ? rg(1, .95, .8, 1) : rg(.72, .70, .58, 1)); }
@@ -278,7 +279,7 @@ function talk(id) {
   const v = RULES.VI[id], w = WHO(v); show('talk'); focus(id); Snd.play('door', -5, .25, 1);
   if (R.heard === id) return ask(id); seq(w[0], w[1], linesOf(v), () => { R.heard = id; ask(id); });
 }
-function goalTxt(c) { const W = SIM.WISHES[c.wish] || { n: 'Réparer sa montre' }; return `<b>${W.n}.</b> Il faut ${c.goal}${c.w === 'dormir' ? `, sans dépasser ${c.o.cap} par coup` : ''}.`; }
+function goalTxt(c) { const W = SIM.WISHES[c.wish] || { n: 'Réparer sa montre' }; return `<b>${W.n}.</b> Il faut ${nb(c.goal)}${c.w === 'dormir' ? `, sans dépasser ${nb(c.o.cap)} par coup` : ''}.`; }
 function ask(id) {
   const v = RULES.VI[id], w = WHO(v), c = RULES.visit(R, id); if (v.last) return askLast(v);
   card(w[0], w[1], v.a, goalTxt(c)); acts([['Refuser', () => { if (R.night === 1 && id === 'theodule1' && !R.tw) { R.tw = 1; card(w[0], w[1], 'Non ? C’est permis. C’est même la leçon numéro deux. Mais regarde au moins à quoi ça ressemble.', ''); acts([['Refuser quand même', () => no(id)], ['Bon. Montre-moi', () => openBuild(id), 1]]); } else no(id); }], ['Construire son heure', () => openBuild(id), 1]]);
@@ -313,7 +314,7 @@ $('intro').addEventListener('pointerdown', introEnd);
 function toHub() {
   C = null; if (R.over) return ending(R.over); hud(); if (R.night === 12) { if (R.last) return finalTalk(); show('talk'); const g = solo('camille'); g.g = g.tg = .12; Snd.play('door', -5, .4, 1); const v = RULES.VI.camille; return seq('Camille', '', v.t, () => askLast(v)); }
   show('hub'); castHub(); const u = $('hL'); u.innerHTML = '';
-  for (const id of R.q) { const v = RULES.VI[id], w = WHO(v), c = RULES.visit(R, id), W = SIM.WISHES[c.wish] || { n: 'Réparer sa montre' }; const li = el('li', `<b>${w[0]}</b><em>${W.n}</em><i>${w[1]}</i><u>${c.goal}</u>`); li.onclick = () => { Snd.init(); talk(id); }; u.appendChild(li); }
+  for (const id of R.q) { const v = RULES.VI[id], w = WHO(v), c = RULES.visit(R, id), W = SIM.WISHES[c.wish] || { n: 'Réparer sa montre' }; const li = el('li', `<b>${w[0]}</b><em>${W.n}</em><i>${w[1]}</i><u>${nb(c.goal)}</u>`); li.onclick = () => { Snd.init(); talk(id); }; u.appendChild(li); }
   const e = $('hE'); e.textContent = R.q.length ? 'Fermer l’atelier pour la nuit' : 'Attendre le matin'; e.className = R.q.length ? '' : 'go'; e.onclick = () => { if (R.q.length && !e.dataset.k) { e.dataset.k = 1; e.textContent = fr(R.q.length > 1 ? `${R.q.length} personnes attendent encore. Fermer quand même ?` : 'Quelqu’un attend encore. Fermer quand même ?'); return; } e.dataset.k = ''; for (const id of R.q) if (S.seen[id] === undefined) S.seen[id] = -1; R.nl = R.log.filter(l => l[0] === R.night && l[2] >= 2).length; RULES.endNight(R); store(); veil(morning); }; e.dataset.k = ''; top_();
 }
 const MORNING = ['La neige a fondu sur le seuil. Personne n’a laissé de traces.', 'Le laitier passe. Lui, il laisse des traces.', 'Tu dors une heure sur le tabouret. Le reste de la journée est à toi.', 'Il fait un froid clair. Quelque part, quelqu’un râpe une carotte.', 'Les horloges du mur ne sont pas d’accord entre elles. C’est bon signe.', 'Un rayon de soleil visite l’atelier, tiroir par tiroir.', 'Le camion de sable est passé. La rue crisse comme du sucre.', 'Tu ouvres le volet. La ville n’a rien remarqué. Elle a juste mieux dormi.'];
@@ -331,7 +332,7 @@ function nextNight() { gh.forEach(g => { g.live = 0; }); veil(() => nightIntro()
 let pSel = [];
 function polish() {
   show('polish'); pSel = []; const u = $('pL'), m = new Map(); u.innerHTML = ''; for (const g of R.inv) if (!g.l) { const e = m.get(g.k) || { k: g.k, u: [] }; e.u.push(g.u); m.set(g.k, e); } const b = $('pG'); b.disabled = false; b.textContent = 'Revenir';
-  for (const s of [...m.values()].sort((a, c) => a.k - c.k)) for (const id of s.u.slice(0, 2)) { const li = el('li', `<img src="${icon(s.k)}" alt="">${GE[IDS[s.k]].n.split(' ').slice(0, 2).join(' ')}`); li.onclick = () => { const i = pSel.indexOf(id); if (i >= 0) { pSel.splice(i, 1); li.className = ''; } else { if (pSel.length > 1) return; pSel.push(id); li.className = 'on'; } Snd.play('tic', pSel.length * 3, .5); b.textContent = pSel.length ? `Polir (${pSel.length} sur 2)` : 'Revenir'; }; u.appendChild(li); }
+  for (const s of [...m.values()].sort((a, c) => a.k - c.k)) for (const id of s.u.slice(0, 2)) { const li = el('li', `<img src="${icon(s.k)}" alt="">${GE[IDS[s.k]].n.replace(/ (de|du|à) .*| d’.*/, '')}`); li.onclick = () => { const i = pSel.indexOf(id); if (i >= 0) { pSel.splice(i, 1); li.className = ''; } else { if (pSel.length > 1) return; pSel.push(id); li.className = 'on'; } Snd.play('tic', pSel.length * 3, .5); b.textContent = pSel.length ? `Polir (${pSel.length} sur 2)` : 'Revenir'; }; u.appendChild(li); }
   b.onclick = () => { if (!pSel.length) return morning(); RULES.dawn(R, 'polir', pSel); store(); Snd.play('cel', 12, .5, 1); show('talk'); card('L’établi au soleil', '', 'Tu polis sans te presser. Le laiton rend la lumière qu’on lui donne, un peu plus chaude.', `<b>${pSel.length > 1 ? 'Deux rouages gagnent' : 'Un rouage gagne'} 3.</b>`); acts([['La nuit tombe', nextNight, 1]]); };
 }
 
@@ -352,11 +353,11 @@ function ending(e) {
 /* ===================================================================== titre, menus */
 function title() {
   for (const g of gh) { g.ta = g.a = 0; g.id = ''; } C = null; dayT = day = 0; clkN = R ? R.granted : min(20, Object.values(S.seen).filter(v => v >= 2).length); lifeN = R ? R.life : 0; clkA = 1; demoSet(); show('title'); const g = gh[0]; g.id = 'demo'; g.n = ['theodule', 'filou', 'jeanne', 'emile', 'iris', 'celestin', 'rose'][S.runs ? random() * 7 | 0 : 0]; g.x = g.tx = 180; g.h = g.th = 1; g.ta = 0;
-  $('tGo').textContent = R ? (R.night ? `Reprendre, ${NUIT[R.night].toLowerCase()}` : 'Reprendre') : 'Ouvrir l’atelier'; $('tNew').style.display = R ? '' : 'none'; $('tS').textContent = fr(R ? `Il te reste ${R.h} heures.` : S.runs ? `${endN()} fin${endN() > 1 ? 's' : ''} sur ${Object.keys(STORY.ENDINGS).length}. On frappe encore.` : 'Douze nuits. Ils ne demandent qu’une heure.');
+  $('tGo').textContent = R ? (R.night ? `Reprendre, ${NUIT[R.night].toLowerCase()}` : 'Reprendre') : 'Ouvrir l’atelier'; $('tNew').style.display = R ? '' : 'none'; top_(); $('tS').textContent = fr(R ? `Il te reste ${R.h} heures.` : S.runs ? `${endN()} fin${endN() > 1 ? 's' : ''} sur ${Object.keys(STORY.ENDINGS).length}. On frappe encore.` : 'Douze nuits. Ils ne demandent qu’une heure.');
 }
 function begin(kit) { const s = {}; for (const k in S.seen) s[k] = 1; S.R = R = RULES.newRun((Date.now() ^ random() * 1e9) | 0, kit, s); for (const g of R.inv) S.gears[g.k] = 1; store(); closeS(); veil(nightIntro); }
-function newGame() { if (!endN()) return begin('apprenti'); sheet('<h2>Quel atelier ?</h2><p>Chaque établi a son caractère.</p><ul>' + Object.entries(RULES.KITS).map(([k, v]) => `<li class="lk ${endN() < v.need ? 'no' : ''}" data-k="${k}"><img src="${icon(ID[v.g[v.g.length - 3]])}" alt=""><div><b>${v.n}</b><br>${endN() < v.need ? `Après ${v.need} fin${v.need > 1 ? 's' : ''} différente${v.need > 1 ? 's' : ''}.` : fr(v.t)}</div></li>`).join('') + '</ul>'); $('sB').querySelectorAll('li').forEach(li => { li.onclick = () => { if (!li.classList.contains('no')) begin(li.dataset.k); }; }); }
-function resume() { sync(); if (R.over) return ending(R.over); if (!R.night) return veil(nightIntro); if (R.dawn) return veil(morning); if (R.pend) { const id = R.pend; veil(() => { show('talk'); castOne(id); outcome(id, R.res[id], (R.log[R.log.length - 1] || [])[3] || 0); }); return; } if (R.offer) { const l = R.log[R.log.length - 1]; veil(() => { hud(); gift(RULES.VI[l[1]]); }); return; } veil(() => { dayT = day = 0; for (const g of gh) { g.a = g.ta = 0; g.id = ''; } if (R.night === 12 && R.bld && R.bld.way && !R.last) { hud(); solo('camille'); return openBuild('camille', R.bld.way); } toHub(); }); }
+function newGame() { if (!endN()) return begin('apprenti'); sheet('<h2>Quel atelier ?</h2><p>Chaque établi a son caractère.</p><ul>' + Object.entries(RULES.KITS).map(([k, v]) => `<li class="lk ${endN() < v.need ? 'no' : ''}" data-k="${k}"><img src="${icon(ID[{ apprenti: 'laiton', chaine: 'tige', verrier: 'verre', lapidaire: 'rubis', sonneur: 'timbre' }[k]])}" alt=""><div><b>${v.n}</b><br>${endN() < v.need ? `Après ${v.need} fin${v.need > 1 ? 's' : ''} différente${v.need > 1 ? 's' : ''}.` : fr(v.t)}</div></li>`).join('') + '</ul>'); $('sB').querySelectorAll('li').forEach(li => { li.onclick = () => { if (!li.classList.contains('no')) begin(li.dataset.k); }; }); }
+function resume() { sync(); if (R.over) return ending(R.over); if (!R.night) return veil(nightIntro); if (R.dawn) return veil(R.dawn === 2 && !R.offer ? nightIntro : morning); if (R.pend) { const id = R.pend; veil(() => { show('talk'); castOne(id); outcome(id, R.res[id], (R.log[R.log.length - 1] || [])[3] || 0); }); return; } if (R.offer) { const l = R.log[R.log.length - 1]; veil(() => { hud(); gift(RULES.VI[l[1]]); }); return; } veil(() => { dayT = day = 0; for (const g of gh) { g.a = g.ta = 0; g.id = ''; } if (R.night === 12 && R.bld && R.bld.way && !R.last) { hud(); solo('camille'); return openBuild('camille', R.bld.way); } toHub(); }); }
 function castOne(id) { for (const g of gh) { g.a = g.ta = 0; g.id = ''; } const g = gh[0]; g.id = id; g.n = who(id); g.x = g.tx = 180; g.h = g.th = 244; g.ta = 1; hud(); }
 function sheet(h) { $('sB').innerHTML = h; $('app').dataset.s = 1; $('sheet').firstElementChild.scrollTop = 0; Snd.play('paper', 0, .6); } const closeS = () => { $('app').dataset.s = ''; };
 function settings() {
@@ -385,11 +386,11 @@ window.goBack = () => { if ($('app').dataset.s) { closeS(); return true; } if (m
 /* ===================================================================== machine du titre */
 const demo = { B: null, ty: [], dist: [] };
 function demoSet() { const B = SIM.board(['..oo', 'oo.o', 'o.So', 'oo.o', '..oo']), t = new Array(B.n).fill(-1), k = ['couronne', 'laiton', 'rubis', 'escargot', 'coeur', 'balancier', 'email', 'miroir', 'lentille', 'laiton', 'boussole', 'rubis', 'verre']; let j = 0; for (const i of B.free) t[i] = ID[k[j++]]; const r = SIM.run(B, t, [], 1, { h: 0 }); demo.B = B; demo.ty = t; demo.dist = [...r.dist.slice(0, B.n)]; demo.dir = [...r.dir.slice(0, B.n)]; }
-function drawDemo() { const B = demo.B, y1 = VT.h - 212, p = clamp((y1 - yB) / 4.6, 30, 66), y0 = (yB + y1) / 2 + 4, tk = floor(T), a = (tk + ease((T - tk) / .22)) * PI / 6; for (let q = 0; q < 2; q++) for (let i = 0; i < B.n; i++) { if (demo.dist[i] < 0) continue; const x = 180 + (B.c[i].px - B.cx) * p, y = y0 + (B.c[i].py - B.cy) * p; if (!q) G.spr('shade', x + 4, y + 9, p * 1.4, p * 1.4, 0, G.rgba(0, 0, 0, .5)); else G.gear(B.c[i].k === 'S' ? 'ressort' : demo.ty[i], x, y, p * .985, a * demo.dir[i] + (demo.dist[i] & 1 ? PI / 12 : 0), 1, demo.dir[i], .06, 1); } }
+function drawDemo() { const B = demo.B, y1 = topY - 6, p = clamp((y1 - yB) / 4.6, 30, 66), y0 = (yB + y1) / 2 + 4, tk = floor(T), a = (tk + ease((T - tk) / .22)) * PI / 6; for (let q = 0; q < 2; q++) for (let i = 0; i < B.n; i++) { if (demo.dist[i] < 0) continue; const x = 180 + (B.c[i].px - B.cx) * p, y = y0 + (B.c[i].py - B.cy) * p; if (!q) G.spr('shade', x + 4, y + 9, p * 1.4, p * 1.4, 0, G.rgba(0, 0, 0, .5)); else G.gear(B.c[i].k === 'S' ? 'ressort' : demo.ty[i], x, y, p * .985, a * demo.dir[i] + (demo.dist[i] & 1 ? PI / 12 : 0), 1, demo.dir[i], .06, 1); } }
 /* sur l'etabli, entre deux visites : tes rouages. Ceux que tu as pretes cette nuit laissent leur place vide. */
 function drawOwned() {
-  if (!R || C || mode === 'end' || mode === 'intro') return; const p = 47, y0 = yB + 50, n = R.inv.length, nr = floor((topY - 24 - y0) / (p * .88)) + 1; if (nr < 1) return;
-  for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) { const g = R.inv[i], r = floor(i / 7), c = i % 7; if (r >= nr) break; const m = min(7, n - r * 7), x = 180 + (c - (m - 1) / 2) * p + (m === 7 ? (r & 1 ? 9 : -9) : 0), y = y0 + r * p * .88 + ((i * 7) % 5 - 2); if (!q) { if (!R.lent.includes(g.u)) G.spr('shade', x + 2, y + 5, 58, 58, 0, G.rgba(0, 0, 0, .5)); } else if (R.lent.includes(g.u)) G.spr('ring', x, y, 34, 34, 0, G.rgba(.05, .05, .04, .16)); else G.gear(g.k, x, y, 41, i * 1.7, .82, 1, 0, 1); }
+  if (!R || C || mode === 'end' || mode === 'intro') return; const p = 45, y0 = yB + 50, n = R.inv.length, nr = floor((topY - 24 - y0) / (p * .88)) + 1; if (nr < 1) return;
+  for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) { const g = R.inv[i], r = floor(i / 7), c = i % 7; if (r >= nr) break; const m = min(7, n - r * 7), x = 180 + (c - (m - 1) / 2) * p + (m === 7 ? (r & 1 ? 8 : -8) : 0), y = y0 + r * p * .88 + ((i * 7) % 5 - 2); if (!q) { if (!R.lent.includes(g.u)) G.spr('shade', x + 2, y + 5, 58, 58, 0, G.rgba(0, 0, 0, .5)); } else if (R.lent.includes(g.u)) G.spr('ring', x, y, 34, 34, 0, G.rgba(.05, .05, .04, .16)); else G.gear(g.k, x, y, 41, i * 1.7, .82, 1, 0, 1); }
 }
 
 /* ===================================================================== boucle */
