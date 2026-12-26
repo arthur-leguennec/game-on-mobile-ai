@@ -53,6 +53,12 @@ const Langue = (() => {
   // les deux peuples decodent un compose inconnu par ses racines : seul « pardon » passe ainsi la frontiere
   LEX.A.Kef = LEX.B.Kef = 'pardon'; LEX.A.Pef = LEX.B.Pef = 'milieu';
   const INV = {}; for (const l in LEX) { INV[l] = {}; for (const g in LEX[l]) INV[l][LEX[l][g]] = g; }
+  /* un mot invente par le joueur : une hypothese comme une autre, jamais vraie ni fausse. Non enumerable : aucune liste ne le voit.
+     Un verbe en -er regulier se conjugue ; le reste garde sa forme telle quelle. */
+  function perso(t) {
+    const id = '*' + t; if (SENS[id]) return id; const m = /^(\p{L}{3,})er$/u.exec(t.toLowerCase()), b = m && !/([yi]|[eé].|ch)$/.test(m[1]) || m && /^(cri|oubli|pri|li|tri|pli|mari|copi|cherch|march|pêch|touch|couch|tranch|arrach)$/.test(m[1]) ? m[1].replace(/g$/, 'g') : '';
+    Object.defineProperty(SENS, id, { value: { cat: 'X', perso: 1, fr: t, u: /[sxz]$/.test(t) ? t : t + 's', ...(b ? { v: V(t.toLowerCase(), `${b}e,${b}es,${b}e,${b}ent`, b + 'er', b + 'é') } : {}) } }); return id;
+  }
   const FORMES = { P: 'quelqu’un', C: 'une chose', A: 'un geste', K: 'un sentiment', L: 'un lieu' };
   const RACINES = { e: 'eau', f: 'feu', m: 'main', b: 'bouche', o: 'œil', c: 'chemin', g: 'graine', p: 'pierre', n: 'nuit' };
   const MARQ = ['!', '-', '+', '?', '~'];
@@ -227,6 +233,6 @@ const Langue = (() => {
   const passe = (g, l, m) => l === m || g.length === 1 || !!EMPRUNT[g] || !!COMP[g] || l === 'C';
   const marque = (m, l) => chemin(m, l);
   const eq = (a, b) => { if (!a || !b) return a === b; if (a.a || b.a) return !!(a.a && b.a) && eq(a.a, b.a) && eq(a.b, b.b); return ['p', 's', 'o', 'r'].every(k => (a[k] || null) === (b[k] || null)) && ['neg', 't', 'q'].every(k => (a[k] || 0) === (b[k] || 0)) && (a.n || 1) === (b.n || 1); };
-  return { EMPRUNT, passe, SENS, LEX, INV, COMP, FORMES, RACINES, MARQ, gen, parse, sens, comprend, francais, vrai, sonne, dit, chemin, marque, isPred, isMark, eq, SON, SONB, TETE };
+  return { perso, EMPRUNT, passe, SENS, LEX, INV, COMP, FORMES, RACINES, MARQ, gen, parse, sens, comprend, francais, vrai, sonne, dit, chemin, marque, isPred, isMark, eq, SON, SONB, TETE };
 })();
 if (typeof module !== 'undefined') module.exports = Langue;

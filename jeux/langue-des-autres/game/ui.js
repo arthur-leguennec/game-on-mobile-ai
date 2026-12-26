@@ -24,9 +24,10 @@ const Jeu = (() => {
   const dess = (g, l, m = [], c = '') => `<svg class="${c}" viewBox="-16 -28 132 150"><path d="${L.chemin(g, l)}${m.map(x => L.marque(x, l)).join('')}"/></svg>`;
   const part = (g, l, p) => `<svg viewBox="-16 -28 132 150"><path d="${L.chemin(g, l, p)}"/></svg>`;
   const VB = { '!': '-14 86 128 34', '-': '-26 34 34 34', '+': '92 34 34 34', '?': '24 -30 52 40', '~': '12 -28 76 36', '>': '28 94 44 32', 2: '26 -30 46 40', 3: '18 -30 62 40', '=': '0 4 100 92' }, icoM = (m, l) => `<svg viewBox="${VB[m]}"><path d="${L.chemin(m, l)}"/></svg>`;
+  const serre = s => { const n = Math.max(...s.split(/[ -]/).map(x => x.length)); return n > 8 ? `<span style="font-size:${n > 13 ? .5 : n > 10 ? .66 : .8}em">${esc(s)}</span>` : esc(s); };   // un long mot retrecit au lieu de se couper
   function etiq(t, l) {
     const h = hyp(l)(t.g), mm = t.m.map(m => { const s = hyp(l)(m); return s ? L.SENS[s].fr : '?'; }), d = !h && devine(t.g, l);
-    return `<small class="${h ? '' : d ? 'dev' : 'inc'}">${esc(h ? L.SENS[h].fr : d || '?')}${mm.length ? '<br>' + esc(mm.join(', ')) : ''}</small>`;
+    return `<small class="${h ? '' : d ? 'dev' : 'inc'}">${h ? serre(L.SENS[h].fr) : esc(d || '?')}${mm.length ? '<br>' + esc(mm.join(', ')) : ''}</small>`;
   }
   const mot = (t, l, i = 0, x = '') => `<button class="g ${encre(t.g, l) ? 'enc' : ''} ${x}" data-g="${t.g}" data-l="${l}" data-i="${i}" style="animation-delay:${i * 70}ms">${dess(t.g, l, t.m)}${etiq(t, l)}</button>`;
   const enFr = (toks, l) => { const s = L.francais(toks, l, hyp(l)); return /[a-zà-ÿ]/i.test(s) ? esc(s).replace(/▢/g, '<u>…</u>') : '<u>…</u>'; };
@@ -56,7 +57,7 @@ const Jeu = (() => {
   function image(t) {
     requestAnimationFrame(image); const dt = Math.min(.033, (t - dern) / 1000); if (document.hidden || G.lost) { dern = t; return; }
     // sur un ecran a 120 Hz, une image sur deux suffit tant que rien ne bouge vite
-    if (dt < .0105 && !Sc.vite && !(++saut & 1)) return; dern = t; Sc.t += dt; if (!volet.hidden && volet.classList.contains('plein')) return;
+    if (dt < .0105 && !Sc.vite && !(++saut & 1)) return; dern = t; Sc.t += dt; if (saisie || !volet.hidden && volet.classList.contains('plein')) return;
     const T = Sc.t, W = mW, am = AMB[Sc.amb] || BLANC, souffle = 1 + .045 * Math.sin(T * 9.1) * Math.sin(T * 5.3) + .02 * Math.sin(T * 2.1); Sc.vite = 0; Sc.L += (Sc.cible - Sc.L) * Math.min(1, dt * 6); if (Math.abs(Sc.cible - Sc.L) > .02) Sc.vite = 1;
     let vis = 0; for (let i = 0; i < Sc.A.length; i++) if (Sc.A[i].vise) vis = 1; Sc.vi += (vis - Sc.vi) * Math.min(1, dt * 7);
     Sc.secoue *= .9; const ox = Sc.secoue > .3 ? Math.sin(T * 70) * Sc.secoue : 0, V = G.V, e = EAU[Sc.dec], L = Sc.L, di = 1 - .5 * Sc.vi, O = PLANCHES.objets, u = W / 360, ko = .5 * u, kp = W / 900 * .92;
@@ -100,29 +101,60 @@ const Jeu = (() => {
   function rafraichit() { if (der && !bulle.hidden) { phrase(der.t, der.l, der.x); bulle.querySelectorAll('.g').forEach(g => g.style.animation = 'none'); const f = bas.querySelector('.fr.lec'); if (f) f.innerHTML = '« ' + enFr(der.t, der.l) + ' »'; } if (maj) maj(); }
   let maj = null;
 
-  /* ------------------------------------------------------------------ fiche d'un signe */
-  let surNote = null, voile = null;
-  function fiche(g, l, idx) {
-    const f = $('fiche'), el = $('fin_'); if (!voile) { voile = document.createElement('div'); voile.id = 'voile'; app.insertBefore(voile, f); voile.addEventListener('pointerdown', () => fermeFiche()); } voile.hidden = false; f.hidden = false; Son.joue('tap', 0, .5);
-    const mk = L.isMark(g), langs = ['A', 'B', 'C'].filter(m => vuL(g, m)); if (!langs.includes(l)) langs.push(l);
-    const cas = E.vus.filter(v => v.t.some(t => t.g === g || t.m.includes(g))); const h = hyp(l)(g), enc = encre(g, l), ind = E.ind && E.ind[l + g] || 0;
-    let CH = Object.keys(L.SENS).filter(s => (L.SENS[s].cat === 'M') === mk); const vrai = L.LEX[l][g];
+  /* ------------------------------------------------------------------ fiche d'un signe
+     Au repos : le signe, ce qu'on a note, la phrase ou on vient de le voir, puis « Que veut-il dire ? » : ecrire, ou choisir au doigt.
+     En saisie : la fiche remonte tout en haut et se reduit au signe, au champ et a cinq propositions. Tout tient dans la moitie haute de l'ecran :
+     le clavier ne cache rien, meme si le telephone ne dit pas sa hauteur. L'application garde sa taille et le dessin s'arrete pendant la frappe. */
+  let surNote = null, voile = null, Fi = null, saisie = false, tFige = 0;
+  const NL = { A: 'chez les gens du four', B: 'chez les gens du marais', C: 'chez les gens du gué' }, NC = { P: 'Gens', C: 'Choses', A: 'Gestes', K: 'Sentiments', L: 'Lieux' }, estPerso = s => !!s && s[0] === '*';
+  function inscrit() { if (!E) return; E.mots = (E.mots || []).filter(m => typeof m === 'string' && m[0] === '*'); for (const l in E.hyp) for (const g in E.hyp[l]) { const h = E.hyp[l][g]; if (estPerso(h)) { if (!E.mots.includes(h)) E.mots.push(h); } else if (!L.SENS[h]) delete E.hyp[l][g]; } E.mots.forEach(m => L.perso(m.slice(1))); }
+  const aQui = (s, l, g) => Object.keys(E.hyp[l]).find(k => k !== g && E.hyp[l][k] === s), tuile = (g, l) => `<i class="${l}">${L.isMark(g) ? icoM(g, l) : dess(g, l)}</i>`;
+  function fiche(g, l) {
+    const f = $('fiche'), el = $('fin_'); if (!voile) { voile = document.createElement('div'); voile.id = 'voile'; app.insertBefore(voile, f); voile.addEventListener('pointerdown', () => fermeFiche()); } voile.hidden = false; f.hidden = false; finSaisie(); Son.joue('tap', 0, .5);
+    const mk = L.isMark(g), langs = ['A', 'B', 'C'].filter(m => vuL(g, m)); if (!langs.includes(l)) langs.push(l); const cas = E.vus.filter(v => v.t.some(t => t.g === g || t.m.includes(g))).reverse(), h = hyp(l)(g), enc = encre(g, l), ind = E.ind && E.ind[l + g] || 0, vrai = L.LEX[l][g];
+    let CH = Object.keys(L.SENS).filter(s => (L.SENS[s].cat === 'M') === mk);
     if (ind) { const n = [0, 5, 2, 1][Math.min(3, ind)], s = CH.filter(x => x !== vrai); let q = g.charCodeAt(0) * 7 + g.charCodeAt(g.length - 1) * 13; const t = []; while (t.length < n - 1) { q = (q * 31 + 17) % 9973; const x = s[q % s.length]; if (!t.includes(x)) t.push(x); } CH = CH.filter(x => x === vrai || t.includes(x)); }
-    if (!mk) { const dj = s => ['A', 'B', 'C'].some(m => m !== l && Object.values(E.hyp[m]).includes(s)) && !Object.values(E.hyp[l]).includes(s) ? 0 : 1; CH.sort((a, b) => dj(a) - dj(b)); } const pris = {}; for (const k in E.hyp[l]) if (k !== g) pris[E.hyp[l][k]] = 1; const her = h && !E.hyp[l][g];
-    const NL = { A: 'chez les gens du four', B: 'chez les gens du marais', C: 'chez les gens du gué' };
-    el.innerHTML = `<div class="big"><span class="${l}">${dess(mk ? 'Ab' : g, l, mk ? [g] : [], mk ? 'mk' : '')}</span><div><b>${h ? esc(L.SENS[h].fr) : '…'}</b>« ${L.sonne(g, l)} », ${NL[l]}${her ? '<br>Repris de l’autre langue. À vérifier.' : ''}${enc ? '<br>À l’encre : c’est vérifié.' : ''}</div></div>
-      ${langs.length > 1 ? `<div class="ong" style="margin-top:8px">${langs.map(m => `<button data-lg="${m}" class="${m === l ? 'on' : ''}">${{ A: 'Four', B: 'Marais', C: 'Gué' }[m]}</button>`).join('')}</div>` : ''}
-      ${enc ? '' : `<p class="cons" style="margin:10px 0 0">Que veut dire ce signe ?</p><div class="chips">${CH.map(s => `<button data-s="${s}" class="${s === h ? 'on' : pris[s] ? 'pris' : ''}">${esc(L.SENS[s].fr)}</button>`).join('')}</div><div class="rang"><button class="but" data-a="ind" ${ind > 2 ? 'disabled' : ''}>${['Un indice', 'Un autre indice', 'Donne-moi la réponse', 'Plus d’indice'][ind]}</button><button class="but" data-a="eff" ${E.hyp[l][g] ? '' : 'disabled'}>Effacer</button></div>`}
-      <h3 style="font-size:23px;margin:16px 0 4px">Où tu l’as vu</h3>${cas.slice(-7).reverse().map(v => `<div class="cas"><div class="li ${v.l}">${v.t.map(t => dess(t.g, v.l, t.m, t.g === g || t.m.includes(g) ? 'ici' : '')).join('')}</div>${esc(v.n || '')}</div>`).join('') || '<p class="dim">Nulle part encore.</p>'}<button class="but" style="width:100%;margin-top:8px" data-a="ok">Fermer</button>`;
+    // deja notes : les mots donnes dans une autre langue et pas encore ici, et les mots du joueur
+    const deja = mk || ind ? [] : [...new Set([...E.mots, ...['A', 'B', 'C'].filter(m => m !== l).flatMap(m => Object.values(E.hyp[m]))])].filter(s => L.SENS[s].cat !== 'M' && (estPerso(s) || !Object.values(E.hyp[l]).includes(s)));
+    const memo = Fi && Fi.g === g && Fi.l === l ? Fi.gr : null; Fi = { g, l, mk, h, ind, CH, deja, ren: null, gr: memo || (deja.length ? '*' : h && NC[L.SENS[h].cat] ? L.SENS[h].cat : 'P') }; if (Fi.gr === '*' && !deja.length) Fi.gr = 'P';
+    const her = h && !E.hyp[l][g], uncas = v => `<div class="cas"><div class="li ${v.l}">${v.t.map(t => dess(t.g, v.l, t.m, t.g === g || t.m.includes(g) ? 'ici' : '')).join('')}</div><span class="fr">« ${enFr(v.t, v.l)} »</span><span class="vu">${esc(v.n || '')}</span></div>`, i0 = Math.max(0, cas.findIndex(v => v.l === l));
+    el.innerHTML = `<div class="big"><span class="${l}">${dess(mk ? 'Ab' : g, l, mk ? [g] : [], mk ? 'mk' : '')}</span><div>${enc ? 'C’est vérifié :' : h ? 'Tu as noté :' : 'Pas encore traduit'}${h ? `<b>${esc(L.SENS[h].fr)}</b>` : '<br>'}<span class="son">Se dit « ${L.sonne(g, l)} » ${NL[l]}.${her ? ' Repris de l’autre langue, à vérifier.' : ''}${!enc && estPerso(h) ? ' Mot ajouté par toi : le carnet ne sait pas s’il est juste.' : ''}</span></div></div>
+      ${langs.length > 1 ? `<div class="ong lg">${langs.map(m => `<button data-lg="${m}" class="${m === l ? 'on' : ''}">${{ A: 'Four', B: 'Marais', C: 'Gué' }[m]}</button>`).join('')}</div>` : ''}
+      ${cas.length ? `<div class="ctx">${uncas(cas[i0])}</div>` : ''}
+      ${enc ? '' : `<label class="cons" for="motx">${h ? 'Changer de mot' : mk ? 'Que change cette petite marque ?' : 'Que veut dire ce signe ?'}</label><div class="champ"><input id="motx" type="text" maxlength="20" placeholder="Écris un mot" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"><button class="but" data-a="fs">Annuler</button></div><div id="prop"></div><div id="liste"></div>
+      <div class="rang bas_"><button class="but" data-a="ind" ${ind > 2 ? 'disabled' : ''}>${['Un indice', 'Un autre indice', 'Donne-moi la réponse', 'Plus d’indice'][ind]}</button>${estPerso(h) ? '<button class="but" data-a="cor">Corriger ce mot</button>' : ''}${E.hyp[l][g] ? '<button class="but" data-a="eff">Effacer</button>' : ''}</div>`}
+      ${cas.length > 1 ? `<div class="avant"><h3>Vu aussi ici</h3>${cas.filter((v, i) => i !== i0).slice(0, 6).map(uncas).join('')}</div>` : ''}<button class="but fin" data-a="ok">Fermer</button>`;
+    if (!enc) { liste(); const m = $('motx'); m.onfocus = debutSaisie; m.oninput = propose; m.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('prop').querySelector('button.un'); if (b) b.click(); } else if (e.key === 'Escape') finSaisie(); }; }
     el.scrollTop = 0; el.onclick = e => {
-      const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.lg) return fiche(g, b.dataset.lg); if (b.dataset.a === 'ok') return fermeFiche();
-      if (b.dataset.a === 'ind') { E.ind = E.ind || {}; E.ind[l + g] = ind + 1; E.aide++; sauve(); return fiche(g, l); }
-      if (b.dataset.a === 'eff') { delete E.hyp[l][g]; sauve(); fiche(g, l); return rafraichit(); }
-      if (b.dataset.s) { E.hyp[l][g] = b.dataset.s; Son.joue('craie', 0, .8); vibre(8); sauve(); fermeFiche(); rafraichit(); partsPretes(); if (surNote) surNote(g); }
+      const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+      if (d.lg) return fiche(g, d.lg); if (d.gr) { Fi.gr = d.gr; Son.joue('tap', 2, .4); return liste(); } if (d.a === 'ok') return fermeFiche(); if (d.a === 'fs') return finSaisie();
+      if (d.a === 'ind') { E.ind = E.ind || {}; E.ind[l + g] = ind + 1; E.aide++; sauve(); return fiche(g, l); }
+      if (d.a === 'eff') { delete E.hyp[l][g]; sauve(); fiche(g, l); return rafraichit(); }
+      if (d.a === 'cor') { const m = $('motx'); Fi.ren = h; m.value = L.SENS[h].fr; m.focus(); m.setSelectionRange(m.value.length, m.value.length); return propose(); }
+      if (d.oub) { E.mots = E.mots.filter(m => m !== d.oub); sauve(); return fiche(g, l); }
+      if (d.aj) { const id = L.perso(d.aj), v = Fi.ren; if (!E.mots.includes(id)) E.mots.push(id); if (v && v !== id) { for (const m in E.hyp) for (const k in E.hyp[m]) if (E.hyp[m][k] === v) E.hyp[m][k] = id; E.mots = E.mots.filter(m => m !== v); } return retient(id); }
+      if (d.s) retient(d.s);
     };
+    function retient(s) { E.hyp[l][g] = s; Son.joue('craie', 0, .8); vibre(8); sauve(); fermeFiche(); rafraichit(); partsPretes(); if (surNote) surNote(g); }
   }
-  function fermeFiche() { $('fiche').hidden = true; if (voile) voile.hidden = true; }
+  /* le choix au doigt : une famille a la fois, pour que tout tienne sans defiler */
+  function liste() {
+    const { g, l, mk, h, ind, CH, deja, gr } = Fi, puce = s => { const q = aQui(s, l, g), seul = estPerso(s) && !['A', 'B', 'C'].some(m => Object.values(E.hyp[m]).includes(s)), b = `<button data-s="${esc(s)}" class="${s === h ? 'on' : ''}">${esc(L.SENS[s].fr)}${q ? tuile(q, l) : ''}</button>`; return seul ? `<span class="duo">${b}<button data-oub="${esc(s)}" aria-label="Oublier ce mot">×</button></span>` : b; };
+    const S_ = mk || ind ? CH : gr === '*' ? deja : CH.filter(s => L.SENS[s].cat === gr);
+    $('liste').innerHTML = `<p class="dim">${ind ? ind > 2 ? 'L’indice ne laisse qu’un mot :' : `L’indice ne laisse que ${CH.length} mots :` : 'Ou choisis dans la liste :'}</p>${mk || ind ? '' : `<div class="gr6">${[...(deja.length ? [['*', 'Déjà notés']] : []), ...Object.entries(NC)].map(([k, n]) => `<button data-gr="${k}" class="${k === gr ? 'on' : ''}">${n}</button>`).join('')}</div>`}<div class="chips">${S_.map(puce).join('')}</div>`;
+  }
+  function propose() {
+    const P = $('prop'), brut = $('motx').value, { g, l, ind, CH, ren } = Fi, r = Mots.cherche(brut, E.mots.filter(m => m !== ren), app.clientHeight < 700 ? 3 : 4), net = Mots.net(brut); if (!Mots.norme(brut)) { P.innerHTML = '<p class="dim">Écris le mot auquel tu penses. Accents et fautes ne comptent pas.</p>'; return; }
+    let un = 0; const cl = () => un++ ? '' : 'un', L_ = r.l.map(x => { const q = aQui(x.s, l, g), non = ind && !estPerso(x.s) && !CH.includes(x.s); return `<button class="${non ? '' : cl()}" data-s="${esc(x.s)}" ${non ? 'disabled' : ''}><b>${esc(x.fr)}</b><span>${non ? 'écarté par l’indice' : q ? 'déjà donné à' : x.via && x.sc > .05 ? 'proche de «\u00a0' + esc(net) + '\u00a0»' : estPerso(x.s) ? 'ton mot' : ''}</span>${q && !non ? tuile(q, l) : ''}</button>`; });
+    const aj = r.exact || !net ? '' : `<button class="aj ${cl()}" data-aj="${esc(net)}"><b>${ren ? 'Écrire' : 'Ajouter'} « ${esc(net)} »</b><span>${r.l.length ? 'tel quel' : ''}</span></button>`;
+    P.innerHTML = (r.l.length ? '' : '<p class="dim">Aucun mot de la liste ne ressemble à ça.</p>') + L_.join('') + aj + (aj && !r.l.length ? '<p class="dim">Ce sera ton mot. Il s’affichera dans les phrases, et tu pourras le changer. Le carnet ne pourra pas te dire s’il est juste.</p>' : '');
+  }
+  function debutSaisie() { if (saisie) return; saisie = true; clearTimeout(tFige); if (!app.style.height) { app.style.height = app.clientHeight + 'px'; app.style.width = app.clientWidth + 'px'; } $('fiche').classList.add('tape'); $('fin_').scrollTop = 0; propose(); }
+  function finSaisie() {
+    const m = $('motx'); if (m) { m.value = ''; m.blur(); } if (Fi) Fi.ren = null; if (!saisie) return; saisie = false; $('fiche').classList.remove('tape'); $('prop').innerHTML = ''; window.scrollTo(0, 0);
+    clearTimeout(tFige); tFige = setTimeout(() => { const w = app.clientWidth, h = app.clientHeight; app.style.height = app.style.width = ''; if (app.clientWidth !== w || app.clientHeight !== h) taille(); }, 500);   // le clavier a fini de descendre
+  }
+  function fermeFiche() { finSaisie(); $('fiche').hidden = true; if (voile) voile.hidden = true; }
   function partsPretes() { if (!E.faits.formes && Object.keys(E.hyp.A).filter(g => g.length > 1).length >= 6) { E.faits.formes = 1; $('bCar').classList.add('neuf'); } }
 
   /* ------------------------------------------------------------------ carnet */
@@ -242,7 +274,7 @@ const Jeu = (() => {
   /* ------------------------------------------------------------------ pages a encrer */
   async function page(lst) {
     const l = lst[0], G_ = lst.slice(1).filter(g => vuL(g, l)); let es = 0, msg = 'Quatre signes. Si tu penses les avoir tous compris, passe la page à l’encre.'; bulle.hidden = true;
-    const des = bad => { bas.innerHTML = `<div class="jeu"><div class="cons">${msg}</div><div class="rang ${l}" style="flex:1;align-items:center;justify-content:center"><div class="sup ${l}">${G_.map(g => g.length > 1 ? mot({ g, m: [] }, l) : `<button class="g ${encre(g, l) ? 'enc' : ''}" data-g="${g}" data-l="${l}">${dess(g, l)}${etiq({ g, m: [] }, l)}</button>`).join('')}</div></div><div class="rang"><button class="but" data-a="tard">Plus tard</button><button class="but plein ${l.toLowerCase()}" data-a="encre" ${G_.every(g => hyp(l)(g)) ? '' : 'disabled'}>Passer à l’encre</button></div></div>`; bas.querySelectorAll('.jeu .g').forEach(b => { b.style.flex = '1'; b.style.animation = 'none'; const s = b.querySelector('svg'); s.style.width = '66px'; s.style.height = '75px'; b.querySelector('small').style.height = '30px'; if (bad && bad.includes(b.dataset.g)) b.classList.add('aide'); }); }; des(); maj = () => des();
+    const des = bad => { const prs = G_.filter(g => estPerso(hyp(l)(g))); bas.innerHTML = `<div class="jeu"><div class="cons">${prs.length ? `« ${esc(L.SENS[hyp(l)(prs[0])].fr)} » est un mot à toi. Le carnet ne peut pas le vérifier. Pour passer cette page à l’encre, donne à ce signe un mot de la liste.` : msg}</div><div class="rang ${l}" style="flex:1;align-items:center;justify-content:center"><div class="sup ${l}">${G_.map(g => g.length > 1 ? mot({ g, m: [] }, l) : `<button class="g ${encre(g, l) ? 'enc' : ''}" data-g="${g}" data-l="${l}">${dess(g, l)}${etiq({ g, m: [] }, l)}</button>`).join('')}</div></div><div class="rang"><button class="but" data-a="tard">Plus tard</button><button class="but plein ${l.toLowerCase()}" data-a="encre" ${G_.every(g => hyp(l)(g)) && !prs.length ? '' : 'disabled'}>Passer à l’encre</button></div></div>`; bas.querySelectorAll('.jeu .g').forEach(b => { b.style.flex = '1'; b.style.animation = 'none'; const s = b.querySelector('svg'); s.style.width = '66px'; s.style.height = '75px'; b.querySelector('small').style.height = '30px'; if (bad && bad.includes(b.dataset.g) || prs.includes(b.dataset.g)) b.classList.add('aide'); }); }; des(); maj = () => des();
     const r = await attend(bas, async b => { const d = b.dataset; if (d.g) return void fiche(d.g, d.l); if (d.a === 'tard') return 0; if (d.a === 'encre') { const bad = G_.filter(g => hyp(l)(g) !== L.LEX[l][g]); if (!bad.length) { G_.forEach(g => { E.hyp[l][g] = L.LEX[l][g]; E.encre[l][g] = 1; }); Son.joue('encre'); vibre([15, 40, 15]); msg = 'Tout est juste. Ces quatre-là sont acquis.'; des(); bas.querySelectorAll('[data-a]').forEach(x => x.disabled = true); await dodo(1300); return 1; } es++; E.aide++; msg = es === 1 ? 'Il y a au moins une erreur sur cette page.' : es === 2 ? `${G_.length - bad.length} sur ${G_.length} sont justes. Relis où tu les as vus.` : 'Les signes entourés sont faux.'; des(es > 2 && bad); rate(bas.querySelector('.rang')); } }); maj = null; sauve(); return r;
   }
   const pageFaite = p => p.slice(1).filter(g => vuL(g, p[0])).every(g => encre(g, p[0]));
@@ -290,7 +322,7 @@ const Jeu = (() => {
   /* ------------------------------------------------------------------ boucle de l'histoire et sauvegarde */
   const CHAMPS = ['A', 'B', 'tension', 'reg', 'faits', 'i'], photo = () => JSON.parse(JSON.stringify(Object.fromEntries(CHAMPS.map(k => [k, E[k]]))));
   async function lance() {
-    const moi = ++tour; app.dataset.m = 'jeu'; taille(); bas.classList.remove('haut', 'trans'); delete app.dataset.c; bas.style.height = ''; fermeVolet(); attente = null; maj = null; surNote = null; $('sac').innerHTML = '';
+    const moi = ++tour; inscrit(); app.dataset.m = 'jeu'; taille(); bas.classList.remove('haut', 'trans'); delete app.dataset.c; bas.style.height = ''; fermeVolet(); attente = null; maj = null; surNote = null; $('sac').innerHTML = '';
     while (E.i < S.LISTE.length) {
       const [id, fn, jour] = S.LISTE[E.i]; let rejeu = null;
       if (E.base && E.base.i === E.i && E.ans) { const b = JSON.parse(JSON.stringify(E.base)); CHAMPS.forEach(k => E[k] = b[k]); rejeu = E.ans.slice(); }
@@ -307,17 +339,18 @@ const Jeu = (() => {
       E.i++; E.base = null; E.ans = null; sauve();
     }
   }
-  function titre() { tour++; attente = null; app.dataset.m = 'titre'; taille(); bulle.hidden = true; fermeVolet(); E = lire(CLE); const enc = E && E.v === 1; $('go').textContent = enc && !E.fini ? 'Continuer' : 'Commencer'; $('bJours').hidden = !(enc && E.jours && Object.keys(E.jours).length); rapide = false; const T = tour; decor({ id: 'titre' }); }
+  function titre() { tour++; attente = null; app.dataset.m = 'titre'; taille(); bulle.hidden = true; fermeVolet(); E = lire(CLE); inscrit(); const enc = E && E.v === 1; $('go').textContent = enc && !E.fini ? 'Continuer' : 'Commencer'; $('bJours').hidden = !(enc && E.jours && Object.keys(E.jours).length); rapide = false; const T = tour; decor({ id: 'titre' }); }
   const JN = { 1: 'Premier jour : Orda, le marché', 2: 'Deuxième jour : le bateau, les lanternes', 3: 'Troisième jour : la table, la lettre', 4: 'Quatrième jour : la harpe, le hameau', 5: 'Cinquième jour : l’accusation, la nuit', 6: 'Dernier matin : le milieu du pont' };
   function jours() { volet.hidden = false; $('vin').innerHTML = `<h2>Revenir à un matin</h2><p>Tu gardes ton carnet. Tout ce qui s’est passé depuis ce matin-là est effacé.</p><div class="col">${Object.keys(E.jours).map(j => `<button class="but" data-j="${j}">${JN[j]}</button>`).join('')}<button class="but" data-j="0">Tout recommencer, avec un carnet vide</button></div><p class="dim">Fins vues : ${FINS.length} sur 7${FINS.length ? ' (' + FINS.map(f => S.FINS[f][0]).join(', ') + ')' : ''}</p>`; $('vin').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const j = +b.dataset.j; if (!j) { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Toucher encore pour tout effacer'; return; } E = M.neuf(); } else { const p = JSON.parse(JSON.stringify(E.jours[j])); CHAMPS.forEach(k => E[k] = p[k]); for (const k in E.jours) if (+k > j) delete E.jours[k]; E.base = E.ans = null; E.fini = 0; } sauve(); Son.init(); lance(); }; }
-  function reglages(enJeu) { volet.hidden = false; const d = () => { $('vin').innerHTML = `<h2>${enJeu ? 'Pause' : 'Réglages'}</h2><div class="col"><button class="but" data-r="son">Sons : ${OPT.son ? 'oui' : 'non'}</button><button class="but" data-r="mus">Musique : ${OPT.mus ? 'oui' : 'non'}</button><button class="but" data-r="chrono">Temps limité la nuit : ${OPT.chrono ? 'oui' : 'non'}</button>${enJeu ? '<button class="but" data-r="acc">Accueil (la partie est sauvegardée)</button>' : ''}</div><p>Touche un signe pour noter sa traduction. Les phrases s’affichent avec tes traductions, même quand elles sont fausses. Quand tu composes, appuie longtemps sur un signe pour revoir où tu l’as rencontré.</p><p class="dim">« Aide » et « Un indice » finissent toujours par donner la réponse.</p>`; }; d(); $('vin').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const r = b.dataset.r; if (r === 'acc') return titre(); OPT[r] = OPT[r] ? 0 : 1; ecrire(CLE + '-opt', OPT); Son.set(OPT.son, OPT.mus); d(); }; }
+  function reglages(enJeu) { volet.hidden = false; const d = () => { $('vin').innerHTML = `<h2>${enJeu ? 'Pause' : 'Réglages'}</h2><div class="col"><button class="but" data-r="son">Sons : ${OPT.son ? 'oui' : 'non'}</button><button class="but" data-r="mus">Musique : ${OPT.mus ? 'oui' : 'non'}</button><button class="but" data-r="chrono">Temps limité la nuit : ${OPT.chrono ? 'oui' : 'non'}</button>${enJeu ? '<button class="but" data-r="acc">Accueil (la partie est sauvegardée)</button>' : ''}</div><p>Touche un signe pour noter sa traduction : écris un mot, ou choisis-le dans la liste. Les phrases s’affichent avec tes traductions, même quand elles sont fausses. Quand tu composes, appuie longtemps sur un signe pour revoir où tu l’as rencontré.</p><p class="dim">« Aide » et « Un indice » finissent toujours par donner la réponse.</p>`; }; d(); $('vin').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const r = b.dataset.r; if (r === 'acc') return titre(); OPT[r] = OPT[r] ? 0 : 1; ecrire(CLE + '-opt', OPT); Son.set(OPT.son, OPT.mus); d(); }; }
   $('go').onclick = () => { Son.init(); Son.set(OPT.son, OPT.mus); Son.joue('tap'); if (!E || E.v !== 1 || E.fini) E = M.neuf(); lance(); };
   $('bJours').onclick = () => { Son.init(); jours(); }; $('bReg').onclick = () => { Son.init(); reglages(); }; $('bMenu').onclick = () => { Son.joue('tap'); reglages(1); };
-  window.goBack = () => { if (!$('fiche').hidden) { fermeFiche(); return true; } if (!volet.hidden) { fermeVolet(); return true; } if (app.dataset.m === 'jeu') { titre(); return true; } return false; };
+  window.goBack = () => { if (saisie) { finSaisie(); return true; } if (!$('fiche').hidden) { fermeFiche(); return true; } if (!volet.hidden) { fermeVolet(); return true; } if (app.dataset.m === 'jeu') { titre(); return true; } return false; };
   document.addEventListener('visibilitychange', () => { Son.pause(document.hidden); if (document.hidden) sauve(); }); addEventListener('contextmenu', e => e.preventDefault());
   /* resolution : si l'appareil ne tient pas la cadence, on allege une fois pour toutes */
   let nI = 0, tI = 0; function veille() { const t = performance.now(); if (tI && !document.hidden) { const f = (fIdx - nI) / (t - tI) * 1000; if (f > 5 && f < 42 && G.V.q > .6) { G.V.q -= .15; taille(); } } nI = fIdx; tI = t; } setInterval(veille, 4000);
-  function taille() { mesure(); G.size(); } addEventListener('resize', taille);
+  function taille() { if (app.style.height) return; mesure(); G.size(); } addEventListener('resize', taille);
+  setTimeout(() => Mots.cherche('eau'), 400);                        // prepare l'index hors du jeu
   (async () => { OPT = { ...OPT, ...(lire(CLE + '-opt') || {}) }; FINS = lire(CLE + '-fins') || []; taille(); const im = new Image(); im.src = IMAGES.objets; await im.decode(); icone.im = im; requestAnimationFrame(image); titre(); app.dataset.pret = 1; })();
   return { get E() { return E; }, set E(v) { E = v; }, Sc, lance, titre, sauve, avance, L, M, S, carnet, fiche, get rapide() { return rapide; }, pas: image, mesure: () => fIdx };
 })();

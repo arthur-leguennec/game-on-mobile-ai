@@ -4,6 +4,7 @@ Jeu mobile en portrait, à un doigt, hors ligne. Tu es l'interprète entre deux 
 
 ## Le principe
 - Les gens parlent en **signes**. Un geste, un objet, une réaction laissent deviner leur sens. Tu notes ce que tu crois ; les phrases s'affichent ensuite avec *tes* mots, même quand tu te trompes.
+- Pour noter un sens, on écrit un mot ou on le choisit au doigt. La recherche accepte fautes, accents, pluriels, conjugaisons et synonymes. Si rien ne convient, on ajoute son propre mot : il s'affiche dans les phrases, se corrige et se réutilise, mais le carnet ne prétend jamais savoir s'il est juste.
 - Les signes sont construits : une **sorte de mot** (quelqu'un, une chose, un geste, un sentiment, un lieu) et un ou deux **sujets** (eau, feu, main, nuit…). Comprendre les morceaux permet de deviner des signes jamais vus.
 - Tu composes tes propres phrases. Tu peux traduire juste, te tromper, adoucir, te taire ou mentir. Les gens réagissent à ce qui a été **réellement** dit ; un mensonge peut être découvert plusieurs jours après.
 - Trois parlers, avec leur ordre des mots, leur écriture, leur voix et leurs faux amis. Voir [LANGUE.md](LANGUE.md).
@@ -20,6 +21,7 @@ Jeu mobile en portrait, à un doigt, hors ligne. Tu es l'interprète entre deux 
 | Fichier | Rôle |
 |---|---|
 | `game/langue.js` | la langue : un seul moteur écrit, relit, traduit, prononce et dessine les signes |
+| `game/mots.js` | retrouver un mot de la liste à partir de ce qui est tapé |
 | `game/monde.js` | confiance, tension, mensonges, réponses à ce qui a été dit |
 | `game/scenes.js` | l'histoire |
 | `game/gfx.js`, `ui.js`, `son.js` | WebGL, interface, sons de synthèse |
@@ -32,6 +34,8 @@ Jeu mobile en portrait, à un doigt, hors ligne. Tu es l'interprète entre deux 
 | `node test/solveur.js` | chaque signe peut être déduit de ce qui est montré, sans hasard |
 | `node test/robots.js 25` | des joueurs fidèles, menteurs, muets, partiaux, au hasard : toutes les fins sont atteintes, aucune impasse |
 | `node test/partie.js` | l'histoire jouée dans la vraie page, sur trois tailles d'écran, avec reprises |
+| `node test/mots.js` | fautes de frappe, conjugaisons, synonymes, mots inconnus |
+| `node test/saisie.js` | noter un mot, clavier ouvert, sur trois tailles d'écran, avec une ancienne sauvegarde |
 | `node test/perf.js` | coût par image, processeur bridé x6 |
 | `node test/captures.js <dossier>` | captures de chaque écran |
 

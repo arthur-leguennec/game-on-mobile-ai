@@ -57,7 +57,7 @@ h1,h2,h3{font-family:Pochoir,serif;font-weight:400;margin:0;line-height:1.02}h3{
 
 /* carnet et fiche */
 aside{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;animation:monte .24s cubic-bezier(.2,.9,.3,1)}@keyframes monte{from{transform:translateY(100%)}}
-#volet{top:0;padding-top:calc(10px + var(--st))}#fiche{height:86%;z-index:6;padding-top:22px}#voile{position:absolute;inset:0;background:rgba(8,5,3,.7);z-index:5}
+#volet{top:0;padding-top:calc(10px + var(--st))}#fiche{z-index:6;padding-top:22px}#voile{position:absolute;inset:0;background:rgba(8,5,3,.7);z-index:5}
 .tete{position:absolute;top:calc(12px + var(--st));right:12px;z-index:2}.tete button{height:42px;padding:0 14px;background:var(--i-but) center/100% 100%;font-weight:700;font-size:16px}
 #vin,#fin_{flex:1;overflow-y:auto;padding:6px 14px calc(18px + var(--sb));overscroll-behavior:contain;scrollbar-width:none}
 #vin h2{font-size:32px;margin:6px 90px 12px 0}#fin_ h3{margin:18px 0 6px}
@@ -69,6 +69,15 @@ aside{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-dire
 .cas{padding:0 0 12px;font-size:17px;line-height:1.3}.cas .li{display:inline-flex;flex-wrap:wrap;max-width:100%;background:var(--s) center/100% 100%;padding:4px 14px;margin-bottom:4px}.cas svg{width:36px;height:41px;opacity:.5}.cas svg.ici{opacity:1}.cas>div+*{display:block}
 .dim{color:var(--t2);font-size:16px}
 .jau{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:10px;margin:10px 0;color:var(--t)}.jau i{height:2px;background:#7d694c;position:relative}.jau i::after{content:'';position:absolute;top:-9px;left:calc(var(--v)*100% - 8px);width:16px;height:20px;background:var(--i-but2) center/100% 100%}
+
+/* fiche : au repos, puis reduite au signe, au champ et aux propositions quand le clavier est la */
+#fiche{height:92%}#fin_ .big>span svg{width:68px;height:76px}#fin_ .big b{margin:1px 0 3px}#fin_>.cons{display:block;margin:14px 0 6px;font-size:19px}.big b{line-height:1.25;overflow-wrap:anywhere}.big .son{font-size:15.5px;line-height:1.25;display:block}.ong.lg{margin:10px 0 0}.ctx{margin-top:12px}
+.cas .fr{display:block;font-size:16px;line-height:1.45}.cas .vu{display:block;color:var(--t2);font-size:15.5px;line-height:1.25}.avant h3{margin:18px 0 8px}#fin_ .fin{width:100%;margin-top:10px}.bas_{margin-top:12px}.bas_ .but{padding:7px 8px;font-size:16px}
+.champ{display:flex;gap:8px}.champ input{flex:1;height:52px;padding:0 14px;border:0;border-bottom:3px solid var(--ici);border-radius:0;outline:0;background:#2a2119;color:var(--t);font:400 19px/1.2 Ecolier,cursive;-webkit-user-select:text;user-select:text}.champ input::placeholder{color:var(--t2);opacity:1}.champ .but{display:none;flex:none}
+#prop{display:none}#prop button{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;margin-bottom:4px;padding:3px 14px;background:var(--i-but) center/100% 100%;text-align:left}#prop button b{font:400 17px/1.3 Ecolier,cursive;flex:none;max-width:78%}#prop button span{color:var(--t2);font-size:15px;line-height:1.1;margin-left:auto;text-align:right}#prop button.un{background-image:var(--i-but2);color:#22170c}#prop button.un span{color:#4a3a22}#prop button[disabled]{opacity:.45}#prop p{margin:6px 0 8px}
+#liste p{margin:12px 0 6px}#fin_ i[class]{flex:none;display:grid;place-items:center;width:30px;height:32px;background:var(--s) center/100% 100%}#fin_ i svg{width:22px;height:25px}.gr6{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.gr6 button{min-height:42px;background:var(--i-but) center/100% 100%;font-weight:700;font-size:15.5px}.gr6 .on{background-image:var(--i-but2);color:#22170c}
+#liste .chips button{display:flex;align-items:center;gap:7px}#liste .chips{align-items:center}.duo{display:flex}.duo button+button{padding:7px 13px;margin-left:2px}
+#fiche.tape{top:0;height:auto;padding-top:var(--st);animation:none}#fiche.tape::before{display:none}.tape #fin_{padding-top:8px}.tape .big>span{padding:3px 7px}.tape #fin_ .big>span svg{width:44px;height:48px}.tape .big .son,.tape .lg,.tape .ctx,.tape #fin_>.cons,.tape #liste,.tape .bas_,.tape .avant,.tape #fin_ .fin{display:none}.tape .champ{margin:8px 0}.tape .champ .but,.tape #prop{display:block}
 
 /* jeux */
 .jeu{height:100%;display:flex;flex-direction:column;gap:9px}.gr{display:grid;gap:7px;flex:1;align-content:center}.g3{grid-template-columns:repeat(3,1fr)}.gr .but{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.1;padding:7px 4px;gap:4px}
