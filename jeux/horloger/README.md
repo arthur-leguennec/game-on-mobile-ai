@@ -9,7 +9,7 @@ Jeu mobile en français, vertical, à un doigt. Douze nuits, de Noël aux Rois. 
 - Un tour de clé donne 2 coups et coûte 1 heure de ta vie. La prévision affichée est exacte.
 - Neuf vœux changent le calcul (avouer : seul le coup le plus fort compte ; dormir : ne pas dépasser un plafond ; terminer : tout vaut le coup le plus faible…). Sept météos de nuit changent les règles.
 - Les rouages prêtés ne reviennent qu'au matin. Le matin : dormir, polir, chiner, ou vivre un peu.
-- 31 rouages, 19 visiteurs, 10 fins, 5 ateliers de départ. Sauvegarde automatique.
+- 32 rouages, 19 visiteurs, 10 fins, 5 ateliers de départ. Sauvegarde automatique.
 
 ## Dossiers
 
