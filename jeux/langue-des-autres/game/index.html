@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>La Langue des Autres</title>
-<meta name="claude:search" content="La Langue des Autres est un jeu mobile en français, à un doigt, d’exploration et de déchiffrage. On y est interprète entre deux peuples inventés au bord de la guerre : on devine leurs signes en observant gestes et objets, on note ses hypothèses dans un carnet, puis on compose ses propres phrases, fidèles ou mensongères. Maquettes d’argile et de feutre en 3D précalculée, sept fins, proche de Chants of Sennaar ou Heaven’s Vault.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#241526">
-<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
+<meta name="claude:search" content="La Langue des Autres est un jeu mobile en français, à un doigt, d’exploration et de déchiffrage. On y est interprète entre deux peuples inventés, des potiers et des gens du marais, qui se disputent un barrage : on devine leurs signes en observant gestes et objets, on note ses hypothèses dans un carnet, puis on compose ses propres phrases, fidèles ou mensongères. Théâtre d’ombres en peau teinte, sept fins, proche de Chants of Sennaar ou Heaven’s Vault.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#120e0a">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="matieres.css"><link rel="stylesheet" href="style.css"></head>
 <body><div id="app" data-m="titre">
 <canvas id="c"></canvas><div id="tap"></div>
-<header id="haut"><button id="bMenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7c5-1 11 1 16 0M4 12c5 1 11-1 16 0M4 17c5-1 11 1 16 0"/></svg></button><div id="sac"></div><button id="bCar" aria-label="Carnet"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></svg><span>Carnet</span></button></header>
-<div id="bulle" hidden></div><div id="cartel"><h2></h2><p></p></div>
-<section id="bas"></section>
-<main id="titre"><div class="logo"><div id="lg"></div><h1>La Langue<br>des Autres</h1></div><nav><button class="gros" id="go"></button><button id="bJours" hidden>Revenir à un matin</button><button id="bReg">Réglages</button></nav></main>
-<aside id="volet" hidden><div class="tete"><button id="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="vin"></div></aside>
+<header id="haut"><button id="bMenu">Pause</button><div id="sac"></div><button id="bCar">Carnet</button></header>
+<div id="bulle" hidden></div>
+<section id="bas"></section><div id="cartel"><h2></h2><p></p></div>
+<main id="titre"><h1>La Langue<br>des Autres</h1><nav><button class="gros" id="go"></button><button id="bJours" hidden>Revenir à un matin</button><button id="bReg">Réglages</button></nav></main>
+<aside id="volet" hidden><div class="tete"><button id="fermer">Fermer</button></div><div id="vin"></div></aside>
 <aside id="fiche" hidden><div id="fin_"></div></aside>
 <div id="noir"></div></div>
 <script src="images.js"></script><script src="langue.js"></script><script src="monde.js"></script><script src="scenes.js"></script><script src="gfx.js"></script><script src="son.js"></script><script src="ui.js"></script>

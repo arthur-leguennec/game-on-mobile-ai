@@ -6,11 +6,11 @@ const Langue = (() => {
   const V = (inf, pr, fut, pp, x = {}) => ({ inf, pr: pr.split(','), fut, pp, ...x });
   const SENS = {
     moi: { cat: 'P', fr: 'moi', pr: 0 }, toi: { cat: 'P', fr: 'toi', pr: 1 },
-    eaux: { cat: 'P', fr: 'gens de l’eau', def: 'les gens de l’eau', pl: 1 }, feux: { cat: 'P', fr: 'gens du feu', def: 'les gens du feu', pl: 1 },
+    eaux: { cat: 'P', fr: 'gens du marais', def: 'les gens du marais', pl: 1 }, feux: { cat: 'P', fr: 'gens du four', def: 'les gens du four', pl: 1 },
     enfant: { cat: 'P', fr: 'enfant', def: 'l’enfant' }, ami: { cat: 'P', fr: 'ami', def: 'l’ami' },
     ancien: { cat: 'P', fr: 'ancien', def: 'l’ancien' }, mort: { cat: 'P', fr: 'morts', def: 'les morts', pl: 1 },
     passeur: { cat: 'P', fr: 'passeur', def: 'le passeur' }, inconnu: { cat: 'P', fr: 'inconnu', def: 'l’inconnu' },
-    milieu: { cat: 'P', fr: 'gens du milieu', def: 'les gens du milieu', pl: 1 },
+    milieu: { cat: 'P', fr: 'gens du gué', def: 'les gens du gué', pl: 1 },
     eau: { cat: 'C', fr: 'eau', def: 'l’eau', par: 'de l’eau', u: 'mesures d’eau' }, braise: { cat: 'C', fr: 'braise', def: 'la braise', par: 'de la braise', u: 'braises' },
     grain: { cat: 'C', fr: 'grain', def: 'le grain', par: 'du grain', u: 'mesures de grain' }, pierre: { cat: 'C', fr: 'pierre', def: 'la pierre', par: 'une pierre', u: 'pierres' },
     parole: { cat: 'C', fr: 'parole', def: 'la parole', par: 'une parole', u: 'paroles' }, barque: { cat: 'C', fr: 'barque', def: 'la barque', par: 'une barque', u: 'barques' },
@@ -169,50 +169,56 @@ const Langue = (() => {
   const sonne = (g, l) => g === '=' ? 'hem' : TETE[g[0]] ? TETE[g[0]] + [...g.slice(1)].map(r => (l === 'A' ? SON : SONB)[r]).join('') : { '!': 'ma', '-': 'té', '+': 'ta', '?': 'hé', '~': 'chou', '>': 'na', 2: 'dja', 3: 'tri' }[g];
   const dit = (toks, l) => toks.map(t => sonne(t.g, l) + t.m.map(m => '-' + sonne(m, l)).join('')).join(' ');
 
-  /* ---------- trace : squelettes 100x100, transformes en pleins et delies. Anguleux (A) ou courbe (B) */
-  const F_ = {
-    P: [[16, 92, 15, 42, 50, 8, 85, 42, 84, 92]], C: [[9, 14, 14, 66, 50, 92, 86, 66, 91, 14]],
-    A: [[25, 6, 8, 50, 25, 94], [94, 6, 77, 50, 94, 94]], K: [[50, 6, 14, 24, 6, 58, 30, 88, 70, 88, 94, 58, 86, 24, 50, 6]], L: [[6, 32, 50, 6, 94, 32], [8, 92, 50, 90, 92, 92]],
+  /* ---------- trace. Chaque ecriture obeit a son outil :
+     A, au couteau sur une planchette de tilleul : que des entailles droites, larges a l'attaque et pointues en sortie, jamais couchees (elles suivraient le fil et fendraient le bois) ;
+     B, au stylet sur une feuille sechee puis frottee de suie : que des courbes d'epaisseur egale, un point pique la ou l'outil se pose et se leve (une droite couperait les nervures) ;
+     C, a la craie sur ardoise, par des gens qui ont appris les deux : contour rond, coeur droit, bord baveux. */
+  const FA = {
+    P: [[50, 3, 14, 40], [50, 3, 86, 40], [14, 34, 14, 97], [86, 34, 86, 97]], C: [[12, 5, 12, 66], [88, 5, 88, 66], [12, 60, 50, 97], [88, 60, 50, 97]],
+    A: [[26, 3, 6, 54], [6, 47, 26, 97], [96, 3, 76, 54], [76, 47, 96, 97]], K: [[50, 3, 10, 32], [50, 3, 90, 32], [10, 26, 10, 74], [90, 26, 90, 74], [10, 68, 50, 97], [90, 68, 50, 97]],
+    L: [[50, 2, 4, 36], [50, 2, 96, 36], [14, 78, 20, 98], [38, 80, 41, 99], [62, 80, 59, 99], [86, 78, 80, 98]],
   };
-  const R_ = {
-    e: [[0, 24, 25, 8, 50, 26, 75, 42, 100, 24], [0, 74, 25, 58, 50, 76, 75, 92, 100, 74]], f: [[8, 98, 26, 50, 50, 0, 74, 50, 92, 98], [50, 100, 50, 56]],
-    m: [[6, 12, 12, 54, 50, 60, 88, 54, 94, 12], [50, 0, 50, 100]], b: [[0, 26, 50, 18, 100, 26], [0, 26, 18, 76, 50, 90, 82, 76, 100, 26]],
-    o: [[0, 50, 50, 14, 100, 50, 50, 86, 0, 50], ['.', 50, 50, 13]], c: [[82, 0, 20, 26, 80, 52, 20, 78, 78, 100]],
-    g: [['.', 50, 80, 19], [50, 68, 50, 34, 88, 4], [50, 40, 14, 14]], p: [[22, 10, 78, 10, 98, 86, 2, 86, 22, 10], [26, 50, 74, 50]],
-    n: [[74, 2, 26, 14, 10, 52, 30, 90, 80, 96], ['.', 76, 48, 13]],
+  const FB = {
+    P: [[20, 94, 8, 76, 10, 40, 28, 12, 52, 5, 76, 14, 91, 42, 90, 78, 76, 92, 70, 80]], C: [[24, 16, 12, 10, 7, 26, 9, 60, 26, 86, 52, 95, 78, 84, 92, 58, 92, 14]],
+    A: [[26, 5, 12, 22, 7, 50, 12, 78, 24, 96], [94, 4, 80, 22, 75, 50, 80, 78, 96, 95]], K: [[56, 14, 44, 3, 20, 14, 6, 42, 12, 76, 38, 96, 68, 94, 92, 70, 94, 36, 76, 10, 50, 4]],
+    L: [[4, 38, 14, 16, 48, 4, 84, 14, 97, 36, 88, 42], [6, 88, 28, 95, 52, 88, 76, 84, 96, 92]],
   };
-  const BOITE = { P: [32, 36, 36, 48], C: [31, 16, 38, 46], A: [30, 24, 38, 52], K: [32, 28, 36, 40], L: [31, 36, 38, 42] };
-  function catmull(p) { const o = [], n = p.length / 2, P = i => { const fer = p[0] === p[2 * n - 2] && p[1] === p[2 * n - 1]; if (i < 0) i = fer ? n - 2 : 0; if (i >= n) i = fer ? 1 : n - 1; return [p[2 * i], p[2 * i + 1]]; };
-    for (let i = 0; i < n - 1; i++) { const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)]; for (let k = 0; k < 9; k++) { const t = k / 9, q = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); o.push(q(0), q(1)); } }
-    o.push(p[2 * n - 2], p[2 * n - 1]); return o; }
-  function angle(p) { const o = []; for (let i = 0; i < p.length - 2; i += 2) for (let k = 0; k < 8; k++) o.push(p[i] + (p[i + 2] - p[i]) * k / 8, p[i + 1] + (p[i + 3] - p[i + 1]) * k / 8); o.push(p[p.length - 2], p[p.length - 1]); return o; }
+  const RA = {
+    e: [[4, 2, 26, 44], [50, 4, 26, 44], [50, 4, 74, 44], [97, 2, 74, 44], [4, 54, 26, 98], [50, 56, 26, 98], [50, 56, 74, 98], [97, 54, 74, 98]], f: [[50, 0, 8, 100], [50, 0, 92, 100], [50, 50, 50, 100]],
+    m: [[50, 0, 50, 100], [6, 4, 50, 64], [94, 4, 50, 64]], b: [[2, 6, 30, 96], [98, 6, 70, 96], [50, 26, 50, 74]], o: [[50, 4, 0, 52], [50, 4, 100, 52], [0, 48, 50, 98], [100, 48, 50, 98], ['.', 50, 51, 14]],
+    c: [[88, 0, 12, 38], [12, 28, 88, 70], [88, 62, 12, 100]], g: [['.', 50, 82, 22], [12, 2, 50, 62], [88, 2, 50, 62]], p: [[8, 2, 92, 98], [92, 2, 8, 98]], n: [[74, 0, 12, 54], [12, 46, 74, 100], ['.', 78, 50, 15]],
+  };
+  const RB = {
+    e: [[0, 26, 18, 8, 38, 20, 62, 36, 82, 26, 98, 8], [2, 78, 20, 60, 40, 72, 64, 88, 84, 78, 100, 60]], f: [[52, 0, 26, 34, 12, 70, 34, 98, 66, 98, 88, 72, 74, 36, 52, 0], [46, 90, 56, 74, 46, 58]],
+    m: [[4, 6, 10, 44, 34, 66, 66, 66, 92, 44, 97, 6], [54, 0, 47, 48, 54, 100]], b: [[2, 8, 8, 60, 30, 92, 70, 92, 93, 60, 98, 8], [54, 22, 44, 40, 54, 60]],
+    o: [[4, 52, 24, 20, 54, 10, 86, 24, 98, 52, 80, 82, 48, 94, 18, 80, 4, 52], ['.', 51, 52, 15]], c: [[88, 4, 52, 2, 16, 18, 24, 44, 74, 54, 84, 82, 48, 99, 12, 94]],
+    g: [['.', 50, 86, 20], [50, 62, 44, 26, 22, 6, 4, 22], [52, 62, 58, 26, 80, 6, 97, 22]], p: [[4, 18, 24, 8, 50, 48, 78, 92, 98, 72, 97, 26, 78, 8, 50, 50, 24, 92, 4, 80]], n: [[80, 6, 40, 4, 10, 32, 10, 70, 42, 97, 82, 92], ['.', 72, 48, 16]],
+  };
+  const BOITE = { P: [26, 32, 48, 60], C: [26, 6, 48, 60], A: [29, 16, 42, 68], K: [26, 22, 48, 56], L: [25, 30, 50, 44] };
   const f1 = v => Math.round(v * 10) / 10;
-  function plume(p, w, rond) {                                            // contour d'un trait a epaisseur variable
-    const q = rond ? catmull(p) : angle(p), n = q.length / 2, L = [], Rr = [];
-    for (let i = 0; i < n; i++) {
-      const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = q[2 * b] - q[2 * a], dy = q[2 * b + 1] - q[2 * a + 1], d = Math.hypot(dx, dy) || 1, t = i / (n - 1);
-      const e = w * (rond ? .42 + .78 * Math.sin(Math.PI * (.12 + .8 * t)) : 1.12 - .5 * t) * (.86 + .28 * Math.abs(dx / d * .5 - dy / d * .86)) / 2;
-      const nx = -dy / d * e, ny = dx / d * e; L.push(f1(q[2 * i] + nx) + ' ' + f1(q[2 * i + 1] + ny)); Rr.unshift(f1(q[2 * i] - nx) + ' ' + f1(q[2 * i + 1] - ny));
-    }
-    return 'M' + L.join('L') + 'L' + Rr.join('L') + 'Z';
-  }
+  const entaille = ([x0, y0, x1, y1], w) => { const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(.3 * d, w * .9), nx = -uy * w / 2, ny = ux * w / 2; return `M${f1(x0)} ${f1(y0)}L${f1(x0 + ux * a + nx)} ${f1(y0 + uy * a + ny)}L${f1(x1)} ${f1(y1)}L${f1(x0 + ux * a - nx)} ${f1(y0 + uy * a - ny)}Z`; };
+  function catmull(p) { const o = [], n = p.length / 2, fer = p[0] === p[2 * n - 2] && p[1] === p[2 * n - 1], P = i => { if (i < 0) i = fer ? n - 2 : 0; if (i >= n) i = fer ? 1 : n - 1; return [p[2 * i], p[2 * i + 1]]; };
+    for (let i = 0; i < n - 1; i++) { const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)]; for (let k = 0; k < 7; k++) { const t = k / 7, q = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); o.push(q(0), q(1)); } }
+    o.push(p[2 * n - 2], p[2 * n - 1]); return o; }
   const rondP = (x, y, r) => `M${f1(x - r)} ${f1(y)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0Z`;
-  const losange = (x, y, r) => `M${f1(x - r * 1.15)} ${f1(y)}L${f1(x)} ${f1(y - r * 1.15)}L${f1(x + r * 1.15)} ${f1(y)}L${f1(x)} ${f1(y + r * 1.15)}Z`;
-  const trait = (segs, bx, w, rond) => segs.map(s => s[0] === '.' ? (rond ? rondP : losange)(bx[0] + s[1] * bx[2] / 100, bx[1] + s[2] * bx[3] / 100, s[3] * Math.min(bx[2], bx[3]) / 100) : plume(s.map((v, i) => bx[i & 1] + v * bx[2 + (i & 1)] / 100), w, rond)).join('');
-  const MQ = { // marques, autour du signe (cadre -14..114)
-    '!': r => trait([[-8, 108, 108, 100]], [0, 0, 100, 100], 11, r), '-': r => (r ? rondP : losange)(-9, 50, 7), '+': r => (r ? rondP : losange)(109, 50, 7),
-    '?': r => trait([[34, -6, 38, -20, 56, -24, 66, -12, 54, -4]], [0, 0, 100, 100], 7, r), '~': r => trait([[20, -8, 36, -18, 50, -9, 64, 0, 80, -10]], [0, 0, 100, 100], 6, r),
-    '>': r => trait([[36, 104, 50, 118, 64, 104]], [0, 0, 100, 100], 8, r), 2: r => trait([[38, -5, 38, -21], [60, -5, 60, -21]], [0, 0, 100, 100], 7, r), 3: r => trait([[28, -5, 28, -21], [49, -5, 49, -21], [70, -5, 70, -21]], [0, 0, 100, 100], 7, r),
-  };
+  const losange = (x, y, r) => `M${f1(x - r)} ${f1(y)}L${f1(x)} ${f1(y - r * 1.25)}L${f1(x + r)} ${f1(y)}L${f1(x)} ${f1(y + r * 1.25)}Z`;
+  const alea = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5; return s - Math.floor(s) - .5; };
+  function sillon(p, w, craie) {                                          // trait d'epaisseur egale ; la craie bave et saute
+    const q = p.length === 4 ? catmull([p[0], p[1], (p[0] + p[2]) / 2, (p[1] + p[3]) / 2, p[2], p[3]]) : catmull(p), n = q.length / 2, a = [], b = [], s = Math.round(p[0] * 7 + p[1] * 3 + p[2]);
+    for (let i = 0; i < n; i++) { const u = Math.max(0, i - 1), v = Math.min(n - 1, i + 1), dx = q[2 * v] - q[2 * u], dy = q[2 * v + 1] - q[2 * u + 1], d = Math.hypot(dx, dy) || 1, e1 = w / 2 * (craie ? 1 + .3 * alea(s + i * 2) : 1), e2 = w / 2 * (craie ? 1 + .3 * alea(s + i * 2 + 1) : 1); a.push(f1(q[2 * i] - dy / d * e1) + ' ' + f1(q[2 * i + 1] + dx / d * e1)); b.unshift(f1(q[2 * i] + dy / d * e2) + ' ' + f1(q[2 * i + 1] - dx / d * e2)); }
+    const c = 'M' + a.join('L') + 'L' + b.join('L') + 'Z', L = 2 * n - 2; return craie ? c : c + (q[0] === q[L] && q[1] === q[L + 1] ? '' : rondP(q[0], q[1], w * .78) + rondP(q[L], q[L + 1], w * .62));
+  }
+  /* m : 0 couteau, 1 stylet, 2 craie */
+  const trait = (segs, bx, w, m) => segs.map(s => { const X = v => bx[0] + v * bx[2] / 100, Y = v => bx[1] + v * bx[3] / 100; if (s[0] === '.') { const r = s[3] * Math.min(bx[2], bx[3]) / 100; return (m ? rondP : losange)(X(s[1]), Y(s[2]), r); } const p = s.map((v, i) => i & 1 ? Y(v) : X(v)); return m ? sillon(p, m === 2 ? w * .86 : w * .74, m === 2) : entaille(p, w); }).join('');
+  const PL = [0, 0, 100, 100], MQA = { '!': [[16, 98, 4, 119], [44, 98, 32, 119], [72, 98, 60, 119], [98, 98, 88, 119]], '?': [[50, -26, 34, -4], [50, -26, 66, -4]], '~': [[2, -22, 14, -4], [27, -22, 14, -4], [73, -22, 86, -4], [98, -22, 86, -4]], '>': [[34, 100, 50, 121], [66, 100, 50, 121]], 2: [[38, -25, 38, -4], [62, -25, 62, -4]], 3: [[27, -25, 27, -4], [50, -25, 50, -4], [73, -25, 73, -4]], '=': [[30, 96, 30, 6], [30, 4, 10, 34], [70, 4, 70, 94], [70, 96, 90, 66]] },
+    MQB = { '!': [[2, 110, 22, 102, 48, 111, 74, 117, 98, 106]], '?': [[36, -8, 38, -22, 52, -25, 62, -15, 52, -6]], '~': [[2, -8, 14, -20, 28, -10], [72, -8, 84, -20, 98, -10]], '>': [[34, 102, 40, 116, 52, 119, 62, 114, 66, 102]], 2: [[37, -5, 41, -14, 37, -23], [60, -5, 64, -14, 60, -23]], 3: [[26, -5, 30, -14, 26, -23], [48, -5, 52, -14, 48, -23], [70, -5, 74, -14, 70, -23]], '=': [[8, 74, 34, 84, 50, 50, 66, 18, 93, 30], [8, 30, 34, 18, 50, 50, 66, 84, 93, 74]] };
   const cache = {};
   /* part : 'f' forme seule, 'r' racine seule */
   function chemin(g, l, part) {
-    const k = g + l + (part || ''); if (cache[k]) return cache[k];
-    const rf = l !== 'A', rr = l === 'B'; let d = '';
-    if (g === '=') d = trait([[8, 40, 40, 20, 92, 34], [92, 34, 72, 16], [92, 64, 60, 82, 8, 68], [8, 68, 28, 86]], [0, 0, 100, 100], 10, rf);
-    else if (isMark(g)) d = MQ[g](rf);
-    else { if (part !== 'r') d += trait(F_[g[0]], [0, 0, 100, 100], 11, rf);
-      if (part !== 'f') { const b = BOITE[g[0]], rs = g.slice(1); if (rs.length === 1) d += trait(R_[rs], b, 8.5, rr); else { d += trait(R_[rs[0]], [b[0] + 2, b[1] - 3, b[2] - 4, b[3] * .46], 7, rr) + trait(R_[rs[1]], [b[0] + 2, b[1] + b[3] * .56, b[2] - 4, b[3] * .46], 7, rr); } } }
+    const k = g + l + (part || ''); if (cache[k]) return cache[k]; const mf = l === 'A' ? 0 : l === 'B' ? 1 : 2, mr = mf, rond = l === 'B', D = l === 'A' ? MQA : MQB; let d = '';
+    if (g === '-' || g === '+') d = (mf ? rondP : losange)(g === '-' ? -8 : 108, 50, 7); else if (isMark(g)) d = trait(D[g], PL, g === '=' ? 14 : 10, mf);
+    else { if (part !== 'r') d += trait((l === 'A' ? FA : FB)[g[0]], PL, 14, mf);
+      if (part !== 'f') { const b = BOITE[g[0]], rs = g.slice(1), Rr = rond ? RB : RA; if (rs.length === 1) d += trait(Rr[rs], b, 10.5, mr); else d += trait(Rr[rs[0]], [b[0] + 4, b[1] - 3, b[2] - 8, b[3] * .46], 7, mr) + trait(Rr[rs[1]], [b[0] + 4, b[1] + b[3] * .57, b[2] - 8, b[3] * .46], 7, mr); } }
     return cache[k] = d;
   }
   const marque = (m, l) => chemin(m, l);

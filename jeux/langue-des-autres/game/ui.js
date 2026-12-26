@@ -29,52 +29,62 @@ const Jeu = (() => {
   const mot = (t, l, i = 0, x = '') => `<button class="g ${encre(t.g, l) ? 'enc' : ''} ${x}" data-g="${t.g}" data-l="${l}" data-i="${i}" style="animation-delay:${i * 70}ms">${dess(t.g, l, t.m)}${etiq(t, l)}</button>`;
   const enFr = (toks, l) => { const s = L.francais(toks, l, hyp(l)); return /[a-zà-ÿ]/i.test(s) ? esc(s).replace(/▢/g, '<u>…</u>') : '<u>…</u>'; };
 
-  /* ------------------------------------------------------------------ mise en scene */
-  const Sc = { dec: 'camp', amb: null, A: [], t: 0, L: 0, fx: [], secoue: 0, lum: 0, cible: 1 }, AMB = {
-    jour: [[1.12, 1.1, 1.02], [.05, .05, 0]], soir: [[.92, .80, .92], [.45, .2, 0]], nuit: [[.36, .40, .66], [1.1, .7, .3]], cendre: [[.78, .70, .72], [.2, .1, 0]] };
-  const TEINTE = { foyer: [1, .86, .78], rite: [.60, .74, .92], nuit: [.52, .56, .82], conseil: [.95, .88, .92], camp: [.98, .90, .92], pont: [1, .92, .9], hameau: [.97, .97, 1], chant: [1, .93, .9], marche: [1.04, 1.02, .97] };
-  const ENF = { tam: 1.32, lio: 1.36 }, trouve = id => Sc.A.find(a => a.id === id);
-  const P = []; for (let i = 0; i < 70; i++) P.push({ on: 0, x: 0, y: 0, vx: 0, vy: 0, v: 0, d: 1, t: 0, s: 1 });
-  function grain(t, x, y, vx, vy, d, s) { const p = P.find(q => !q.on); if (p) { p.on = 1; p.t = t; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.v = 0; p.d = d; p.s = s; } }
-  let mW = 360, hS = 470, pied = 416, y0 = 0, bH = 520, dern = 0, saut = 0, pret = false;
-  function mesure() { mW = app.clientWidth; const H = app.clientHeight; bH = mW * 1040 / 720 * 1.06; const hb = Math.max(Math.min(338, H * .5), H - bH + 24, H * .41) | 0; app.style.setProperty('--hb', hb + 'px'); hS = H - hb; pied = Math.min(.81 * bH, hS - 36); y0 = pied - .81 * bH; G.V.W = mW; }
-  const MX = [0, 0, 0], LX = [0, 0, 0]; let fIdx = 0;
+  /* ------------------------------------------------------------------ mise en scene : le drap, la lampe, les marionnettes */
+  const Sc = { dec: 'titre', amb: null, A: [], t: 0, L: 0, secoue: 0, cible: 1, vi: 0, feu: 0 }, AMB = { jour: [1, 1, 1], soir: [1, .80, .62], nuit: [.40, .47, .72], cendre: [.80, .77, .75] }, BLANC = [1, 1, 1];
+  const EAU = { marche: [.52, .69], rite: [.47, .715], camp: [.515, .64], chant: [.48, .73], pont: [.58, .73], nuit: [.565, .73], hameau: [.65, .73] }, trouve = id => Sc.A.find(a => a.id === id);
+  /* une pose : buste, tete, machoire, bras 1, avant-bras 1, main 1, bras 2, avant-bras 2, main 2, jambe 1, jambe 2 (degres ; mains : 0 ouverte, 1 doigt tendu, 2 poing) */
+  const POSES = { repos: [0, 0, 0, 12, 22, 0, -6, 18, 0, 4, -5], moi: [2, 4, 0, 4, 118, 0, -4, 14, 0, 4, -5], toi: [-6, -4, 0, 56, 12, 1, -14, 30, 0, 8, -9], offre: [-5, -5, 0, 50, 30, 0, 36, 36, 0, 5, -6], refus: [6, 7, 0, 46, 84, 0, 24, 96, 0, -3, -8], colere: [-8, -6, 14, 96, 58, 2, -26, 60, 2, 12, -14], peine: [-9, -24, 0, 20, 140, 0, 2, 20, 0, 2, -3], joie: [4, 8, 15, 88, 58, 0, 66, 72, 0, 12, -12] };
+  let mW = 360, hS = 470, pied = 416, y0 = 0, bH = 520, dern = 0, saut = 0;
+  function mesure() { mW = app.clientWidth; const H = app.clientHeight; bH = mW * 1040 / 720 * 1.06; const hb = Math.max(Math.min(338, H * .5), H - bH + 24, H * .41) | 0; app.style.setProperty('--hb', hb + 'px'); hS = H - hb; pied = Math.min(.81 * bH, hS - 34); y0 = pied - .81 * bH; G.V.W = mW; }
+  const AV = ['av0', 'av1', 'av2'], RD = Math.PI / 180, Z = { x: 0, y: 0 }, tourne = (x, y, a, dx, dy) => { const c = Math.cos(a), s = Math.sin(a); Z.x = x + dx * c - dy * s; Z.y = y + dx * s + dy * c; };
+  function bras(a, m, c, X, Y, k, x, y, an, av, main) { const r = m.r; G.piece(a.ch, r.bras, x, y, an, X, Y, k, a.sens, c); tourne(x, y, an, 0, m.coude); G.piece(a.ch, r[AV[main]], Z.x, Z.y, an + av, X, Y, k, a.sens, c); }
+  function marionnette(a, X, Y, k, c, T) {
+    const m = PLANCHES[a.ch], r = m.r, q = a.q, t = a.tp, f = Math.exp(-t * .8), p = a.pose, h = a.ph, ba = a.pas; let b = q[0] + 1.1 * Math.sin(T * .9 + h), te = q[1] + 1.4 * Math.sin(T * .7 + h * 2), b1 = q[3] + 2 * Math.sin(T * .9 + h - .7), c1 = q[4], b2 = q[6] + 2 * Math.sin(T * .9 + h - .5), c2 = q[7], ma = q[2];
+    // chaque geste se repete comme le ferait une main qui tient la tige : fort au debut, puis presque rien
+    if (p === 'moi') c1 -= 16 * Math.abs(Math.sin(t * 6)) * f; else if (p === 'toi') { b1 += 9 * Math.sin(t * 9) * f; c1 -= 8 * Math.sin(t * 9) * f; } else if (p === 'offre') { b1 += 5 * Math.sin(t * 2.4) * (.3 + f); b2 += 5 * Math.sin(t * 2.4) * (.3 + f); }
+    else if (p === 'refus') { c1 += 20 * Math.sin(t * 8) * f; c2 -= 16 * Math.sin(t * 8) * f; te += 7 * Math.sin(t * 8 + 1) * f; } else if (p === 'colere') { c1 += 15 * Math.sin(t * 13) * (.12 + f); b += 2 * Math.sin(t * 13) * f; } else if (p === 'peine') te += 2.4 * Math.sin(t * 1.5); else if (p === 'joie') { b1 += 14 * Math.sin(t * 8) * f; b2 -= 14 * Math.sin(t * 8) * f; Y -= Math.abs(Math.sin(t * 8)) * 9 * f * k; }
+    if (a.dit > 0) { ma += 7 + 7 * Math.sin(T * 23); te += 1.5 * Math.sin(T * 11); }
+    const j1 = q[9] + 24 * ba * Math.sin(a.ma), j2 = q[10] - 24 * ba * Math.sin(a.ma); Y -= Math.abs(Math.sin(a.ma)) * 7 * ba * k; b1 -= 12 * ba * Math.sin(a.ma); b2 += 12 * ba * Math.sin(a.ma);
+    const B = -b * RD, N = -(b + te) * RD, bx = m.buste[0], by = m.buste[1]; tourne(bx, by, B, m.epaule[0], m.epaule[1]); const ex = Z.x, ey = Z.y; tourne(bx, by, B, m.cou[0], m.cou[1]); const nx = Z.x, ny = Z.y;
+    bras(a, m, c, X, Y, k, ex + 12, ey + 4, -b2 * RD, -c2 * RD, a.m2); G.piece(a.ch, r.jambe, m.hanche[1], m.hanche[2], -j2 * RD, X, Y, k, a.sens, c); G.piece(a.ch, r.jambe, m.hanche[0], m.hanche[2], -j1 * RD, X, Y, k, a.sens, c); G.piece(a.ch, r.bas, m.bas[0], m.bas[1], B * .15, X, Y, k, a.sens, c);
+    tourne(nx, ny, N, m.mach[0], m.mach[1]); G.piece(a.ch, r.mach, Z.x, Z.y, N + ma * RD, X, Y, k, a.sens, c); G.piece(a.ch, r.tete, nx, ny, N, X, Y, k, a.sens, c); G.piece(a.ch, r.buste, bx, by, B, X, Y, k, a.sens, c); bras(a, m, c, X, Y, k, ex, ey, -b1 * RD, -c1 * RD, a.m1);
+  }
+  const ressort = (a, i, but, dt) => { const v = a.v[i] += ((but - a.q[i]) * 120 - a.v[i] * 13) * dt; a.q[i] += v * dt; if (v > 6 || v < -6) Sc.vite = 1; };
+  let fIdx = 0;
   function image(t) {
-    requestAnimationFrame(image); const dt = Math.min(.05, (t - dern) / 1000); if (document.hidden || G.lost) { dern = t; return; }
-    // ambiance lente : sur un ecran a 120 Hz, une image sur deux suffit tant que rien ne bouge vite
+    requestAnimationFrame(image); const dt = Math.min(.033, (t - dern) / 1000); if (document.hidden || G.lost) { dern = t; return; }
+    // sur un ecran a 120 Hz, une image sur deux suffit tant que rien ne bouge vite
     if (dt < .0105 && !Sc.vite && !(++saut & 1)) return; dern = t; Sc.t += dt; if (!volet.hidden && volet.classList.contains('plein')) return;
-    const T = Sc.t, W = mW, am = AMB[Sc.amb], te = TEINTE[Sc.dec] || TEINTE.camp, vac = 1 + .035 * Math.sin(T * 9.1) * Math.sin(T * 5.3); Sc.vite = 0; Sc.L += (Sc.cible - Sc.L) * Math.min(1, dt * 5);
-    for (let i = 0; i < 3; i++) { MX[i] = am ? am[0][i] : 1; LX[i] = (am ? am[1][i] : .08) * vac; }
-    Sc.secoue *= .9; const ox = Sc.secoue > .3 ? Math.sin(T * 70) * Sc.secoue : 0;
-    G.fond('d_' + Sc.dec, MX, LX, Sc.L, ox - W * .03, y0, W * 1.06, bH);
-    const k = W * .306, O = PLANCHES.objets, u = W / 360, lm = Sc.L, r = te[0] * MX[0] * lm, g = te[1] * MX[1] * lm, b = te[2] * MX[2] * lm;
-    if (Sc.dec === 'hameau') for (let i = 0; i < 5; i++) { const q = (T * .13 + i * .2) % 1; const a = Math.sin(q * 3.14) * .28 * lm; G.spr('objets', O.fumee, W * (.32 + .09 * i) + Math.sin(T + i) * 6, pied - 20 * u - q * 170 * u, (34 + q * 46) * u, (34 + q * 60) * u, 0, G.rgba(a, a, a, a)); }
-    if (Sc.dec === 'foyer') { const a = .34 * vac * lm; G.spr('objets', O.halo, W * .5, y0 + bH * .69, 150 * u * vac, 95 * u * vac, 0, G.rgba(a, a * .48, a * .16, 0)); if (Math.random() < dt * 5) grain(0, W * (.45 + .1 * Math.random()), y0 + bH * .69, (Math.random() - .5) * 14, -38 - 30 * Math.random(), 2.6, 1.3); }
-    if (Sc.dec === 'rite' || Sc.dec === 'nuit') { if (Math.random() < dt * 1.6) grain(1, W * Math.random(), y0 + bH * (.55 + .2 * Math.random()), (Math.random() - .5) * 9, -6, 4, 1.4); }
-    if (Sc.dec === 'chant' || Sc.dec === 'pont' || Sc.dec === 'marche' || Sc.dec === 'camp' && Sc.amb !== 'nuit') { if (Math.random() < dt * 1.2) grain(2, -8, y0 + bH * (.2 + .5 * Math.random()), 12 + 14 * Math.random(), 4, 9, 1.2); }
-    if (Sc.feu) { Sc.vite = 1; for (let i = 0; i < 2; i++) grain(0, W * (.55 + .45 * Math.random()), pied - 20 + 40 * Math.random(), (Math.random() - .5) * 20, -90 * Math.random() - 30, 1.5, 3.4); const a = .5 * vac * lm; G.spr('objets', O.halo, W * .78, pied - 30, 170 * u, 170 * u, 0, G.rgba(a, a * .4, a * .1, 0)); }
+    const T = Sc.t, W = mW, am = AMB[Sc.amb] || BLANC, souffle = 1 + .045 * Math.sin(T * 9.1) * Math.sin(T * 5.3) + .02 * Math.sin(T * 2.1); Sc.vite = 0; Sc.L += (Sc.cible - Sc.L) * Math.min(1, dt * 6); if (Math.abs(Sc.cible - Sc.L) > .02) Sc.vite = 1;
+    let vis = 0; for (let i = 0; i < Sc.A.length; i++) if (Sc.A[i].vise) vis = 1; Sc.vi += (vis - Sc.vi) * Math.min(1, dt * 7);
+    Sc.secoue *= .9; const ox = Sc.secoue > .3 ? Math.sin(T * 70) * Sc.secoue : 0, V = G.V, e = EAU[Sc.dec], L = Sc.L, di = 1 - .5 * Sc.vi, O = PLANCHES.objets, u = W / 360, ko = .5 * u, kp = W / 900 * .92;
+    V.lx = W * (.5 + .006 * Math.sin(T * 1.3)); V.ly = pied - W * .40; V.lr = Math.max(W * 1.02, hS * .86) * (.16 + .84 * L); V.lf = Math.min(1, L * 1.4) * (.985 + .5 * (souffle - 1)); DM[0] = am[0] * di; DM[1] = am[1] * di; DM[2] = am[2] * di;
+    G.fond('d_' + Sc.dec, DM, e ? e[0] : 2, e ? e[1] : 2, T * 1.6, (.96 + 1.5 * (souffle - 1)) * di, ox - W * .03, y0, W * 1.06, bH); G.flou(0);
+    const cf = G.rgba(DM[0], DM[1], DM[2], 1);
     for (let i = 0; i < Sc.A.length; i++) {
-      const a = Sc.A[i], m = Math.min(1, dt * 7); const dx = a.tx - a.x, dy = a.ty - a.y; if (Math.abs(dx) + Math.abs(dy) > .002) Sc.vite = 1; a.x += dx * m; a.y += dy * m; a.al += (a.ta - a.al) * Math.min(1, dt * 8); a.pop *= Math.exp(-dt * 11); if (a.pop > .02) Sc.vite = 1; a.dit = Math.max(0, a.dit - dt);
-      if (a.ta === 0 && a.al < .02) { Sc.A.splice(i--, 1); continue; }
-      const al = a.al, x = a.x * W + ox, y = pied - a.y * W + (a.p ? -a.rec * u : 30 * u);
-      const oa = .42 * al; G.spr('objets', O.ombre, x, y - 2 * u, (a.p ? 44 : 34) * u * a.s, (a.p ? 11 : 8) * u, 0, G.rgba(0, 0, 0, oa));
-      if (a.vise) { Sc.vite = 1; const q = (.5 + .5 * Math.sin(T * 5)) * .55 + .3; G.spr('objets', O.halo, x, y - (a.p ? 70 : 18) * u, (a.p ? 86 : 52) * u, (a.p ? 120 : 46) * u, 0, G.rgba(q * .9, q * .62, q * .3, 0)); }
-      if (a.p) { const R = PLANCHES[a.ch][a.pose], s = k * a.s, res = Math.sin(T * 1.7 + a.ph), pa = a.dit > 0 ? Math.sin(T * 17) * .016 : 0; G.spr(a.ch, R, x + (a.pose === 'colere' ? Math.sin(T * 31) * .7 : 0), y + (1 - al) * 14, s * (1 + a.pop * .10), s * (1 + res * .006 - a.pop * .12 + pa), res * .006 + (a.pose === 'peine' ? .02 : 0) * a.sens, G.rgba(r * al, g * al, b * al, al)); }
-      else { const R = O[a.img], s = 118 * u * a.s, fl = a.img === 'lanterne' || a.img === 'torche' || a.img === 'braise'; if (R) G.spr('objets', R, x, y - Math.abs(Math.sin(a.pop * 3)) * 9, s, s * (1 + a.pop * .1), 0, fl ? G.rgba(al * lm, al * lm * (a.img === 'lanterne' ? .82 : .97), al * lm * (a.img === 'lanterne' ? .58 : .95), al) : G.rgba(r * al, g * al, b * al, al)); if (fl) { const q = .5 * vac * al * lm; G.spr('objets', O.halo, x, y - (a.img === 'torche' ? 46 : 18) * u, 62 * u * vac, 62 * u * vac, 0, G.rgba(q, q * .5, q * .18, 0)); } }
+      const a = Sc.A[i], dx = a.tx - a.x, dy = a.ty - a.y; a.pop *= Math.exp(-dt * 6); a.dit = Math.max(0, a.dit - dt); a.tp += dt;
+      if (a.p) { const v = Math.max(-.62, Math.min(.62, dx * 5)); a.x += v * dt; a.pas += (Math.min(1, Math.abs(v) * 3.4) - a.pas) * Math.min(1, dt * 9); a.ma += Math.abs(v) * dt * 26; } else { a.x += dx * Math.min(1, dt * 7); a.y += dy * Math.min(1, dt * 7); } if (Math.abs(dx) + Math.abs(dy) > .003) Sc.vite = 1;
+      a.al += (a.ta - a.al) * Math.min(1, dt * (a.ta ? 3.4 : 5)); if (a.ta === 0 && a.al < .03) { Sc.A.splice(i--, 1); continue; }
+      const cl = a.vise ? 1 : di, al = Math.min(1, a.al * 1.6), c = a.fixe ? cf : G.rgba(am[0] * cl, am[1] * cl, am[2] * cl, al * .97), loin = 1 - a.al;
+      G.flou(loin * 3.6);                                                 // la piece arrive de derriere : grande et molle, puis plaquee sur le drap
+      if (a.p) { const P = POSES[a.pose]; for (let j = 0; j < 11; j++) if (j !== 5 && j !== 8) ressort(a, j, P[j], dt); a.m1 = P[5]; a.m2 = P[8]; const k = kp * a.s * (1 + loin * .22) * (a.vise ? 1 + .012 * Math.sin(T * 5) : 1); if (a.vise) Sc.vite = 1; marionnette(a, a.x * W + ox, pied + 5 * u, k, c, T); }
+      else { const R = O[a.img]; if (R) G.piece('objets', R, 0, 0, (a.fixe ? 0 : .26 * a.pop * Math.sin(T * 13)), a.x * W + ox, pied - a.y * W + (a.fixe ? 0 : 26 * u), ko * a.s * (1 + loin * .3), 1, c); if (a.pop > .05) Sc.vite = 1; }
     }
-    for (const p of P) if (p.on) { p.v += dt; if (p.v > p.d) { p.on = 0; continue; } p.x += p.vx * dt + Math.sin(T * 3 + p.d * 9) * .15; p.y += p.vy * dt; const q = Math.sin(p.v / p.d * 3.14) * lm * (p.t === 2 ? .5 : .9); G.spr('objets', O.point, p.x, p.y, p.s * u * 1.6, p.s * u * 1.6, 0, p.t === 0 ? G.rgba(q, q * .5, q * .12, 0) : p.t === 1 ? G.rgba(q * .5, q * .95, q * .6, 0) : G.rgba(q, q * .9, q * .7, 0)); }
+    G.flou(0);
+    if (Sc.dec === 'hameau') for (let i = 0; i < 4; i++) { const q = (T * .07 + i * .25) % 1, al = Math.sin(q * 3.14) * .5; G.piece('objets', O.fumee, 0, 0, 0, W * (.34 + .11 * i) + Math.sin(T * .6 + i) * 9, pied - q * 210 * u, (1.1 + q * 1.5) * u, 1, G.rgba(am[0], am[1], am[2], al)); }
+    if (Sc.feu) { Sc.feu = Math.min(1, Sc.feu + dt * .7); Sc.vite = 1; for (let i = 0; i < 5; i++) { const g = Sc.feu * (.55 + .16 * Math.sin(T * 7 + i * 2.2) + .1 * (i % 3)); G.piece('objets', O.flamme, 0, 0, .09 * Math.sin(T * 5 + i * 1.7), W * (.60 + .095 * i), pied + (6 + (i % 2) * 14) * u, g * u, i & 1 ? 1 : -1, G.rgba(1, 1, 1, .95)); } }
     G.flush(); if (!(++fIdx & 3)) Son.tick();
   }
+  const DM = [1, 1, 1];
   function trie() { Sc.A.sort((a, b) => (a.fixe ? 0 : a.p ? 1 : 2) - (b.fixe ? 0 : b.p ? 1 : 2) || a.s - b.s); }
-  function pose(id, p) { const a = trouve(id); if (a && a.pose !== p) { a.pose = p; a.pop = 1; } }
+  function pose(id, p) { const a = trouve(id); if (a && (a.pose !== p || a.tp > 1)) { a.pose = p; a.tp = 0; } }
+  /* changement de lieu : on baisse la lampe, on change les peaux dans le noir, on la remonte */
   async function decor(o) {
-    const noms = ['objets', 'd_' + o.id, ...(o.avec || [])]; $('noir').classList.remove('off'); if (!rapide) await dodo(380); else await dodo(0);
-    Sc.A.length = 0; Sc.feu = 0; bulle.hidden = true; P.forEach(p => p.on = 0); await Promise.all(noms.map(G.charge)); G.garde([...noms]); Sc.dec = o.id; Sc.amb = o.amb || null; Son.etat.m = o.id; if (o.id === 'camp' && E && app.dataset.m === 'jeu') campObjets();
-    $('noir').classList.add('off');
+    const noms = ['objets', 'd_' + o.id]; Sc.cible = 0; bulle.hidden = true; await dodo(rapide ? 0 : 520); await Promise.all(noms.map(G.charge)); Sc.A.length = 0; Sc.feu = 0; G.garde(noms); Sc.dec = o.id; Sc.amb = o.amb || null; Son.etat.m = o.id; if (o.id === 'camp' && E && app.dataset.m === 'jeu') campObjets(); Sc.L = 0; Sc.cible = 1; $('noir').classList.add('off');
   }
-  function campObjets() { if (E.i < 2) return; const aj = (img, x, y, s) => Sc.A.push({ id: img, img, p: 0, x, y, tx: x, ty: y, s, al: 1, ta: 1, pop: 0, dit: 0, fixe: 1 }); aj('tente', .16, .30, .72); if (E.A >= 42) aj('k1', .36, .20, .5); if (E.A >= 54) aj('k2', .06, .24, .62); if (E.A >= 66) aj('k3', .30, .34, .5); if (E.B >= 42) aj('i1', .82, .28, .72); if (E.B >= 54) aj('i2', .97, .24, .6); if (E.B >= 66) aj('i3', .68, .40, .5); }
+  function campObjets() { if (E.i < 2) return; const aj = (img, x, y, s) => Sc.A.push({ id: img, img, p: 0, x, y, tx: x, ty: y, s, al: 1, ta: 1, tp: 0, pop: 0, dit: 0, fixe: 1 }); aj('tente', .17, .10, 1.35); if (E.A >= 54) aj('k2', .43, .12, .8); if (E.A >= 42) aj('k1', .20, .09, .75); if (E.A >= 66) aj('k3', .36, .03, .8); if (E.B >= 54) aj('i2', .93, .06, 1.1); if (E.B >= 42) aj('i1', .78, .09, 1.1); if (E.B >= 66) aj('i3', .63, .07, .8); }
   const dodo = ms => new Promise(r => setTimeout(r, ms));
-  const icone = (n, s = 56) => { const c = document.createElement('canvas'), r = PLANCHES.objets[n]; c.width = c.height = s * 2; const im = icone.im; if (im && r) { const w = (r[6] - r[4]) * 1024, h = (r[7] - r[5]) * 1024, k = s * 2 / Math.max(w, h); c.getContext('2d').drawImage(im, r[4] * 1024, r[5] * 1024, w, h, (s * 2 - w * k) / 2, (s * 2 - h * k) / 2, w * k, h * k); } return c; };
+  const icone = (n, s = 56) => { const c = document.createElement('canvas'), r = PLANCHES.objets[n]; c.width = c.height = s * 2; const im = icone.im; if (im && r) { const w = r[6], h = r[7], k = s * 1.72 / Math.max(w, h); c.getContext('2d').drawImage(im, r[4], r[5], w, h, (s * 2 - w * k) / 2, (s * 2 - h * k) / 2, w * k, h * k); } return c; };
   const poseIcones = el => el.querySelectorAll('[data-ic]').forEach(e => e.prepend(icone(e.dataset.ic)));
 
   /* ------------------------------------------------------------------ panneau du bas */
@@ -97,9 +107,9 @@ const Jeu = (() => {
     let CH = Object.keys(L.SENS).filter(s => (L.SENS[s].cat === 'M') === mk); const vrai = L.LEX[l][g];
     if (ind) { const n = [0, 5, 2, 1][Math.min(3, ind)], s = CH.filter(x => x !== vrai); let q = g.charCodeAt(0) * 7 + g.charCodeAt(g.length - 1) * 13; const t = []; while (t.length < n - 1) { q = (q * 31 + 17) % 9973; const x = s[q % s.length]; if (!t.includes(x)) t.push(x); } CH = CH.filter(x => x === vrai || t.includes(x)); }
     const pris = {}; for (const k in E.hyp[l]) if (k !== g) pris[E.hyp[l][k]] = 1; const her = h && !E.hyp[l][g];
-    const NL = { A: 'chez les gens des terrasses', B: 'chez les gens des roseaux', C: 'au hameau' };
-    el.innerHTML = `<div class="big ${l}">${dess(mk ? 'Ab' : g, l, mk ? [g] : [], mk ? 'mk' : '')}<div><b>${h ? esc(L.SENS[h].fr) : '…'}</b><span>« ${L.sonne(g, l)} », ${NL[l]}${her ? '<br>Repris de l’autre parler. À vérifier ?' : ''}${enc ? '<br>Encré : tu en es sûr.' : ''}</span></div></div>
-      ${langs.length > 1 ? `<div class="ong" style="margin-top:8px">${langs.map(m => `<button data-lg="${m}" class="${m === l ? 'on' : ''}">${{ A: 'Terrasses', B: 'Roseaux', C: 'Hameau' }[m]}</button>`).join('')}</div>` : ''}
+    const NL = { A: 'chez les gens du four', B: 'chez les gens du marais', C: 'chez les gens du gué' };
+    el.innerHTML = `<div class="big"><span class="${l}">${dess(mk ? 'Ab' : g, l, mk ? [g] : [], mk ? 'mk' : '')}</span><div><b>${h ? esc(L.SENS[h].fr) : '…'}</b>« ${L.sonne(g, l)} », ${NL[l]}${her ? '<br>Repris de l’autre parler. À vérifier ?' : ''}${enc ? '<br>Encré : tu en es sûr.' : ''}</div></div>
+      ${langs.length > 1 ? `<div class="ong" style="margin-top:8px">${langs.map(m => `<button data-lg="${m}" class="${m === l ? 'on' : ''}">${{ A: 'Four', B: 'Marais', C: 'Gué' }[m]}</button>`).join('')}</div>` : ''}
       ${enc ? '' : `<p class="cons" style="margin:10px 0 0">Que veut-il dire ?</p><div class="chips">${CH.map(s => `<button data-s="${s}" class="${s === h ? 'on' : pris[s] ? 'pris' : ''}">${esc(L.SENS[s].fr)}</button>`).join('')}</div><div class="rang"><button class="but" data-a="ind" ${ind > 2 ? 'disabled' : ''}>${['Un indice', 'Un autre indice', 'Donne-moi la réponse', 'Plus d’indice'][ind]}</button><button class="but" data-a="eff" ${E.hyp[l][g] ? '' : 'disabled'}>Effacer</button></div>`}
       <h3 style="font-size:23px;margin:16px 0 4px">Là où tu l’as vu</h3>${cas.slice(-7).reverse().map(v => `<div class="cas"><div class="li ${v.l}">${v.t.map(t => dess(t.g, v.l, t.m, t.g === g || t.m.includes(g) ? 'ici' : '')).join('')}</div>${esc(v.n || '')}</div>`).join('') || '<p class="dim">Nulle part encore.</p>'}<button class="but" style="width:100%;margin-top:8px" data-a="ok">Fermer</button>`;
     el.scrollTop = 0; el.onclick = e => {
@@ -119,7 +129,7 @@ const Jeu = (() => {
     if (!E) return; volet.hidden = false; volet.classList.add('plein'); $('bCar').classList.remove('neuf'); const el = $('vin'), K = connus(), LS = ['A', 'B', 'C'].filter(l => E.vus.some(v => v.l === l)); if (!LS.includes(cl)) cl = LS[0] || 'A';
     const T = [['signes', 'Signes'], ['formes', 'Formes'], ['dits', 'Tes paroles'], ['etat', 'Les rives']]; let h = `<h2>Carnet</h2><div class="ong">${T.map(t => `<button data-o="${t[0]}" class="${t[0] === ong ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
     if (ong === 'signes') {
-      h += LS.length > 1 ? `<div class="ong">${LS.map(l => `<button data-cl="${l}" class="${l === cl ? 'on' : ''}">${{ A: 'Terrasses', B: 'Roseaux', C: 'Hameau' }[l]}</button>`).join('')}</div>` : '';
+      h += LS.length > 1 ? `<div class="ong">${LS.map(l => `<button data-cl="${l}" class="${l === cl ? 'on' : ''}">${{ A: 'Four', B: 'Marais', C: 'Gué' }[l]}</button>`).join('')}</div>` : '';
       const V = K.filter(g => vuL(g, cl)), nb = V.filter(g => encre(g, cl)).length; h += `<p class="dim">${V.length} signes rencontrés, ${nb} encrés. Touche un signe pour revoir où tu l’as vu.</p>`;
       for (const f of RG) { const G_ = V.filter(g => g[0] === f && g.length > 1).sort((a, b) => cleT(a) - cleT(b)); if (G_.length) h += `<div class="fam ${cl}"><div class="g">${part(f + 'e', cl, 'f')}<small>${E.part[f] ? esc(L.FORMES[E.part[f]]) : ''}</small></div><div>${G_.map(g => mot({ g, m: [] }, cl)).join('')}</div></div>`; }
       const Mk = V.filter(g => g.length < 2); if (Mk.length) h += `<div class="fam ${cl}"><div></div><div>${Mk.map(g => `<button class="g ${encre(g, cl) ? 'enc' : ''}" data-g="${g}" data-l="${cl}">${dess(g, cl)}${etiq({ g, m: [] }, cl)}</button>`).join('')}</div></div>`;
@@ -144,7 +154,7 @@ const Jeu = (() => {
     return new Promise(fini => {
       const l = o.l, ph = []; let aide = 0, fant = null; const a = trouve(o.a); if (a) a.vise = 0;
       const K = connus().filter(g => g !== '=').sort((x, y) => cleT(x) - cleT(y)), sig = K.filter(g => g.length > 1), mk = K.filter(g => g.length < 2), ech = connus().includes('=');
-      bas.classList.add('haut'); bas.innerHTML = `<div id="comp"><div class="cons">${esc(o.t)}</div><div id="phr" class="${l}"></div><div id="ap"></div><div id="mq" class="${l}">${mk.map(m => `<button data-m="${m}">${icoM(m, l)}<span></span></button>`).join('')}${ech ? `<button data-m="=">${icoM('=', l)}<span></span></button>` : ''}</div><div id="pal" class="${l}"></div><div class="rang"><button class="but" data-a="tais">${o.libre ? 'Au revoir' : 'Se taire'}</button><button class="but" data-a="aide">Aide</button><button class="but plein ${l.toLowerCase()}" data-a="dire" disabled>Dire</button></div></div>`;
+      bas.classList.add('haut'); app.dataset.c = 1; bas.innerHTML = `<div id="comp"><div class="cons">${esc(o.t)}</div><div id="phr" class="${l}"></div><div id="ap"></div><div id="mq" class="${l}">${mk.map(m => `<button data-m="${m}">${icoM(m, l)}<span></span></button>`).join('')}${ech ? `<button data-m="=">${icoM('=', l)}<span></span></button>` : ''}</div><div id="pal" class="${l}"></div><div class="rang"><button class="but" data-a="tais">${o.libre ? 'Au revoir' : 'Se taire'}</button><button class="but" data-a="aide">Aide</button><button class="but plein ${l.toLowerCase()}" data-a="dire" disabled>Dire</button></div></div>`;
       const phr = $('phr'), ap = $('ap'), pal = $('pal'), dire = bas.querySelector('[data-a=dire]');
       pal.innerHTML = sig.map(g => mot({ g, m: [] }, l, 0, vuL(g, l) ? '' : 'loin')).join('');
       const montre = () => { phr.className = l + (ph.length > 7 ? ' n7' : ''); phr.innerHTML = ph.length ? ph.map((t, i) => mot(t, l, i)).join('') : fant ? fant.map(t => `<span class="g f">${part(t.g === '=' ? 'Ae' : t.g, l, 'f')}</span>`).join('') : '<span class="vide">Touche des signes pour former ta phrase</span>'; phr.querySelectorAll('.g').forEach((g, i) => { if (i < ph.length - 1) g.style.animation = 'none'; else g.style.animationDelay = '0ms'; }); ap.innerHTML = ph.length ? '« ' + enFr(ph, l) + ' »' : ''; dire.disabled = !ph.length; bas.querySelectorAll('#mq button').forEach(b => { const h = hyp(l)(b.dataset.m); b.lastChild.textContent = h ? L.SENS[h].fr : '?'; b.classList.toggle('on', ph.some(t => t.m.includes(b.dataset.m))); }); };
@@ -165,7 +175,7 @@ const Jeu = (() => {
         }
         else if (d.a === 'tais') sort(null); else if (d.a === 'dire' && ph.length) { Son.parle(ph, 'nahe', l); sort(ph); }
       };
-      bas.addEventListener('click', cli); function sort(r) { bas.classList.remove('haut'); bas.removeEventListener('click', cli); maj = null; clearTimeout(tp); fini(r); } montre();
+      bas.addEventListener('click', cli); function sort(r) { bas.classList.remove('haut'); delete app.dataset.c; bas.removeEventListener('click', cli); maj = null; clearTimeout(tp); fini(r); } montre();
     });
   }
 
@@ -177,10 +187,9 @@ const Jeu = (() => {
       const t = o.tours[n], li = t.f.map(f => L.gen(f, o.l)); pose('maoue', 'toi'); const a = trouve('maoue'); if (a) a.dit = 1.4; bulle.hidden = false; bulle.innerHTML = li.map(k => `<div class="l ${o.l} ${li.length > 2 ? 'pt' : ''}">${k.map((x, i) => mot(x, o.l, i)).join('')}</div>`).join(''); Son.parle(li.flat(), 'maoue', o.l); der = null; t.f.forEach((f, i) => note(li[i], o.l, 'Pendant le rite des lanternes.'));
       maj = () => { if (!bulle.hidden) bulle.innerHTML = li.map(k => `<div class="l ${o.l} ${li.length > 2 ? 'pt' : ''}" >${k.map(x => mot(x, o.l, 0)).join('')}</div>`).join(''); };
       bas.innerHTML = `<div class="jeu"><div class="cons">${n + 1} sur 3. ${t.ok.length > 1 ? 'Deux gestes, dans l’ordre.' : 'Un geste.'}</div><div class="gr g3">${AC.map(x => `<button class="but" data-k="${x[0]}" data-ic="${x[2]}">${x[1]}</button>`).join('')}</div></div>`; poseIcones(bas); let i = 0, e = 0;
-      await attend(bas, async b => { if (!b.dataset.k || i >= t.ok.length) return; if (b.dataset.k === t.ok[i]) { b.classList.add('juste'); Son.joue(['braise', 'pierre', 'eau'].includes(b.dataset.k) ? 'eau' : 'roseau', i * 4); vibre(10); grainEau(); i++; e = 0; bas.querySelectorAll('.aide').forEach(x => x.classList.remove('aide')); if (i === t.ok.length) { await dodo(600); return 1; } } else { fautes++; e++; rate(b); Sc.secoue = 5; if (e > 1) bas.querySelector(`[data-k=${t.ok[i]}]`).classList.add('aide'); } });
+      await attend(bas, async b => { if (!b.dataset.k || i >= t.ok.length) return; if (b.dataset.k === t.ok[i]) { b.classList.add('juste'); Son.joue(['braise', 'pierre', 'eau'].includes(b.dataset.k) ? 'eau' : 'roseau', i * 4); vibre(10); i++; e = 0; bas.querySelectorAll('.aide').forEach(x => x.classList.remove('aide')); if (i === t.ok.length) { await dodo(600); return 1; } } else { fautes++; e++; rate(b); Sc.secoue = 5; if (e > 1) bas.querySelector(`[data-k=${t.ok[i]}]`).classList.add('aide'); } });
     } maj = null; bulle.hidden = true; pose('maoue', 'repos'); return { fautes };
   };
-  function grainEau() { for (let i = 0; i < 12; i++) grain(1, mW * (.4 + .2 * Math.random()), pied - 40, (Math.random() - .5) * 60, -30 - 40 * Math.random(), 1.4, 1.6); }
   J.lettre = async o => {
     const li = o.lignes.map(f => L.gen(f, o.l)), T = o.trous.map(t => ({ ...t, v: null })); let sel = 0, es = 0; bulle.hidden = true;
     const vis = () => li.map((k, i) => k.map((t, j) => { const q = T.find(x => x.i === i && x.j === j); return !q ? t : { ...t, g: q.v ? (q.part === 'f' ? q.v + t.g.slice(1) : t.g[0] + q.v) : null, q }; }));
@@ -191,7 +200,7 @@ const Jeu = (() => {
   };
   J.regard = async o => {
     const k = L.gen(o.ligne, o.l), kA = [k[1], k[2], k[0]]; let ok = 1, n = 0; bulle.hidden = true;
-    bas.innerHTML = `<div class="jeu"><div class="cons">La même ligne, à gauche de la main d’Ilvé, à droite telle qu’Orda l’a lue. Un des trois signes n’a pas le même sens pour elles. Lequel ?</div><div class="gr"><div class="rang"><div class="B" style="display:flex;justify-content:center">${k.map(t => mot(t, 'B')).join('')}</div></div><div class="rang"><div class="A" style="display:flex;justify-content:center">${kA.map(t => mot(t, 'A')).join('')}</div></div></div></div>`;
+    bas.innerHTML = `<div class="jeu"><div class="cons">La même ligne, à gauche de la main d’Ilvé, à droite telle qu’Orda l’a lue. Un des trois signes n’a pas le même sens pour elles. Lequel ?</div><div class="gr"><div class="rang"><div class="B sup">${k.map(t => mot(t, 'B')).join('')}</div></div><div class="rang"><div class="A sup">${kA.map(t => mot(t, 'A')).join('')}</div></div></div></div>`;
     await attend(bas, b => { if (b.dataset.g === 'Pp') { Son.joue('encre'); bas.querySelectorAll('[data-g=Pp]').forEach(x => x.classList.add('juste')); return dodo(900).then(() => 1); } ok = 0; n++; rate(b); if (n > 1) bas.querySelectorAll('[data-g=Pp]').forEach(x => x.classList.add('aide')); }); return { ok };
   };
   J.chant = async o => {
@@ -207,7 +216,7 @@ const Jeu = (() => {
   J.forge = async o => {
     let fautes = 0; for (const t of o.tours) {
       bulle.hidden = true; metObjet({ id: 'forge', img: t.img, x: .24, y: .03, s: 1.3 }); let ch = [], e = 0; const RO = [...'efmbocgpn'];
-      const des = m => { const g = ch.length === 2 ? 'C' + [...ch].sort((a, b) => 'fegpnocbm'.indexOf(a) - 'fegpnocbm'.indexOf(b)).join('') : ch.length ? 'C' + ch[0] : null; bas.innerHTML = `<div class="jeu"><div class="cons">${m || esc(t.t)}</div><div class="C" style="display:flex;justify-content:center;height:66px"><svg viewBox="-16 -28 132 150" style="width:66px"><path d="${g ? L.chemin(ch.length === 2 && L.LEX.C[t.g] && memes(ch, t.g) ? t.g : g, 'C') : L.chemin('Ce', 'C', 'f')}"/></svg></div><div class="gr C" style="grid-template-columns:repeat(5,1fr)">${RO.map(r => `<button class="but ${ch.includes(r) ? 'juste' : ''} ${e > 2 && t.g.includes(r) ? 'aide' : ''}" data-r="${r}"><span style="width:42px">${part('P' + r, 'C', 'r')}</span></button>`).join('')}</div></div>`; }, memes = (a, g) => [...g.slice(1)].sort().join() === [...a].sort().join(); des();
+      const des = m => { const g = ch.length === 2 ? 'C' + [...ch].sort((a, b) => 'fegpnocbm'.indexOf(a) - 'fegpnocbm'.indexOf(b)).join('') : ch.length ? 'C' + ch[0] : null; bas.innerHTML = `<div class="jeu"><div class="cons">${m || esc(t.t)}</div><div class="C sup" style="align-self:center;padding:6px 22px"><svg viewBox="-16 -28 132 150" style="width:58px;height:66px"><path d="${g ? L.chemin(ch.length === 2 && L.LEX.C[t.g] && memes(ch, t.g) ? t.g : g, 'C') : L.chemin('Ce', 'C', 'f')}"/></svg></div><div class="gr C" style="grid-template-columns:repeat(5,1fr)">${RO.map(r => `<button class="but ${ch.includes(r) ? 'juste' : ''} ${e > 2 && t.g.includes(r) ? 'aide' : ''}" data-r="${r}"><span style="width:42px">${part('P' + r, 'C', 'r')}</span></button>`).join('')}</div></div>`; }, memes = (a, g) => [...g.slice(1)].sort().join() === [...a].sort().join(); des();
       await attend(bas, async b => { const r = b.dataset.r; if (!r) return; ch = ch.includes(r) ? ch.filter(x => x !== r) : [...ch, r].slice(-2); Son.racine(r, 'corde'); des(); if (ch.length === 2) { if (memes(ch, t.g)) { Son.joue('encre'); pose('nahe', 'joie'); E.hyp.C[t.g] = L.LEX.C[t.g]; E.encre.C[t.g] = 1; note([{ g: t.g, m: [] }], 'C', 'Un mot que tu as fabriqué au hameau.'); await dodo(1100); return 1; } fautes++; e++; await dodo(350); const q = ch; ch = []; des(`${L.RACINES[q[0]]} et ${L.RACINES[q[1]]} ? Les enfants se tordent de rire. Encore.`); rate(bas.querySelector('.C')); } });
       oteA('forge'); pose('nahe', 'repos');
     } return { fautes };
@@ -231,7 +240,7 @@ const Jeu = (() => {
   /* ------------------------------------------------------------------ pages a encrer */
   async function page(lst) {
     const l = lst[0], G_ = lst.slice(1).filter(g => vuL(g, l)); let es = 0, msg = 'Quatre signes. Si tu es sûr de chacun, encre la page.'; bulle.hidden = true;
-    const des = bad => { bas.innerHTML = `<div class="jeu"><div class="cons">${msg}</div><div class="rang ${l}" style="flex:1;align-items:center;justify-content:center">${G_.map(g => g.length > 1 ? mot({ g, m: [] }, l) : `<button class="g ${encre(g, l) ? 'enc' : ''}" data-g="${g}" data-l="${l}">${dess(g, l)}${etiq({ g, m: [] }, l)}</button>`).join('')}</div><div class="rang"><button class="but" data-a="tard">Plus tard</button><button class="but plein ${l.toLowerCase()}" data-a="encre" ${G_.every(g => hyp(l)(g)) ? '' : 'disabled'}>Encrer</button></div></div>`; bas.querySelectorAll('.jeu .g').forEach(b => { b.style.flex = '1'; b.style.animation = 'none'; const s = b.querySelector('svg'); s.style.width = '74px'; s.style.height = '84px'; b.querySelector('small').style.fontSize = '17px'; b.querySelector('small').style.height = '40px'; if (bad && bad.includes(b.dataset.g)) b.classList.add('aide'); }); }; des(); maj = () => des();
+    const des = bad => { bas.innerHTML = `<div class="jeu"><div class="cons">${msg}</div><div class="rang ${l}" style="flex:1;align-items:center;justify-content:center"><div class="sup ${l}">${G_.map(g => g.length > 1 ? mot({ g, m: [] }, l) : `<button class="g ${encre(g, l) ? 'enc' : ''}" data-g="${g}" data-l="${l}">${dess(g, l)}${etiq({ g, m: [] }, l)}</button>`).join('')}</div></div><div class="rang"><button class="but" data-a="tard">Plus tard</button><button class="but plein ${l.toLowerCase()}" data-a="encre" ${G_.every(g => hyp(l)(g)) ? '' : 'disabled'}>Encrer</button></div></div>`; bas.querySelectorAll('.jeu .g').forEach(b => { b.style.flex = '1'; b.style.animation = 'none'; const s = b.querySelector('svg'); s.style.width = '66px'; s.style.height = '75px'; b.querySelector('small').style.height = '30px'; if (bad && bad.includes(b.dataset.g)) b.classList.add('aide'); }); }; des(); maj = () => des();
     const r = await attend(bas, async b => { const d = b.dataset; if (d.g) return void fiche(d.g, d.l); if (d.a === 'tard') return 0; if (d.a === 'encre') { const bad = G_.filter(g => hyp(l)(g) !== L.LEX[l][g]); if (!bad.length) { G_.forEach(g => { E.hyp[l][g] = L.LEX[l][g]; E.encre[l][g] = 1; }); Son.joue('encre'); vibre([15, 40, 15]); msg = 'L’encre prend. Tu ne douteras plus de ceux-là.'; des(); bas.querySelectorAll('[data-a]').forEach(x => x.disabled = true); await dodo(1300); return 1; } es++; E.aide++; msg = es === 1 ? 'L’encre perle et glisse. Quelque chose sonne faux.' : es === 2 ? `${G_.length - bad.length} sur ${G_.length} sont justes. Relis où tu les as vus.` : 'L’encre refuse les signes entourés.'; des(es > 2 && bad); rate(bas.querySelector('.rang')); } }); maj = null; sauve(); return r;
   }
   const pageFaite = p => p.slice(1).filter(g => vuL(g, p[0])).every(g => encre(g, p[0]));
@@ -247,26 +256,26 @@ const Jeu = (() => {
 
   /* ------------------------------------------------------------------ execution des demandes */
   function note(t, l, n) { const k = l + t.map(x => x.g + x.m.join('')).join(); if (E.vus.some(v => v.k === k && v.n === n)) return; E.vus.push({ k, l, t, n }); if (E.vus.length > 400) E.vus.splice(40, 1); }
-  function metObjet(o) { let a = trouve(o.id); if (!a) { a = { id: o.id, p: 0, x: o.x, y: o.y || 0, al: 0, pop: 1, dit: 0 }; Sc.A.push(a); } a.img = o.img; a.tx = o.x; a.ty = o.y || 0; a.s = o.s || 1; a.ta = 1; trie(); }
+  function metObjet(o) { let a = trouve(o.id); if (!a) { a = { id: o.id, p: 0, x: o.x, y: o.y || 0, al: 0, pop: 1, dit: 0, tp: 0 }; Sc.A.push(a); } a.img = o.img; a.tx = o.x; a.ty = o.y || 0; a.s = o.s || 1; a.ta = 1; trie(); }
   function oteA(id) { const a = trouve(id); if (a) { a.ta = 0; a.id = '_' + id; } }
   const instant = {
-    perso: async o => { await G.charge(o.id); let a = trouve(o.id); if (!a) { a = { id: o.id, ch: o.id, p: 1, x: o.x, y: 0, al: 0, pop: 1, dit: 0, ph: o.x * 9 }; Sc.A.push(a); } a.tx = o.x; a.ty = 0; a.s = o.s * (ENF[o.id] || 1); a.pose = o.pose; a.ta = 1; a.sens = o.x < .5 ? 1 : -1; a.rec = o.x < .2 || o.x > .8 ? 10 : 0; trie(); },
-    obj: metObjet, ote: o => oteA(o.id), va: o => { const a = trouve(o.id); if (a) { if (o.x !== undefined) a.tx = o.x; if (o.y !== undefined) a.ty = o.y; a.pop = .6; } }, pose: o => pose(o.id, o.pose),
+    perso: async o => { await G.charge(o.id); let a = trouve(o.id); if (!a) { a = { id: o.id, ch: o.id, p: 1, x: rapide ? o.x : o.x < .5 ? o.x - .42 : o.x + .42, y: 0, ty: 0, al: 0, pop: 0, dit: 0, tp: 0, pas: 0, ma: 0, m1: 0, m2: 0, ph: o.x * 9, q: new Float32Array(POSES.repos), v: new Float32Array(11) }; Sc.A.push(a); a.pose = ''; } a.tx = o.x; a.ty = 0; a.s = o.s; if (a.pose !== o.pose) { a.pose = o.pose; a.tp = 0; } a.ta = 1; a.sens = o.x < .5 ? 1 : -1; trie(); },
+    obj: metObjet, ote: o => oteA(o.id), va: o => { const a = trouve(o.id); if (a) { if (o.x !== undefined) a.tx = o.x; if (o.y !== undefined) a.ty = o.y; if (!a.p) a.pop = .6; } }, pose: o => pose(o.id, o.pose),
     sac: o => { $('sac').innerHTML = o.inv ? Object.keys(o.inv).filter(k => o.inv[k]).map(k => `<i data-ic="${k}">${o.inv[k]}</i>`).join('') : ''; poseIcones($('sac')); }, son: () => Son.joue('encre', -5, .6), fx: o => { Sc.feu = 1; Son.joue('feu', -4, 1); Sc.secoue = 9; },
   };
   const demande = {
     narr: async o => { bulle.hidden = true; der = null; texte(`<p>${esc(o.t)}</p>`); await touche(); },
     titre: async o => { if (rapide) return; bas.innerHTML = ''; const c = $('cartel'); c.children[0].textContent = o.t; c.children[1].textContent = o.s || ''; c.classList.add('on'); await Promise.race([dodo(2300), touche()]); attente = null; c.classList.remove('on'); },
     dit: async o => {
-      const t = L.gen(o.f, o.l), a = trouve(o.qui); if (a) { pose(o.qui, o.pose || 'repos'); a.dit = .35 * t.length + .3; a.pop = Math.max(a.pop, .5); } if (o.pose === 'colere') Sc.secoue = 3;
-      if (!o.flou) note(t, o.l, o.n); else note(t, o.l, `${M.NOM[o.qui]} te l’a dit.`); if (o.pose === 'toi') for (let i = 0; i < 5; i++) grain(2, mW * (.35 + .3 * Math.random()), hS - 6, 0, -14, .9, 1.6);
+      const t = L.gen(o.f, o.l), a = trouve(o.qui); if (a) { pose(o.qui, o.pose || 'repos'); a.dit = .35 * t.length + .3; } if (o.pose === 'colere') Sc.secoue = 3;
+      if (!o.flou) note(t, o.l, o.n); else note(t, o.l, `${M.NOM[o.qui]} te l’a dit.`);
       der = { t, l: o.l, x: a ? a.tx : .5 }; phrase(t, o.l, der.x); Son.parle(t, o.qui, o.l); texte(`<p class="vu">${esc(o.n)}</p><p class="fr lec">« ${enFr(t, o.l)} »</p>`); bas.querySelector('.txt').style.animation = 'none'; await touche();
     },
     note: async o => { const b = bulle.querySelector(`[data-g="${o.g}"]`); if (hyp(o.l)(o.g) && o.g !== 'Kef') return; texte(`<p>${esc(o.t)}</p><p class="dim">Tu pourras changer d’avis à tout moment.</p>`, 'Plus tard'); if (b) b.classList.add('vise'); await new Promise(r => { surNote = g => { if (g === o.g) { surNote = null; attente = null; r(); } }; touche().then(() => { surNote = null; r(); }); }); if (bulle.querySelector('.vise')) bulle.querySelector('.vise').classList.remove('vise'); },
     geste: async o => { bas.innerHTML = `<div class="jeu"><div class="cons">${esc(o.t)}</div>${der ? `<p class="fr lec" style="margin:0">« ${enFr(der.t, der.l)} »</p>` : ''}<div class="rang" style="flex:1;align-items:center"><button class="but" data-a="oui">Hocher la tête</button><button class="but" data-a="non">Secouer la tête</button></div></div>`; return attend(bas, b => b.dataset.a); },
     choix: async o => { bas.innerHTML = `<div class="jeu"><div class="cons">${esc(o.t)}</div><div class="col" style="flex:1;justify-content:center">${o.o.map(x => `<button class="but" data-a="${x[0]}">${esc(x[1])}</button>`).join('')}</div></div>`; return attend(bas, b => b.dataset.a); },
     touche: async o => { texte(`<p class="cons" style="font-size:20px">${esc(o.t)}</p>${der ? `<p class="fr lec">« ${enFr(der.t, der.l)} »</p>` : ''}`, ''); o.ids.forEach(i => { const a = trouve(i); if (a) a.vise = 1; }); const T = $('tap'); const r = await new Promise(f => { const h = e => { const q = T.getBoundingClientRect(), x = (e.clientX - q.left) / mW, y = e.clientY - q.top; if (y > hS || y < 120) return; let m = null, d = .24; for (const i of o.ids) { const a = trouve(i); if (a && Math.abs(a.x - x) < d) { d = Math.abs(a.x - x); m = i; } } if (m) { T.removeEventListener('pointerdown', h); f(m); } }; T.addEventListener('pointerdown', h); Sc.choisit = i => { T.removeEventListener('pointerdown', h); f(i); }; }); Sc.A.forEach(a => a.vise = 0); Son.joue('tap', 5); vibre(8); return r; },
-    compose: async o => { if (o.src) { const l0 = o.l === 'A' ? 'B' : 'A', t = L.gen(o.src, l0); der = { t, l: l0, x: der ? der.x : .5 }; phrase(t, l0, null); bulle.querySelectorAll('.g').forEach(g => g.style.animation = 'none'); } else if (!o.libre && !der) bulle.hidden = true; const r = await composer(o); bulle.hidden = true; der = null; if (r) { E.dits = E.dits || []; E.dits.push({ t: r, l: o.l, a: o.a }); if (E.dits.length > 80) E.dits.shift(); const a = trouve(o.a); if (a) a.pop = .8; } return r; },
+    compose: async o => { if (o.src) { const l0 = o.l === 'A' ? 'B' : 'A', t = L.gen(o.src, l0); der = { t, l: l0, x: der ? der.x : .5 }; phrase(t, l0, null); bulle.querySelectorAll('.g').forEach(g => g.style.animation = 'none'); } else if (!o.libre && !der) bulle.hidden = true; const r = await composer(o); bulle.hidden = true; der = null; if (r) { E.dits = E.dits || []; E.dits.push({ t: r, l: o.l, a: o.a }); if (E.dits.length > 80) E.dits.shift(); const a = trouve(o.a); if (a) a.dit = 0; } return r; },
     jeu: o => J[o.type](o), camp, fin: o => ecranFin(o),
   };
   const REP = { geste: 1, choix: 1, touche: 1, compose: 1, jeu: 1, camp: 1 };
@@ -279,7 +288,7 @@ const Jeu = (() => {
   /* ------------------------------------------------------------------ boucle de l'histoire et sauvegarde */
   const CHAMPS = ['A', 'B', 'tension', 'reg', 'faits', 'i'], photo = () => JSON.parse(JSON.stringify(Object.fromEntries(CHAMPS.map(k => [k, E[k]]))));
   async function lance() {
-    const moi = ++tour; app.dataset.m = 'jeu'; bas.classList.remove('haut', 'trans'); bas.style.height = ''; fermeVolet(); attente = null; maj = null; surNote = null; $('sac').innerHTML = '';
+    const moi = ++tour; app.dataset.m = 'jeu'; bas.classList.remove('haut', 'trans'); delete app.dataset.c; bas.style.height = ''; fermeVolet(); attente = null; maj = null; surNote = null; $('sac').innerHTML = '';
     while (E.i < S.LISTE.length) {
       const [id, fn, jour] = S.LISTE[E.i]; let rejeu = null;
       if (E.base && E.base.i === E.i && E.ans) { const b = JSON.parse(JSON.stringify(E.base)); CHAMPS.forEach(k => E[k] = b[k]); rejeu = E.ans.slice(); }
@@ -296,7 +305,7 @@ const Jeu = (() => {
       E.i++; E.base = null; E.ans = null; sauve();
     }
   }
-  function titre() { tour++; attente = null; app.dataset.m = 'titre'; bulle.hidden = true; fermeVolet(); E = lire(CLE); const enc = E && E.v === 1; $('go').textContent = enc && !E.fini ? 'Continuer' : 'Commencer'; $('bJours').hidden = !(enc && E.jours && Object.keys(E.jours).length); rapide = false; const T = tour; (async () => { await decor({ id: 'pont' }); if (T !== tour) return; await instant.perso({ id: 'orda', x: .24, s: .84, pose: 'offre' }); if (T !== tour) return; await instant.perso({ id: 'ilve', x: .76, s: .84, pose: 'offre' }); })(); }
+  function titre() { tour++; attente = null; app.dataset.m = 'titre'; bulle.hidden = true; fermeVolet(); E = lire(CLE); const enc = E && E.v === 1; $('go').textContent = enc && !E.fini ? 'Continuer' : 'Commencer'; $('bJours').hidden = !(enc && E.jours && Object.keys(E.jours).length); rapide = false; const T = tour; decor({ id: 'titre' }); }
   const JN = { 1: 'Premier jour : le feu, le marché', 2: 'Deuxième jour : les enfants, les lanternes', 3: 'Troisième jour : la table, la lettre', 4: 'Quatrième jour : le chant, la brume', 5: 'Cinquième jour : le procès, la nuit', 6: 'Dernier matin : le pont' };
   function jours() { volet.hidden = false; $('vin').innerHTML = `<h2>Revenir à un matin</h2><p>Tu gardes ton carnet. Tout ce qui s’est passé après ce matin-là s’efface.</p><div class="col">${Object.keys(E.jours).map(j => `<button class="but" data-j="${j}">${JN[j]}</button>`).join('')}<button class="but" data-j="0">Tout recommencer, carnet vierge</button></div><p class="dim">Fins vues : ${FINS.length} sur 7${FINS.length ? ' (' + FINS.map(f => S.FINS[f][0]).join(', ') + ')' : ''}</p>`; $('vin').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const j = +b.dataset.j; if (!j) { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Toucher encore pour tout effacer'; return; } E = M.neuf(); } else { const p = JSON.parse(JSON.stringify(E.jours[j])); CHAMPS.forEach(k => E[k] = p[k]); for (const k in E.jours) if (+k > j) delete E.jours[k]; E.base = E.ans = null; E.fini = 0; } sauve(); Son.init(); lance(); }; }
   function reglages(enJeu) { volet.hidden = false; const d = () => { $('vin').innerHTML = `<h2>${enJeu ? 'Pause' : 'Réglages'}</h2><div class="col"><button class="but" data-r="son">Sons : ${OPT.son ? 'oui' : 'non'}</button><button class="but" data-r="mus">Musique : ${OPT.mus ? 'oui' : 'non'}</button><button class="but" data-r="chrono">Temps limité la nuit : ${OPT.chrono ? 'oui' : 'non'}</button>${enJeu ? '<button class="but" data-r="acc">Accueil (la partie est sauvegardée)</button>' : ''}</div><p>Touche un signe pour noter ce que tu crois. Les phrases s’affichent avec tes mots à toi, même quand tu te trompes. Appui long sur un signe, en composant, pour revoir où tu l’as vu.</p><p class="dim">Il n’y a pas de mauvaise partie. « Aide » et « Un indice » vont jusqu’à la réponse, autant de fois qu’il faut.</p>`; }; d(); $('vin').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const r = b.dataset.r; if (r === 'acc') return titre(); OPT[r] = OPT[r] ? 0 : 1; ecrire(CLE + '-opt', OPT); Son.set(OPT.son, OPT.mus); d(); }; }
@@ -307,6 +316,6 @@ const Jeu = (() => {
   /* resolution : si l'appareil ne tient pas la cadence, on allege une fois pour toutes */
   let nI = 0, tI = 0; function veille() { const t = performance.now(); if (tI && !document.hidden) { const f = (fIdx - nI) / (t - tI) * 1000; if (f > 5 && f < 42 && G.V.q > .6) { G.V.q -= .15; taille(); } } nI = fIdx; tI = t; } setInterval(veille, 4000);
   function taille() { mesure(); G.size(); } addEventListener('resize', taille);
-  (async () => { OPT = { ...OPT, ...(lire(CLE + '-opt') || {}) }; FINS = lire(CLE + '-fins') || []; taille(); $('lg').innerHTML = `<svg class="C" viewBox="-6 -6 112 112"><path d="${L.chemin('Kef', 'C')}"/></svg>`; const im = new Image(); im.src = IMAGES.objets; await im.decode(); icone.im = im; requestAnimationFrame(image); titre(); app.dataset.pret = 1; })();
+  (async () => { OPT = { ...OPT, ...(lire(CLE + '-opt') || {}) }; FINS = lire(CLE + '-fins') || []; taille(); const im = new Image(); im.src = IMAGES.objets; await im.decode(); icone.im = im; requestAnimationFrame(image); titre(); app.dataset.pret = 1; })();
   return { get E() { return E; }, set E(v) { E = v; }, Sc, lance, titre, sauve, avance, L, M, S, carnet, fiche, get rapide() { return rapide; }, pas: image, mesure: () => fIdx };
 })();
