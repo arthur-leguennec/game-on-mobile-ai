@@ -469,7 +469,20 @@ def decor(n):
         cam((0, -6.8, 2.7), (0, 4, 1.5), 34)
 
 
+def icone(n):
+    """icone de l'application : i_fond (deux feutres cousus) et i_signe (le signe « pardon »)"""
+    reset(64); studio(); ortho(1.08, 1.08, 0, 800, 0); bpy.context.scene.render.film_transparent = n == "signe"
+    if n == "fond":
+        for s, c in ((-1, "rouille"), (1, "jade")): bloc((s * .5, .5, 0), (1.0, .2, 1.6), mat(c, felt=1), bev=.03, wob=0)
+        for i in range(-8, 9, 1): tube([(-.045, .385, i * .075 - .012), (0, .37, i * .075), (.045, .385, i * .075 + .012)], .008, mat("os", felt=1))
+    else:
+        m = mat("os", bump=.3, scale=14); T = lambda P, r, tp=None: tube([(x, 0, z) for x, z in P], r, m, tp)
+        T([(.262 * math.cos(a / 40 * 6.2832 + 1.2), .262 * math.sin(a / 40 * 6.2832 + 1.2)) for a in range(41)], .030, lambda t: .8 + .35 * math.sin(t * math.pi))
+        for z in (.135, .055): T([(-.13 + .26 * k / 14, z + .026 * math.sin(k / 14 * 6.2832)) for k in range(15)], .0225, lambda t: .7 + .45 * math.sin(t * math.pi))
+        T([(-.095, -.165), (-.07, -.10), (-.03, -.04), (0, -.012), (.03, -.04), (.07, -.10), (.095, -.165)], .024); T([(0, -.165), (0, -.14), (0, -.105)], .024, lambda t: 1.1 - .5 * t)
+
+
 for nm in NAMES:
     a, b = nm.split("_")
-    {"o": lambda: objet(b), "d": lambda: decor(b)}.get(a, lambda: perso(a, b))()
+    {"i": lambda: icone(b), "o": lambda: objet(b), "d": lambda: decor(b)}.get(a, lambda: perso(a, b))()
     bpy.context.scene.render.filepath = f"{OUT}/{nm}.png"; bpy.ops.render.render(write_still=True); print("FAIT", nm, flush=True)

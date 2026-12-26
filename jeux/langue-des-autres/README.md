@@ -1,0 +1,40 @@
+# La Langue des Autres
+
+Jeu mobile en portrait, à un doigt, hors ligne. Tu es l'interprète entre deux peuples au bord de la guerre, et tu ne connais aucune des deux langues.
+
+## Le principe
+- Les gens parlent en **signes**. Un geste, un objet, une réaction laissent deviner leur sens. Tu notes ce que tu crois ; les phrases s'affichent ensuite avec *tes* mots, même quand tu te trompes.
+- Les signes sont construits : une **forme** (quelqu'un, une chose, un geste, un cœur, un lieu) et une ou deux **racines** (eau, feu, main, nuit…). Comprendre les morceaux permet de deviner des signes jamais vus.
+- Tu composes tes propres phrases. Tu peux traduire juste, te tromper, adoucir, te taire ou mentir. Les gens réagissent à ce qui a été **réellement** dit ; un mensonge peut être découvert plusieurs jours après.
+- Trois parlers, avec leur ordre des mots, leur écriture, leur voix et leurs faux amis. Voir [LANGUE.md](LANGUE.md).
+- Six jours, dix-sept étapes, sept fins. Marché, enfants, rite, conseil, lettre abîmée, chant, mots à fabriquer, procès, nuit au pont.
+
+**Durée** : environ une heure pour une première partie. C'est une estimation (environ 2 500 mots lus, une centaine de phrases à déchiffrer, 30 à 70 phrases à composer), pas une mesure sur des joueurs. On peut ensuite revenir à un matin déjà vécu pour chercher les autres fins.
+
+## Jouer, construire
+- Navigateur : ouvrir `game/index.html`.
+- APK : `KEYSTORE=/hors/du/depot/cle.keystore KEYSTORE_PASS=… android/build.sh` → `android/build/langue-des-autres.apk`. La clé de signature ne doit **jamais** être versionnée.
+- Images : `art/tout.sh <blender> <sortie>` puis `python3 art/pack.py <sortie> game/images.js`. Icône : `art/render.py` (`i_fond`, `i_signe`) puis `android/tools/make_icons.py`.
+
+## Organisation
+| Fichier | Rôle |
+|---|---|
+| `game/langue.js` | la langue : un seul moteur écrit, relit, traduit, prononce et dessine les signes |
+| `game/monde.js` | confiance, tension, mensonges, réponses à ce qui a été dit |
+| `game/scenes.js` | l'histoire |
+| `game/gfx.js`, `ui.js`, `son.js` | WebGL, interface, sons de synthèse |
+| `art/` | scènes et personnages modelés par script sous Blender |
+
+## Vérifications
+| Commande | Ce qu'elle vérifie |
+|---|---|
+| `node test/langue.js` | toute phrase générée est relue à l'identique |
+| `node test/solveur.js` | chaque signe peut être déduit de ce qui est montré, sans hasard |
+| `node test/robots.js 25` | des joueurs fidèles, menteurs, muets, partiaux, au hasard : toutes les fins sont atteintes, aucune impasse |
+| `node test/partie.js` | l'histoire jouée dans la vraie page, sur trois tailles d'écran, avec reprises |
+| `node test/perf.js` | coût par image, processeur bridé x6 |
+| `node test/captures.js <dossier>` | captures de chaque écran |
+
+La fluidité n'a **pas** été vérifiée sur un vrai téléphone : les mesures viennent de Chromium sous Linux, avec un rendu graphique logiciel.
+
+Polices : Grenze, Alegreya Sans, Kalam (licence SIL OFL).

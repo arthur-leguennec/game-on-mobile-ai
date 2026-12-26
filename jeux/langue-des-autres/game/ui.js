@@ -117,7 +117,7 @@ const Jeu = (() => {
   const volet = $('volet'); let ong = 'signes', cl = 'A';
   function carnet() {
     if (!E) return; volet.hidden = false; volet.classList.add('plein'); $('bCar').classList.remove('neuf'); const el = $('vin'), K = connus(), LS = ['A', 'B', 'C'].filter(l => E.vus.some(v => v.l === l)); if (!LS.includes(cl)) cl = LS[0] || 'A';
-    const T = [['signes', 'Signes'], ['formes', 'Formes'], ['dits', 'Ce que tu as dit'], ['etat', 'Les rives']]; let h = `<h2>Carnet</h2><div class="ong">${T.map(t => `<button data-o="${t[0]}" class="${t[0] === ong ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
+    const T = [['signes', 'Signes'], ['formes', 'Formes'], ['dits', 'Tes paroles'], ['etat', 'Les rives']]; let h = `<h2>Carnet</h2><div class="ong">${T.map(t => `<button data-o="${t[0]}" class="${t[0] === ong ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
     if (ong === 'signes') {
       h += LS.length > 1 ? `<div class="ong">${LS.map(l => `<button data-cl="${l}" class="${l === cl ? 'on' : ''}">${{ A: 'Terrasses', B: 'Roseaux', C: 'Hameau' }[l]}</button>`).join('')}</div>` : '';
       const V = K.filter(g => vuL(g, cl)), nb = V.filter(g => encre(g, cl)).length; h += `<p class="dim">${V.length} signes rencontrés, ${nb} encrés. Touche un signe pour revoir où tu l’as vu.</p>`;
