@@ -1,0 +1,14 @@
+/* Vrais gestes tactiles : poser en glissant, deplacer, retirer, choisir les tours, remonter, bouton retour. */
+const { open } = require('./lib.js'), ok = (n, c) => { console.log(c ? 'ok ' : 'RATE', n); if (!c) process.exitCode = 1; };
+(async () => {
+  const g = await open({}), { p, ev, wait } = g, c = await p.context().newCDPSession(p), T = (t, x, y) => c.send('Input.dispatchTouchEvent', { type: t, touchPoints: t === 'touchEnd' ? [] : [{ x, y }] });
+  const drag = async (a, b) => { await T('touchStart', a[0], a[1]); for (let i = 1; i <= 8; i++) { await T('touchMove', a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8); await wait(20); } await T('touchEnd'); await wait(120); }, tap = async a => { await T('touchStart', a[0], a[1]); await T('touchEnd'); await wait(150); };
+  await tap(await ev(() => { const r = $('tGo').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })); await wait(1500); ok('intro', await ev(() => mode === 'intro')); await tap([180, 400]); await wait(900); ok('salle', await ev(() => mode === 'hub'));
+  await tap([180, 200]); ok('toucher le fantome', await ev(() => mode === 'talk')); for (let i = 0; i < 8 && await ev(() => mode === 'talk'); i++) { await p.tap('#kA button:last-child'); await wait(200); } ok('etabli', await ev(() => mode === 'build')); await wait(900);
+  const cell = i => ev(i => [L.ox + C.B.c[i].px * L.p, L.oy + C.B.c[i].py * L.p], i), [a, b] = await ev(() => { const s = C.B.springs[0], n = C.B.free.filter(i => C.B.nb[s].includes(i)); return [n[0], C.B.nb[n[0]].find(i => C.B.free.includes(i) && !n.includes(i))]; }), t0 = await ev(() => [6 + 25, L.tray + 25]); const A = await cell(a), B = await cell(b);
+  await drag(t0, [A[0], A[1] + 26]); ok('poser', await ev(i => ty[i] >= 0, a)); await tap(t0); await tap(B); ok('poser en touchant', await ev(i => ty[i] >= 0, b)); await tap([180, 5 + await ev(() => L.info)]);
+  await drag(B, [30, 640]); ok('retirer', await ev(i => ty[i] < 0, b)); await drag(t0, [B[0], B[1] + 26]); ok('reposer', await ev(i => ty[i] >= 0, b));
+  const r = await ev(() => { const r = $('turns').getBoundingClientRect(); return [r.x, r.y + r.height / 2, r.width]; }); await tap([r[0] + r[2] * .9, r[1]]); ok('tours', await ev(() => turns === C.max)); const h = await ev(() => R.h);
+  ok('retour ferme etabli', await ev(() => goBack() && mode === 'talk')); await ev(() => openBuild('theodule1')); ok('machine gardee', await ev(i => ty[i] >= 0 && turns === C.max, b));
+  await p.tap('#cG'); await wait(400); ok('tourne', await ev(() => mode === 'run')); await T('touchStart', 180, 400); await wait(9000); await T('touchEnd'); await wait(300); ok('fin de machine', await ev(h => mode === 'talk' && R.h === h - 6, h)); await ev(() => { document.querySelector('#kA button').click(); }); await wait(600); ok('suite ' + await ev(() => mode), await ev(() => mode === 'hub' || mode === 'gift')); ok('aucune erreur ' + g.err, !g.err.length); await g.b.close();
+})();
