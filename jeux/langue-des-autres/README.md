@@ -23,6 +23,7 @@ Jeu mobile en portrait, à un doigt, hors ligne. Tu es l'interprète entre deux 
 | `game/langue.js` | la langue : un seul moteur écrit, relit, traduit, prononce et dessine les signes |
 | `game/mots.js` | retrouver un mot de la liste à partir de ce qui est tapé |
 | `game/anciennes.js` | mode « Langues disparues » : six vraies écritures à déchiffrer (sources dans `ANCIENNES.md`) |
+| `game/reelles.js` | vrais mots sumériens et égyptiens pour jouer l'histoire en langues disparues (généré par `art/reelles.py`) |
 | `game/monde.js` | confiance, tension, mensonges, réponses à ce qui a été dit |
 | `game/scenes.js` | l'histoire |
 | `game/gfx.js`, `ui.js`, `son.js` | WebGL, interface, sons de synthèse |
@@ -38,8 +39,11 @@ Jeu mobile en portrait, à un doigt, hors ligne. Tu es l'interprète entre deux 
 | `node test/mots.js` | fautes de frappe, conjugaisons, synonymes, mots inconnus |
 | `node test/saisie.js` | noter un mot, clavier ouvert, sur trois tailles d'écran, avec une ancienne sauvegarde |
 | `node test/anciennes.js` | les étapes des langues disparues se résolvent toutes, sur trois tailles d'écran |
+| `node test/disparues.js` | choix du début, sauvegarde et objets du sac de Pell, sur trois tailles d'écran |
 | `node test/perf.js` | coût par image, processeur bridé x6 |
 | `node test/captures.js <dossier>` | captures de chaque écran |
+
+`VRAI=1` devant `solveur`, `robots`, `partie`, `perf` ou `captures` lance le même test avec les langues disparues.
 
 La fluidité n'a **pas** été vérifiée sur un vrai téléphone : les mesures viennent de Chromium sous Linux, avec un rendu graphique logiciel.
 

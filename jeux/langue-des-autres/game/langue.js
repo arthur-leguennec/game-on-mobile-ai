@@ -172,7 +172,7 @@ const Langue = (() => {
 
   /* ---------- prononciation */
   const SON = { e: 'lou', f: 'ra', m: 'mo', b: 'ka', o: 'si', c: 'vé', g: 'ni', p: 'do', n: 'hun' }, SONB = { ...SON, f: 'la', b: 'ga', o: 'chi', p: 'zo' }, TETE = { P: 'a', C: 'é', A: 'i', K: 'ou', L: 'o' };
-  const sonne = (g, l) => g === '=' ? 'hem' : TETE[g[0]] ? TETE[g[0]] + [...g.slice(1)].map(r => (l === 'A' ? SON : SONB)[r]).join('') : { '!': 'ma', '-': 'té', '+': 'ta', '?': 'hé', '~': 'chou', '>': 'na', 2: 'dja', 3: 'tri' }[g];
+  const sonne = (g, l) => reel ? (RE[src(g, l)][g] || RE.C[g])[3] : g === '=' ? 'hem' : TETE[g[0]] ? TETE[g[0]] + [...g.slice(1)].map(r => (l === 'A' ? SON : SONB)[r]).join('') : { '!': 'ma', '-': 'té', '+': 'ta', '?': 'hé', '~': 'chou', '>': 'na', 2: 'dja', 3: 'tri' }[g];
   const dit = (toks, l) => toks.map(t => sonne(t.g, l) + t.m.map(m => '-' + sonne(m, l)).join('')).join(' ');
 
   /* ---------- trace. Une meme idee des deux cotes, deux mains opposees. Chaque signe = la SORTE de mot + le SUJET.
@@ -215,9 +215,15 @@ const Langue = (() => {
   const trait = (segs, bx, w, m) => segs.map(s => { const X = v => bx[0] + v * bx[2] / 100, Y = v => bx[1] + v * bx[3] / 100, ec = Math.min(bx[2], bx[3]) / 100; if (s[0] === '.') return rondP(X(s[1]), Y(s[2]), s[3] * Math.max(.62, ec)); const p = s.map((v, i) => i & 1 ? Y(v) : X(v)); return sillon(p, m === 2 ? w * .86 : w * .74, m === 2); }).join('');
   const PL = [0, 0, 100, 100],
     MQB = { '!': [[2, 110, 22, 102, 48, 111, 74, 117, 98, 106]], '?': [[36, -8, 38, -22, 52, -25, 62, -15, 52, -6]], '~': [[2, -8, 14, -20, 28, -10], [72, -8, 84, -20, 98, -10]], '>': [[34, 102, 40, 116, 52, 119, 62, 114, 66, 102]], 2: [[37, -5, 41, -14, 37, -23], [60, -5, 64, -14, 60, -23]], 3: [[26, -5, 30, -14, 26, -23], [48, -5, 52, -14, 48, -23], [70, -5, 74, -14, 70, -23]], '=': [[8, 74, 34, 84, 50, 50, 66, 18, 93, 30], [8, 30, 34, 18, 50, 50, 66, 84, 93, 74]] };
+  /* langues disparues : les memes codes, mais dessines et prononces en vrai sumerien (A) et en vrai egyptien (B). Voir art/reelles.py et ANCIENNES.md.
+     Au gue (C), on prend une partie des mots a chacun, sans les melanger dans un meme signe, sauf pour les mots inventes sur place. */
+  const RE = typeof Reelles !== 'undefined' ? Reelles : typeof require !== 'undefined' ? require('./reelles.js') : null; let reel = false;
+  const DUFOUR = new Set(['Pb', 'Cb', 'Ce', 'Cf', 'Cg', 'Ac', 'Ao', 'Af', 'Kf', 'Kn', 'Lf']), src = (g, l) => l !== 'C' ? l : COMP[g] ? 'C' : g.length === 1 || DUFOUR.has(g) ? 'A' : 'B';
+  const fait = (g, l) => { const x = RE[src(g, l)][g] || RE.C[g]; return { tr: x[2], sens: x[4], approche: x[5], de: src(g, l) }; };
   const cache = {};
   /* part : 'f' sorte de mot seule, 'r' sujet seul */
   function chemin(g, l, part) {
+    if (reel) return part === 'r' ? RE.R[g.slice(1)] : (RE[src(g, l)][g] || RE.C[g])[0];
     const k = g + l + (part || ''); if (cache[k]) return cache[k]; const m = l === 'B' ? 1 : 2, r = g.slice(1); let d = '';
     const noeud = (b, w) => r.length > 1 ? trait(NOEUD[r[0]], [b[0], b[1], b[2], b[3] * .46], w * .8, m) + trait(NOEUD[r[1]], [b[0] + b[2] * .16, b[1] + b[3] * .56, b[2] * .68, b[3] * .46], w * .8, m) : trait(NOEUD[r], b, w, m);
     const ligne = 'M-27 16.5L127 15.5L127 23.5L-27 24.5Z', cr = q => q.filter(x => x[0] !== '.');
@@ -230,9 +236,9 @@ const Langue = (() => {
     return cache[k] = d;
   }
   /* ce qu'on sait lire en l parce qu'on l'a appris en m : les marques, les emprunts, les composes du gue ; le gue lui-meme melange les deux */
-  const passe = (g, l, m) => l === m || g.length === 1 || !!EMPRUNT[g] || !!COMP[g] || l === 'C';
+  const passe = (g, l, m) => reel ? l === m || !!EMPRUNT[g] || !!COMP[g] || (l === 'C' ? src(g, l) === m : m === 'C' && src(g, m) === l) : l === m || g.length === 1 || !!EMPRUNT[g] || !!COMP[g] || l === 'C';
   const marque = (m, l) => chemin(m, l);
   const eq = (a, b) => { if (!a || !b) return a === b; if (a.a || b.a) return !!(a.a && b.a) && eq(a.a, b.a) && eq(a.b, b.b); return ['p', 's', 'o', 'r'].every(k => (a[k] || null) === (b[k] || null)) && ['neg', 't', 'q'].every(k => (a[k] || 0) === (b[k] || 0)) && (a.n || 1) === (b.n || 1); };
-  return { perso, EMPRUNT, passe, SENS, LEX, INV, COMP, FORMES, RACINES, MARQ, gen, parse, sens, comprend, francais, vrai, sonne, dit, chemin, marque, isPred, isMark, eq, SON, SONB, TETE };
+  return { get reel() { return reel; }, set reel(v) { reel = !!v; }, fait, clef: l => RE.CLES[l], cadre: m => RE.VB[m], src, perso, EMPRUNT, passe, SENS, LEX, INV, COMP, FORMES, RACINES, MARQ, gen, parse, sens, comprend, francais, vrai, sonne, dit, chemin, marque, isPred, isMark, eq, SON, SONB, TETE };
 })();
 if (typeof module !== 'undefined') module.exports = Langue;

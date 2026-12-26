@@ -8,7 +8,7 @@ function analyse(nom, temp) {
   const C = {}, nb = {}, faux = [], manque = [], cle = (g, l) => (l === 'C' ? 'C' : l) + g, scn = {};
   const resout = () => { for (let ch = 1; ch;) { ch = 0;
     for (const k in C) { const l = k[0], g = k.slice(1);
-      if (g.length > 1) { const h = g[0], cs = new Set(); for (const q in C) if (q.length > 2 && q[1] === h && C[q].size === 1) cs.add(cat([...C[q]][0])); if (cs.size === 1) for (const s of C[k]) if (!cs.has(cat(s)) && C[k].size > 1) { C[k].delete(s); ch = 1; } }
+      if (g.length > 1 && L.reel) { } else if (g.length > 1) { const h = g[0], cs = new Set(); for (const q in C) if (q.length > 2 && q[1] === h && C[q].size === 1) cs.add(cat([...C[q]][0])); if (cs.size === 1) for (const s of C[k]) if (!cs.has(cat(s)) && C[k].size > 1) { C[k].delete(s); ch = 1; } }
       else for (const s of C[k]) if (cat(s) !== 'M' && C[k].size > 1) { C[k].delete(s); ch = 1; }
       if (C[k].size === 1) { const s = [...C[k]][0]; for (const q in C) if (q !== k && q[0] === l && C[q].size > 1 && C[q].has(s)) { C[q].delete(s); ch = 1; } } } } };
   /* d'une rive a l'autre, le dessin change du tout au tout : seuls passent les marques, les emprunts, et le gue qui melange les deux */

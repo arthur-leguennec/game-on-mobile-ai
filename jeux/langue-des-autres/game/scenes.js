@@ -24,6 +24,18 @@ const Scenes = (() => {
     }
   }
 
+  /* Langues disparues : les signes n'annoncent plus la sorte de mot, il faut donc plus de gestes. test/solveur.js (VRAI=1) verifie que tout reste deductible. */
+  const PLUS = {
+    marche: [['dovan', F('donner', 'moi', 'grain'), 'moi', 'Il se montre du pouce, puis verse un sac de grain dans les mains de son voisin.', ['donner', 'grain']], ['dovan', F(null, 'toi', 'passeur'), 'toi', 'Il reconnaît le sac de Pell sur ton épaule. Il montre le sac, puis toi.', ['passeur']], ['dovan', { o: 'pierre', n: 2 }, 'moi', 'Il sort deux cailloux de sa poche et les fait claquer.', ['pierre', 'deux']], ['dovan', { o: 'barque' }, 'moi', 'Il tape du plat de la main sur une coque retournée.', ['barque']],
+      ['brum', F(null, 'moi', 'ami'), 'moi', 'Un vieux potier passe. Brum lui coince la tête sous le bras et lui frotte les cheveux.', ['ami']]],
+    enfants: [['lio', F(null, 'moi', 'enfant'), 'moi', 'Il mesure sa taille avec la main, le plus haut possible.', ['enfant']], ['tam', { o: 'barque' }, 'moi', 'Tam soulève le bateau par la voile pour te le montrer.', ['barque']]],
+    rite: [['ilve', { o: 'braise' }, 'moi', 'Elle allume la mèche de sa lanterne.', ['braise']], ['maoue', F('dire', 'moi', null), 'moi', 'La vieille ouvre et ferme la bouche plusieurs fois, sans un son. Elle attend de voir si tu suis.', ['dire']], ['ilve', F('donner', 'moi', 'braise', { r: 'toi' }), 'offre', 'Ilvé te passe la flamme de sa lanterne.', ['braise', 'vers']], ['ilve', F('voir', 'toi', 'riviere', { t: 1 }), 'toi', 'Elle montre le courant, puis l’endroit où le soleil se lèvera. Il faudra revenir voir.', ['voir', 'riviere', 'demain']]],
+    conseil: [['ilve', { o: 'digue' }, 'moi', 'Ilvé renverse un peu d’eau sur la table et pose une rangée de cailloux en travers.', ['digue']], ['orda', { o: 'parole' }, 'moi', 'Orda se touche les lèvres, puis met la main en cornet derrière l’oreille.', ['parole']], ['orda', F('dire', 'toi', 'parole'), 'toi', 'Puis elle te montre du doigt. C’est à toi de parler.', ['dire', 'parole']], ['kesh', F('voir', 'moi', 'digue'), 'moi', 'Kesh pointe deux doigts vers ses yeux, puis vers les cailloux. C’est lui qui surveille.', ['voir', 'digue']], ['kesh', { p: 'colere', s: 'moi' }, 'colere', 'Il tape du poing. Les bols sautent.', ['colere']]],
+    chant: [['lio', { o: 'foyer' }, 'moi', 'Lio montre une fenêtre éclairée, en face. Puis une autre.', ['foyer']]],
+    hameau: [['nahe', F(null, 'toi', 'passeur'), 'toi', 'Elle a reconnu le sac de Pell. Elle le montre, puis te montre.', ['passeur']], ['nahe', { o: 'soupe' }, 'moi', 'Elle soulève le couvercle de la marmite et se penche au-dessus.', ['soupe']]],
+  };
+  function* plus(E, id) { if (E.vrai) for (const [q, f, p, n, m] of PLUS[id]) yield dit(q, f, p, n, m); }
+
   /* ================================================================== 1. LE FEU DU SOIR */
   function* foyer(E) {
     yield decor('foyer'); yield { k: 'titre', t: 'Chez Orda', s: 'Premier soir, au grand four' };
@@ -58,7 +70,7 @@ const Scenes = (() => {
     yield obj('braise', .8, 0);
     yield pers('tam', .8, 1); yield va('braise', .62, 0); yield dit('orda', { s: 'enfant' }, 'offre', 'Une fillette en bonnet sort de derrière le four. La femme lui pose la main sur la tête.', ['enfant']);
     yield dit('tam', F(null, 'moi', 'enfant'), 'moi', 'La fillette se redresse et se montre à son tour, vexée qu’on parle à sa place.', ['moi', 'enfant']);
-    yield nar('Quand la fillette dit « moi », c’est d’elle qu’elle parle. Et regarde les signes pour les gens : ils ont tous un point au-dessus de la ligne.');
+    yield nar(E.vrai ? 'Quand la fillette dit « moi », c’est d’elle qu’elle parle. Les signes sont faits de petits coins enfoncés dans l’argile, et le même dessin revient parfois à l’intérieur de deux mots. Garde un œil là-dessus.' : 'Quand la fillette dit « moi », c’est d’elle qu’elle parle. Et regarde les signes pour les gens : ils ont tous un point au-dessus de la ligne.');
     yield dit('orda', F(null, 'toi', 'passeur'), 'toi', 'La femme montre ton sac, puis le pont en bas, puis toi.', ['toi', 'passeur']);
     yield dit('orda', F('vouloir', 'enfant', 'braise'), 'repos', 'Un vent froid descend des terrasses. La fillette souffle dans ses doigts et lorgne le pot de braises.', ['vouloir', 'enfant']);
     yield po('tam', 'peine');
@@ -87,11 +99,12 @@ const Scenes = (() => {
     yield nar('À gauche, les potiers d’en haut, les gens du four. À droite, les gens du marais, qui vivent en aval. Le pont est coupé en deux par une rainure et chacun reste de son côté, même pour se rendre la monnaie.');
     yield dit('brum', F(null, 'moi', 'feux'), 'moi', 'Le potier se tape la poitrine, puis montre toutes les cheminées de sa rive.', ['moi', 'feux']);
     yield dit('dovan', F(null, 'moi', 'eaux'), 'moi', 'Le batelier se montre du pouce, puis montre les cabanes sur pilotis derrière lui.', ['moi', 'eaux']);
-    yield nar('Lui trace des boucles avec une pointe, sur une feuille, et rien ne ressemble à l’écriture d’en face. Même l’ordre des mots est différent. Il va falloir tout réapprendre.');
+    yield nar(E.vrai ? 'Lui dessine des oiseaux, des mains et des barques sur une feuille de roseau. Rien ne ressemble aux coins de l’argile d’en face, et même l’ordre des mots est différent. Souvent, le dernier dessin d’un mot montre de quoi on parle.' : 'Lui trace des boucles avec une pointe, sur une feuille, et rien ne ressemble à l’écriture d’en face. Même l’ordre des mots est différent. Il va falloir tout réapprendre.');
     yield dit('dovan', F('donner', 'feux', 'braise', { r: 'eaux', t: -1 }), 'toi', 'Il montre le potier, un pot de braises, puis les siens. Et il fait un grand geste par-dessus son épaule : c’était il y a longtemps.', ['donner', 'feux', 'eaux', 'braise', 'vers', 'hier']);
     yield dit('brum', F('donner', 'eaux', 'eau', { r: 'feux', t: -1 }), 'toi', 'Le potier fait pareil : le marais, une cruche, les siens, et la main par-dessus l’épaule.', ['donner', 'feux', 'eaux', 'eau', 'vers', 'hier']);
     yield dit('brum', F('donner', 'eaux', 'eau', { neg: 1 }), 'refus', 'Puis il retourne la cruche. Une goutte tombe.', ['donner', 'eaux', 'eau', 'non']);
     yield obj('pierre', .3, .02); yield dit('brum', { o: 'pierre', n: 2 }, 'repos', 'Le potier aligne ses pierres et les compte : une, deux.', ['deux']); yield ote('pierre'); yield obj('grain', .7, .02); yield dit('dovan', { o: 'grain', n: 3 }, 'repos', 'Le batelier compte ses sacs : un, deux, trois.', ['trois']); yield ote('grain'); yield obj('eau', .62, .02); yield dit('dovan', F('donner', 'moi', 'eau'), 'offre', 'Il se penche, remplit un bol dans la rivière et te le tend. C’est la maison qui offre.', ['donner', 'moi', 'eau']); yield ote('eau');
+    yield* plus(E, 'marche');
     yield nar('Cette nuit, tu dors dehors. Il te faut des braises. Dans le sac de Pell : trois mesures de grain, une pierre, des miettes.');
     const inv = { grain: 3, pierre: 1, braise: 0, eau: 0, barque: 0 }, inventaire = () => ({ k: 'sac', inv: { ...inv } }); yield inventaire();
     const prix = { brum: { braise: ['pierre', 2] }, dovan: { pierre: ['grain', 3], eau: ['grain', 1], barque: ['braise', 3] } }, val = { brum: { pierre: 2, grain: .9, barque: 3 }, dovan: { grain: 1, braise: 3, pierre: 1 } }, vaut = { brum: { braise: 3.6 }, dovan: { pierre: 2, eau: 1, barque: 8 } };
@@ -145,6 +158,7 @@ const Scenes = (() => {
     yield dit('lio', { p: 'colere', s: 'moi' }, 'colere', 'Il tape du pied. Il a les oreilles écarlates.', ['colere', 'moi']);
     yield dit('tam', { p: 'peine', s: 'moi' }, 'peine', 'Tam renifle et regarde ses chaussures.', ['peine', 'moi']);
     yield dit('tam', F('cacher', 'moi', 'pierre'), 'peine', 'Elle récupère la plus belle pierre et la fourre sous sa cape, vite.', ['cacher', 'moi']);
+    yield* plus(E, 'enfants');
     yield nar('Il lui a offert un bateau et elle veut le payer. Ils utilisent le même signe et n’y mettent pas la même chose. Tu es la seule personne ici à le savoir.');
     let d = 0, sil = 0; const tete = () => [va('tam', .2 + .045 * Math.max(0, Math.min(4, d)), 0), va('lio', .8 - .045 * Math.max(0, Math.min(4, d)), 0)];
     for (let t = 0; t < 7 && d < 4 && sil < 3; t++) {
@@ -184,10 +198,11 @@ const Scenes = (() => {
     yield obj('lanterne', .5, .03); yield dit('maoue', F('aller', 'mort', 'riviere'), 'peine', 'Une vieille pose une lanterne sur l’eau. Il y a un visage peint dessus, les yeux fermés. Le courant l’emporte.', ['aller', 'mort', 'riviere']);
     yield dit('ilve', F('voir', 'moi', 'mort'), 'peine', 'La femme garde la sienne sur les genoux. Même genre de visage, yeux fermés. Elle le regarde longtemps.', ['voir', 'moi', 'mort']);
     yield pers('lio', .52, 1); yield dit('lio', F(null, 'toi', 'mort', { neg: 1 }), 'joie', 'Lio te pince pour voir si tu réagis. Tu réagis. Il en conclut quelque chose et se retient de rire.', ['toi', 'mort', 'non']);
-    yield nar('Trois boucles empilées, comme un tas de cailloux. Retiens ce signe-là.'); yield ote('lio');
+    yield nar(E.vrai ? 'Au milieu des oiseaux et des barques, un trait couché avec deux coins au bout. On dirait un signe d’argile. Retiens celui-là.' : 'Trois boucles empilées, comme un tas de cailloux. Retiens ce signe-là.'); yield ote('lio');
     yield dit('maoue', { p: 'peine', s: 'eaux' }, 'moi', 'Chacun pose la main sur l’épaule de son voisin, tête basse. Quelqu’un pose la sienne sur la tienne.', ['peine', 'eaux']);
     yield dit('maoue', F('dire', 'toi', 'parole', { neg: 1 }), 'refus', 'Tu ouvres la bouche. La vieille te la ferme avec un doigt qui sent le poisson.', ['dire', 'toi', 'parole', 'non']);
     yield dit('maoue', F('dire', 'moi', 'parole'), 'joie', 'Puis c’est elle qui parle, toute seule, et assez fort pour qu’on l’entende du pont.', ['dire', 'moi', 'parole']);
+    yield* plus(E, 'rite');
     yield nar('Elle s’appelle Maoué et c’est elle qui dirige. On te donne un bol, une pierre et une lanterne. Fais ce qu’elle demande.');
     const r = yield { k: 'jeu', type: 'rite', l: 'B', tours: [
       { f: [F('donner', 'toi', 'braise', { r: 'riviere' })], ok: ['braise'] },
@@ -216,6 +231,7 @@ const Scenes = (() => {
     yield dit('kesh', F('couler', 'feux', 'riviere', { neg: 1 }), 'refus', 'Il retire un caillou. L’eau file. Il le remet aussitôt.', ['couler', 'feux', 'riviere', 'non']);
     yield dit('dovan', F('retenir', 'feux', 'riviere'), 'colere', 'Dovan serre le poing, puis passe le doigt de l’autre côté des cailloux. C’est sec.', ['retenir', 'feux', 'riviere']);
     yield dit('ilve', { p: 'peur', s: 'eaux', o: 'digue' }, 'peine', 'Ilvé recule sa chaise. Elle regarde les cailloux comme on regarde un chien qui a déjà mordu.', ['peur', 'eaux', 'digue']);
+    yield* plus(E, 'conseil');
     /* 1 */
     const a1 = F(null, 'moi', 'ancien'); yield dit('orda', a1, 'moi', 'Orda touche sa haute coiffe. Kesh, à côté, se tient tout de suite plus droit.', ['moi', 'ancien']);
     let f = yield* parler('ilve', 'Orda se présente. Dis-le à Ilvé.', { src: a1, ex: F('dire', 'moi', 'parole') });
@@ -249,13 +265,13 @@ const Scenes = (() => {
   /* ================================================================== 6. LA LETTRE */
   function* lettre(E) {
     yield decor('camp', 'nuit'); yield { k: 'titre', t: 'Une lettre mouillée', s: 'La nuit, sous la tente' };
-    yield obj('parole', .5, .02, 1.5); yield nar('Au fond du sac de Pell, sous les chaussettes, une feuille gravée, tachée par l’eau. L’écriture est ronde : elle vient du marais. Elle était pour les gens du four et date de l’automne.');
+    yield obj('parole', .5, .02, 1.5); yield nar('Au fond du sac de Pell, sous les chaussettes, une feuille gravée, tachée par l’eau. L’écriture est ronde : elle vient du marais. Elle était pour les gens du four et date de l’automne.'.replace(...(E.vrai ? ['gravée, tachée par l’eau. L’écriture est ronde :', 'de roseau, tachée par l’eau. Des oiseaux, des mains, des vagues :'] : ['', ''])));
     const lignes = [F('aller', 'mort', 'riviere'), F('retenir', 'feux', 'riviere', { neg: 1, soft: 1 }), { p: 'peine', s: 'eaux' }];
-    const r = yield { k: 'jeu', type: 'lettre', l: 'B', lignes, trous: [{ i: 0, j: 2, part: 'f', choix: ['P', 'C', 'L', 'A'] }, { i: 1, j: 1, part: 'r', choix: ['m', 'p', 'f', 'o'] }, { i: 2, j: 0, part: 'f', choix: ['C', 'P', 'K', 'L'] }] };
+    const r = yield { k: 'jeu', type: 'lettre', l: 'B', lignes, trous: [{ i: 0, j: 2, part: 'f', choix: ['P', 'C', 'L', 'A'], reel: ['Cc', 'Le', 'Lp', 'Ce'] }, { i: 1, j: 1, part: 'r', choix: ['m', 'p', 'f', 'o'], reel: ['Pf', 'Pe', 'Pg', 'Pb'] }, { i: 2, j: 0, part: 'f', choix: ['C', 'P', 'K', 'L'], reel: ['Kf', 'Kn', 'Ko', 'Ke'] }] };
     yield nar('La lettre est complète. Pell l’a donc eue en main. Tu te demandes s’il l’a livrée.');
     const q = yield { k: 'jeu', type: 'regard', l: 'B', ligne: lignes[0] };
     E.faits.compris = q.ok ? 1 : 0;
-    yield nar(q.ok ? 'C’est celui-là. Les gens du marais le peignent sur les lanternes. Pour les gens du four, c’est une personne avec une haute coiffe.' : 'Tu compares encore. C’est celui-là, le tas de cailloux. Les gens du marais le peignent sur les lanternes. Pour les gens du four, c’est une personne avec une haute coiffe.');
+    yield nar(q.ok ? 'C’est celui-là. Les gens du marais le peignent sur les lanternes. Pour les gens du four, c’est une personne avec une haute coiffe.' : 'Tu compares encore. C’est celui-là, ' + (E.vrai ? 'le trait couché' : 'le tas de cailloux') + '. Les gens du marais le peignent sur les lanternes. Pour les gens du four, c’est une personne avec une haute coiffe.');
     yield nar('Le marais demandait qu’on laisse passer ses lanternes, une nuit, par une vanne ouverte. Au four, ils ont lu : l’ancien ira à la rivière. Trois jours après, le père de Kesh était dedans.');
     const c = yield { k: 'choix', t: 'Que fais-tu de la lettre ?', o: [['orda', 'La montrer à Orda'], ['garder', 'La garder sous ta chemise'], ['bruler', 'La brûler']] };
     E.faits.lettre = c;
@@ -283,13 +299,15 @@ const Scenes = (() => {
     yield dit('lio', F('bruler', null, 'foyer'), 'joie', 'Lio lui répond. Il mime une flamme, souffle dessus et montre les fenêtres d’en face.', ['bruler', 'foyer']);
     yield dit('maoue', F('voir', 'enfant', 'grain'), 'joie', 'Elle écarquille les yeux, montre Lio, puis un grain dans sa paume.', ['voir', 'enfant', 'grain']);
     yield dit('lio', F('cacher', 'mort', 'pierre'), 'joie', 'Lio ferme les yeux et penche la tête comme sur les lanternes, puis se glisse un caillou dans la manche.', ['cacher', 'mort', 'pierre']);
-    yield nar('Écoute bien : il garde la petite boucle de chaque signe et change le grand trait. Pour l’eau il répond feu, pour l’œil il répond nuit, pour la graine il répond pierre. À toi.');
-    const r = yield { k: 'jeu', type: 'chant', l: 'B', tours: [
+    yield* plus(E, 'chant');
+    yield nar(E.vrai ? 'Écoute bien : il répond chaque fois par le contraire. Pour couler il répond brûler, pour voir il répond cacher, pour un enfant il répond un mort. Et la pierre, pour lui, c’est le contraire du grain. À toi.' : 'Écoute bien : il garde la petite boucle de chaque signe et change le grand trait. Pour l’eau il répond feu, pour l’œil il répond nuit, pour la graine il répond pierre. À toi.');
+    if (E.vrai) { yield dit('maoue', F('dire', 'eaux', 'parole'), 'joie', 'Elle montre toutes les cabanes et met ses mains en porte-voix.', ['dire', 'eaux', 'parole']); yield dit('lio', F('cacher', 'feux', 'parole'), 'joie', 'Il montre les cheminées de la rive d’en face, puis se met les deux mains sur la bouche.', ['cacher', 'feux', 'parole']); }
+    const r = yield { k: 'jeu', type: 'chant', l: 'B', tours: E.vrai ? [{ a: F('voir', 'enfant', 'riviere'), r: F('cacher', 'mort', 'foyer') }, { a: F('voir', 'eaux', 'grain'), r: F('cacher', 'feux', 'pierre') }, { a: { p: 'peine', s: 'eaux' }, r: { p: 'colere', s: 'feux' } }] : [
       { a: F('voir', 'enfant', 'riviere'), r: F('cacher', 'mort', 'foyer') }, { a: F('dire', 'moi', 'parole'), r: F('donner', 'ami', 'cadeau') }, { a: F('peine', 'toi', 'eaux'), r: F('colere', 'inconnu', 'feux') }] };
     E.faits.chant = r.fautes; M.adj(E, 0, r.fautes < 2 ? 8 : r.fautes < 5 ? 5 : 2, -3);
     yield po('maoue', 'joie'); yield nar(r.fautes < 2 ? 'Des gens chantent avec toi depuis les cabanes. Certains sont encore dans leur lit.' : 'Tu as cherché tes notes, mais tu es allé au bout. Lio applaudit. Maoué dit quelque chose qui le fait rire.');
     yield dit('maoue', { p: 'espoir', s: 'moi' }, 'moi', 'Elle te met dans la main une graine déjà germée, et montre le soleil qui sort.', ['espoir', 'moi']);
-    yield nar('Au dernier vers, à « peine » il fallait répondre « colère ». La même petite boucle, l’eau d’un côté, le feu de l’autre. Tu le notes dans un coin du carnet.');
+    yield nar(E.vrai ? 'Au dernier vers, à « peine » il fallait répondre « colère ». Pour Maoué, l’une est l’envers de l’autre. Tu le notes dans un coin du carnet.' : 'Au dernier vers, à « peine » il fallait répondre « colère ». La même petite boucle, l’eau d’un côté, le feu de l’autre. Tu le notes dans un coin du carnet.');
   }
 
   /* ================================================================== 8. LE HAMEAU DE BRUME */
@@ -297,9 +315,10 @@ const Scenes = (() => {
     yield decor('hameau'); yield { k: 'titre', t: 'Le hameau du gué', s: 'L’après-midi, deux heures de marche en amont' };
     yield pers('nahe', .5, 1.12); yield nar('Au-dessus du barrage, il y a un hameau dont personne ne t’avait parlé, ni au four ni au marais. Murs en brique, toits en roseau. L’eau sort chaude du sol.');
     yield dit('nahe', F(null, 'moi', 'milieu'), 'moi', 'Une femme montre sa manche rouge, sa manche verte, puis les gens derrière elle. Ils sont tous habillés moitié-moitié.', ['moi', 'milieu']);
-    yield nar('La ligne et l’accent viennent du four, le dessin en dessous vient du marais. Et il y en a deux dans un seul signe : l’eau et le feu. Ici, on mélange.');
+    yield nar(E.vrai ? 'Des coins et des oiseaux dans la même phrase. Le mot du milieu commence par l’eau du four, continue avec le feu du marais et finit par des gens assis. Ici, on mélange.' : 'La ligne et l’accent viennent du four, le dessin en dessous vient du marais. Et il y en a deux dans un seul signe : l’eau et le feu. Ici, on mélange.');
     yield obj('soupe', .22, .02); yield dit('nahe', F('donner', 'moi', 'soupe'), 'offre', 'Elle te tend un bol de quelque chose de très chaud avec des herbes dedans.', ['donner', 'moi', 'soupe']);
     yield dit('nahe', F('donner', 'milieu', 'soupe'), 'joie', 'Derrière elle, on remplit d’autres bols et on les fait passer. Tu n’as pas le droit de refuser le deuxième.', ['donner', 'milieu', 'soupe']); yield dit('nahe', F('voir', 'toi', 'source'), 'toi', 'Elle montre le bassin qui fume entre les pierres.', ['voir', 'toi', 'source']);
+    yield* plus(E, 'hameau');
     yield dit('nahe', F('aller', 'moi', 'source'), 'repos', 'Elle va s’asseoir au bord et y met les pieds.', ['aller', 'moi', 'source']); yield nar('Elle s’appelle Nahé. Quand quelqu’un arrive au hameau, il doit inventer des mots. Les enfants jugent. Ils sont sévères.'); yield ote('soupe');
     const r = yield { k: 'jeu', type: 'forge', l: 'C', tours: [{ img: 'farine', t: 'Ce qu’on obtient en écrasant du grain sous une pierre.', g: 'Cgp' }, { img: 'brume', t: 'Ça monte de l’eau, le soir, et on n’y voit plus rien.', g: 'Cen' }, { img: 'larme', t: 'Nahé se frotte l’œil et te montre son doigt mouillé.', g: 'Ceo' }] };
     E.faits.forge = r.fautes; yield po('nahe', 'joie'); yield nar(r.fautes < 3 ? 'Les enfants les répètent à toute vitesse. Tes trois mots sont acceptés.' : 'Tes premiers essais étaient très drôles, apparemment, et on te les redemande. Les trois derniers sont acceptés.');
@@ -309,7 +328,7 @@ const Scenes = (() => {
     yield dit('nahe', F('colere', 'moi', null, { t: -1 }), 'colere', 'Encore la main par-dessus l’épaule, et cette fois le poing.', ['colere', 'moi', 'hier']);
     yield dit('nahe', F('pardon', 'moi', 'passeur'), 'moi', 'Elle ouvre le poing, trempe la main dans la source chaude et la pose à plat sur le sac de Pell.', ['pardon', 'moi', 'passeur']);
     yield dit('nahe', F('pardon', 'milieu', 'passeur'), 'repos', 'Les autres font pareil, chacun son tour. Le sac est trempé.', ['pardon', 'milieu', 'passeur']);
-    yield nar('L’eau et le feu côte à côte, avec la petite coupe des sentiments en dessous. Tu n’as vu ce signe ni au four ni au marais.');
+    yield nar(E.vrai ? 'L’eau du four et le feu du marais côte à côte, avec un cœur en dessous. Tu n’as vu ce signe ni sur l’argile ni sur les feuilles.' : 'L’eau et le feu côte à côte, avec la petite coupe des sentiments en dessous. Tu n’as vu ce signe ni au four ni au marais.');
     yield note('Kef', 'C', 'Comment le traduirais-tu ?');
     const f = yield* parler('nahe', 'Réponds à Nahé. Ici, on met les mots dans le même ordre que toi.', { ex: F('confiance', 'moi', 'toi') });
     if (f) { const v = M.valeur(f, 'C', 'passeur'); yield po('nahe', M.pose(v)); yield nar(f.p === 'pardon' && !f.neg ? 'Elle fait non de la tête, en souriant, et montre la vallée. C’est plutôt en bas que ça servirait.' : v > 1 ? 'Elle rit et te ressert de la soupe.' : v < -1 ? 'Elle fait la grimace, puis te ressert quand même.' : 'Elle t’écoute jusqu’au bout, corrige un signe et te ressert de la soupe.'); if (f.p === 'pardon') E.faits.pardonDit = 1; }
@@ -368,7 +387,7 @@ const Scenes = (() => {
       const f = yield* parler('kesh', ['Il n’a encore rien allumé. Parle-lui.', 'Il écoute encore.', 'Son bras fatigue.', 'Une dernière phrase.'][e], { ex: F('peine', 'toi', null, { q: 1 }) });
       if (!f) { res += .4; yield nar('La torche crépite. Il renifle.'); continue; }
       let v = M.valeur(f, 'A', 'passeur'), t = null; const cle = JSON.stringify([f.p, f.s, f.o, f.neg]);
-      if (f.p === 'pardon' && !f.neg) { v = 3.5; t = 'Il te fait répéter. Il dessine le signe dans sa paume : l’eau, le feu, la coupe en dessous. Il recommence.'; }
+      if (f.p === 'pardon' && !f.neg) { v = 3.5; t = 'Il te fait répéter. Il dessine le signe dans sa paume : l’eau, le feu, ' + (E.vrai ? 'le cœur' : 'la coupe') + ' en dessous. Il recommence.'; }
       else if (f.p === 'peine' && !f.neg) { v = f.s === 'toi' || f.s === 'ancien' ? 2.6 : 2; t = f.s === 'toi' ? 'Il répond non, très vite, puis il ne dit plus rien.' : 'Il se tourne enfin vers toi.'; }
       else if (M.parle(f, 'ancien') && (f.neg || ['voir', 'proteger', 'vouloir', 'espoir', 'confiance'].includes(f.p))) { v = 2; t = 'Il était en train de reculer. Il s’arrête.'; }
       else if (f.p === 'bruler' && f.neg) { v = f.soft ? 1.2 : .5; t = f.soft ? 'Il regarde sa torche comme si quelqu’un la lui avait mise dans la main.' : 'On lui donne des ordres toute la journée. Il hausse les épaules.'; }
@@ -402,6 +421,14 @@ const Scenes = (() => {
   const PAGES = { camp1: [['A', 'Pb', 'Po', 'Pg', 'Pc'], ['A', 'Ce', 'Cf', 'Cg', 'Cp'], ['A', 'Am', 'Ko', '!', '?'], ['A', 'Pf', 'Pe', '-', '>']], camp2: [['B', 'Pp', 'Le', 'Ac', 'Ao'], ['A', 'Cm', 'Kf', 'Ke', 'An'], ['B', 'Cm', 'Ab', 'Cb', 'Ae'], ['A', '2', '3', '=', 'Pm']], camp3: [['A', 'Pp', 'Ap', 'Lp', 'Km'], ['B', 'Ap', 'Kn', 'Lp', 'Pf'], ['A', 'Lf', '+', '~', 'Le']], camp4: [['B', 'Af', 'Lf', 'Kg', 'An'], ['C', 'Pef', 'Cef', 'Lef', 'Kef']], camp5: [['B', 'Pn', 'Ke', 'Kf', 'Km'], ['A', 'Co', 'Lc', 'Af', 'Pn']] };
   const VISIT = { camp1: ['tam'], camp2: ['tam', 'lio'], camp3: ['tam', 'lio'], camp4: ['lio', 'nahe', 'tam'], camp5: ['nahe', 'tam', 'lio'] };
   const SOIR = { camp1: 'Première nuit. Il y a de la place pour une personne et demie.', camp2: 'Deuxième nuit. Quelqu’un a laissé des oignons devant la tente.', camp3: 'Troisième nuit. Il pleut un peu à l’intérieur.', camp4: 'Quatrième nuit. Tu as dit bonjour à un chien dans la langue du marais.', camp5: 'Dernière nuit. Demain, tout le monde sera sur le pont.' };
+  /* au fond du sac de Pell, de vrais objets anciens : [langue, etape dans anciennes.js, bouton, ce qu'on voit, une fois lu]. Facultatif : rien dans l'histoire n'en depend. */
+  const OBJETS = {
+    camp1: ['eg', 0, 'l’éclat de pierre', 'Un éclat de calcaire, plat comme la main. Pell a écrit au dos : « pas trouvé ».', 'Tam veut l’éclat pour faire des ricochets. Tu le remets dans le sac.'],
+    camp2: ['su', 4, 'la tablette', 'Un bout de tablette calait une chaussette. Il y a des petits coins dedans, comme des pattes d’oiseau.', 'Tam regarde le fil à son poignet, puis la tablette. Lio la lui met dans la main. Elle a l’air de réfléchir.'],
+    camp3: ['et', 0, 'le miroir', 'Un miroir de bronze, tout vert. On ne se voit plus dedans, mais il y a des noms au dos.', 'Lio se regarde quand même dedans et se recoiffe.'],
+    camp4: ['ru', 0, 'le peigne', 'Un vieux peigne en os, enroulé dans le dessin d’une corne en or. Il y a des lettres gravées sur les deux.', 'Nahé essaie le peigne. Deux dents de moins.'],
+    camp5: ['lb', 4, 'la tablette noire', 'Une tablette noircie. Elle était crue, et c’est l’incendie de sa maison qui l’a cuite. Sans le feu, elle serait redevenue de la boue.', 'Nahé fait tourner la tablette noire entre ses mains, puis regarde du côté du pont.'],
+  };
   function* camp(E, id) {
     yield decor('camp', 'soir'); yield { k: 'titre', t: 'Le camp', s: SOIR[id] };
     const AU = VISIT[id], X = [.24, .5, .76]; for (let i = 0; i < AU.length; i++) yield pers(AU[i], AU.length === 1 ? .62 : AU.length === 2 ? [.4, .66][i] : X[i], 1);
@@ -409,7 +436,7 @@ const Scenes = (() => {
     if (id !== 'camp1') M.adj(E, 0, 0, 5);                              // chaque jour rapproche la guerre
     const objs = { camp1: ['eau', 'grain', 'pierre'], camp2: ['barque', 'braise', 'cadeau'], camp3: ['parole', 'eau', 'pierre'], camp4: ['soupe', 'farine', 'braise'], camp5: ['corde', 'lanterne', 'grain'] }[id].slice(0, 2); let n = 0;
     for (; ;) {
-      const a = yield { k: 'camp', id, amis: AU, pages: PAGES[id], n };
+      const a = yield { k: 'camp', id, amis: AU, pages: PAGES[id], n, objet: E.faits['obj' + id] ? null : id === 'camp1' && E.vrai ? ['eg', 3, 'l’éclat de pierre', ...OBJETS.camp1.slice(3)] : OBJETS[id] };
       if (!a || a === 'dort') break; n++;
       if (a.startsWith('parle:')) {
         const q = a.slice(6); let v = 0;
@@ -419,7 +446,8 @@ const Scenes = (() => {
           if (r.f) yield dit(q, r.f, r.pose, `${N[q]} ${r.txt}`, [], { flou: 1 }); else { yield po(q, r.pose); yield nar(`${N[q]} ${r.txt}`); }
         }
         const g = Math.max(-2, Math.min(2, v * .3)); if (!E.faits['parle' + id + q]) { E.faits['parle' + id + q] = 1; M.adj(E, M.PEUPLE[q] === 'A' ? g : 0, M.PEUPLE[q] === 'B' ? g : 0, 0); } yield po(q, 'repos');
-      } else if (a.startsWith('page:')) { E.faits.pages = (E.faits.pages || 0) + 1; }
+      } else if (a === 'objet') { E.faits['obj' + id] = 1; E.faits.objets = (E.faits.objets || 0) + 1; yield nar(OBJETS[id][4]); }
+      else if (a.startsWith('page:')) { E.faits.pages = (E.faits.pages || 0) + 1; }
     }
   }
 
@@ -445,7 +473,7 @@ const Scenes = (() => {
     const c = yield { k: 'choix', t: 'Dans quelle langue ?', o: [['A', 'Celle du four'], ['B', 'Celle du marais']] };
     const der = yield* parler(c === 'A' ? 'orda' : 'ilve', 'Ta dernière phrase.', { l: c, ex: E.faits.pardon ? F('pardon', 'moi', null) : F('espoir', 'moi', null) });
     const pard = der && der.p === 'pardon' && !der.neg ? 1 : 0, dv = der ? M.valeur(der, c, 'passeur') : 0; E.faits.motFin = pard;
-    if (pard) yield nar('Personne ici n’a jamais vu ce signe. Quelqu’un le dessine dans la poussière et on s’attroupe : l’eau, le feu, une petite coupe en dessous. Orda demande à Ilvé si c’est elle qui a inventé ça. Ilvé allait lui demander la même chose.');
+    if (pard) yield nar('Personne ici n’a jamais vu ce signe. Quelqu’un le dessine dans la poussière et on s’attroupe : l’eau, le feu, ' + (E.vrai ? 'un cœur' : 'une petite coupe') + ' en dessous. Orda demande à Ilvé si c’est elle qui a inventé ça. Ilvé allait lui demander la même chose.');
     if (E.faits.lettre === 'garder') { yield obj('parole', .5, .02); yield nar('Tu sors la lettre de ta chemise et tu la poses sur la rainure. Orda la lit. Ilvé la lit. Elles posent le doigt sur le même signe.'); E.faits.verite = E.A + E.B > 80 ? 1 : 0; if (E.faits.verite) { M.adj(E, 6, 6, -10); yield nar('Ilvé ferme les yeux et penche la tête. Orda touche sa coiffe. Elles refont chacune leur geste, plusieurs fois. Kesh a compris avant elles et s’est assis par terre.'); } else yield nar('Orda regarde le dos de la feuille, puis toi, puis Ilvé. Elle pense que vous l’avez fabriquée cette nuit. Ilvé pense la même chose.'); }
     const note = l => (E[l] - 45) / 12 + (acc['v' + l] === undefined ? -3 : Math.min(3, acc['v' + l])) - (E.tension - 45) / 20 + (E.faits.verite ? 1 : 0) + pard * 1.5 + dv * .2 + (E.faits.pont === 0 ? -1 : E.faits.pont ? .5 : 0);
     const oA = note('A') > 2.2, oB = note('B') > 2.2, ident = acc.A && acc.B && L.eq(M.norme(acc.A, 'passeur', 'X'), M.norme(acc.B, 'passeur', 'X')) ? 1 : 0;
@@ -468,14 +496,15 @@ const Scenes = (() => {
     const id = E.faits.fin, [t, L4] = FINS[id]; yield decor(id === 'guerre' ? 'nuit' : id === 'digue' ? 'foyer' : id === 'fleuve' ? 'rite' : id === 'double' ? 'camp' : 'pont', id === 'double' ? 'soir' : null);
     yield { k: 'titre', t, s: 'Fin' };
     if (id === 'commune') { yield pers('tam', .36, 1.15, 'joie'); yield pers('lio', .62, 1.15, 'joie'); } else if (id === 'digue') yield pers('tam', .5, 1.15, 'peine'); else if (id === 'fleuve') yield pers('lio', .5, 1.15, 'peine'); else if (id === 'traite') { yield pers('orda', .3, 1.05); yield pers('ilve', .7, 1.05); } else if (id === 'silence') { yield pers('orda', .32, 1.05, 'toi'); yield pers('ilve', .68, 1.05, 'toi'); }
-    for (const x of L4) yield nar(x);
+    for (const x of L4) yield nar(E.vrai ? x.replace('apprennent les ronds, ceux du marais apprennent à tenir un pinceau. Il y a de la barbotine', 'apprennent à dessiner les oiseaux, ceux du marais apprennent à enfoncer un coin. Il y a de l’argile') : x);
     if (E.faits.dovan === 'banni' && id !== 'guerre') yield nar('Dovan n’est pas revenu sur le pont. Il pêche plus bas. Il a toujours une corde neuve à bord.');
     if (E.faits.enfants && id !== 'guerre') yield nar('Tam et Lio ont inventé un signe. Ils refusent de te dire ce qu’il signifie. Ils rient quand tu l’écris.');
     if (E.faits.lettre === 'bruler') yield nar('Tu n’as parlé de la lettre à personne. Il t’arrive de la réciter en faisant la vaisselle.');
+    if (E.faits.objets >= 5) yield nar('Tu as lu les cinq vieilleries que Pell n’avait pas su lire. Tu as barré « pas trouvé » au dos de l’éclat de pierre.');
     yield { k: 'fin', id, t };
   }
   const LISTE = [['foyer', foyer, 1], ['marche', marche, 1], ['camp1', camp, 1], ['enfants', enfants, 2], ['rite', rite, 2], ['camp2', camp, 2], ['conseil', conseil, 3], ['lettre', lettre, 3], ['camp3', camp, 3], ['chant', chant, 4], ['hameau', hameau, 4], ['camp4', camp, 4], ['proces', proces, 5], ['nuit', nuit, 5], ['camp5', camp, 5], ['pont', pont, 6], ['fin', fin, 6]];
   const NOMS = { foyer: 'Chez Orda', marche: 'Le marché du pont', enfants: 'Le bateau de Lio', rite: 'Les lanternes', conseil: 'La table', lettre: 'Une lettre mouillée', chant: 'La grande harpe', hameau: 'Le hameau du gué', proces: 'Kesh accuse', nuit: 'La nuit du pont', pont: 'Le milieu du pont' };
-  return { LISTE, NOMS, FINS, PAGES };
+  return { LISTE, NOMS, FINS, PAGES, OBJETS };
 })();
 if (typeof module !== 'undefined') module.exports = Scenes;

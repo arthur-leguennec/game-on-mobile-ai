@@ -60,7 +60,7 @@ const Anciennes = (() => {
   // espaces insecables devant la ponctuation double et dans les guillemets
   const fr = s => s.replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1').replace(/(\d) (\d{3})/g, '$1\u00a0$2');
   for (const l of LL) { for (const k of ['etat', 'intro']) l[k] = fr(l[k]); for (const e of l.e) { for (const k of ['q', 'txt', 'aide', 'ok']) if (e[k]) e[k] = fr(e[k]); e.mots.forEach(m => { m[2] = fr(m[2]); }); } }
-  let P = {}, el, X, L_, n, ouvert = 0;                 // P : etapes faites par langue ; ouvert : 0 liste, 1 langue, 2 etape
+  let P = {}, el, X, L_, n, ouvert = 0, seul = null;                 // P : etapes faites par langue ; ouvert : 0 liste, 1 langue, 2 etape
   const sg = (s, l, c = '') => `<span class="sa ${l.id} ${c} ${[...s].length > 9 && !s.includes('<') ? 'lon' : ''}">${l.miroir ? `<i class="mi">${s}</i>` : s}</span>`, fait = l => P[l.id] || 0;
   const exa = (s, b, l) => `<div class="cx">${sg(s, l, 'sup')}<small>${b}</small></div>`;
 
@@ -76,7 +76,7 @@ const Anciennes = (() => {
     const S = e.s || [], lib = S.map((x, i) => x[2] ? -1 : i).filter(i => i >= 0), rep = e.t === 'relie' ? melange([...new Set([...lib.map(i => S[i][1]), ...(e.plus || [])])], k + 3) : e.t === 'choix' ? melange(e.c, k + 5) : melange([...e.r, ...e.plus], k + 2), lab = r => e.nomme && e.nomme[r] || r;
     if (e.t === 'relie') mis = S.map(x => x[2] ? x[1] : null);
     const kn = e.vuc ? `<div class="car ${e.cart ? 'ova' : ''}">${e.vuc.map(v => `<div>${sg(v[0], L_)}<small>${v[1]}</small></div>`).join('')}</div>` : e.vu ? `<div class="cxs">${e.vu.map(v => exa(v[0], v[1], L_)).join('')}</div>` : '';
-    el.innerHTML = `<p class="dim et">${L_.nom}, étape ${k + 1} sur ${L_.e.length}</p><div class="cons">${e.q}</div>${e.txt ? `<p>${e.txt.replace(/[\u{10000}-\u{1ffff}Ꭰ-Ᏼ]+/gu, m => sg(m, L_, 'txt_'))}</p>` : ''}${kn}<div id="zj"></div><p id="dit" aria-live="polite"></p><div class="rang bas_" id="act"></div>`; el.scrollTop = 0;
+    el.innerHTML = `${seul ? `<p class="dim et">Dans le sac de Pell</p><p>${fr(seul.txt)}</p>` : `<p class="dim et">${L_.nom}, étape ${k + 1} sur ${L_.e.length}</p>`}<div class="cons">${e.q}</div>${e.txt ? `<p>${e.txt.replace(/[\u{10000}-\u{1ffff}Ꭰ-Ᏼ]+/gu, m => sg(m, L_, 'txt_'))}</p>` : ''}${kn}<div id="zj"></div><p id="dit" aria-live="polite"></p><div class="rang bas_" id="act"></div>`; el.scrollTop = 0;
     function zone(mal = []) {
       const z = el.querySelector('#zj');
       if (e.t === 'relie') { if (!fini && mis[sel] != null) sel = lib.find(i => mis[i] == null) ?? -1; const T = S.map((x, i) => `<button data-i="${i}" class="${x[2] ? 'fixe' : ''} ${!fini && i === sel ? 'sel' : ''} ${mal.includes(i) ? 'mal' : ''}" ${x[2] || fini ? 'disabled' : ''}>${sg(x[0], L_, e.son ? '' : 'sup')}<small>${mis[i] == null ? '…' : e.img ? grav(mis[i]) : fini ? mis[i] : mis[i]}</small></button>`).join('');
@@ -85,12 +85,12 @@ const Anciennes = (() => {
       else z.innerHTML = `<div class="lig ${L_.miroir ? 'dro' : ''}">${e.r.map((_, i) => `<button data-o="${i}" class="${mal.includes(i) ? 'mal' : ''}" ${mis[i] == null || fini ? 'disabled' : ''}>${mis[i] == null ? '' : sg(rep[mis[i]], L_)}</button>`).join('')}</div>${fini ? '' : `<div class="pool sig">${rep.map((r, i) => `<button data-p="${i}" class="${mis.includes(i) ? 'pris' : ''}" ${mis.includes(i) ? 'disabled' : ''}>${sg(r, L_, 'sup')}</button>`).join('')}</div>`}`;
     }
     const plein = () => e.t === 'relie' ? mis.every(x => x != null) : e.t === 'ecris' && mis.filter(x => x != null).length === e.r.length;
-    function actes() { const a = el.querySelector('#act'); a.innerHTML = fini ? `<button class="but plein" data-a="suite">${k + 1 < L_.e.length ? 'Suite' : 'Voir le lexique'}</button>` : `<button class="but" data-a="aide" ${aide > 1 ? 'disabled' : ''}>${aide ? 'Donne-moi la réponse' : 'Un indice'}</button>${e.t === 'choix' ? '' : `<button class="but plein" data-a="ok" ${plein() ? '' : 'disabled'}>Vérifier</button>`}`; }
+    function actes() { const a = el.querySelector('#act'); a.innerHTML = fini ? `<button class="but plein" data-a="suite">${seul ? 'Ranger dans le sac' : k + 1 < L_.e.length ? 'Suite' : 'Voir le lexique'}</button>` : `<button class="but" data-a="aide" ${aide > 1 ? 'disabled' : ''}>${aide ? 'Donne-moi la réponse' : 'Un indice'}</button>${e.t === 'choix' ? '' : `<button class="but plein" data-a="ok" ${plein() ? '' : 'disabled'}>Vérifier</button>`}`; }
     const dit = t => { el.querySelector('#dit').innerHTML = t; };
-    function gagne(don) { fini = 1; X.Son.joue(don ? 'tap' : 'encre', 0, .6); if (!don) X.vibre(12); dit(e.ok); if (k + 1 > fait(L_)) { P[L_.id] = k + 1; X.ecris(P); } zone(); actes(); el.querySelector('#act').scrollIntoView({ block: 'nearest' }); }
+    function gagne(don) { fini = 1; X.Son.joue(don ? 'tap' : 'encre', 0, .6); if (!don) X.vibre(12); dit((seul ? `<b>${L_.nom}, ${L_.lieu}, ${L_.date}.</b> ` : '') + e.ok); if (!seul && k + 1 > fait(L_)) { P[L_.id] = k + 1; X.ecris(P); } zone(); actes(); el.querySelector('#act').scrollIntoView({ block: 'nearest' }); }
     function non(t) { rate++; X.Son.joue('faux', 0, .5); dit(t + (rate > 1 && !aide ? ' Un indice peut t’aider.' : '')); }
     el.fait = d => {
-      if (d.a === 'suite') return k + 1 < L_.e.length ? etape(k + 1) : langue(L_.id);
+      if (d.a === 'suite') return seul ? seul.fin(1) : k + 1 < L_.e.length ? etape(k + 1) : langue(L_.id);
       if (fini) return;
       if (d.a === 'aide') { if (aide++) { if (e.t === 'relie') mis = S.map(x => x[1]); else if (e.t === 'ecris') { const pr = []; mis = e.r.map(s => { const i = rep.findIndex((r, j) => r === s && !pr.includes(j)); pr.push(i); return i; }); } return gagne(1); } dit(e.aide); X.Son.joue('tap', 2, .4); return actes(); }
       if (d.i != null) { sel = +d.i; const s = S[sel][0]; if (mis[sel] != null) S.forEach((x, i) => { if (x[0] === s && !x[2]) mis[i] = null; }); X.Son.joue('tap', 0, .4); }
@@ -104,7 +104,10 @@ const Anciennes = (() => {
     };
     zone(); actes();
   }
-  function ouvre(vin, x) { el = vin; X = x; P = x.lire() || {}; el.onclick = ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset; if (ouvert === 2) return el.fait(d); X.Son.joue('tap', 0, .5); if (d.l) return langue(d.l); if (d.a === 'liste') return liste(); if (d.a === 'go') etape(fait(L_) >= L_.e.length ? 0 : fait(L_)); }; liste(); }
-  const retour = () => { if (ouvert === 2) { langue(L_.id); return true; } if (ouvert === 1) { liste(); return true; } return false; };
-  return { LL, ouvre, retour, melange };
+  function branche(vin, x) { el = vin; X = x; P = x.lire() || {}; el.onclick = ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset; if (ouvert === 2) return el.fait(d); X.Son.joue('tap', 0, .5); if (d.l) return langue(d.l); if (d.a === 'liste') return liste(); if (d.a === 'go') etape(fait(L_) >= L_.e.length ? 0 : fait(L_)); }; }
+  function ouvre(vin, x) { seul = null; branche(vin, x); liste(); }
+  /* une seule etape, au milieu de l'histoire : un objet du sac de Pell */
+  function objet(vin, x, [id, k, , txt], fin) { seul = { txt, fin }; branche(vin, x); L_ = LL.find(l => l.id === id); etape(k); }
+  const retour = () => { if (seul) return false; if (ouvert === 2) { langue(L_.id); return true; } if (ouvert === 1) { liste(); return true; } return false; };
+  return { LL, ouvre, objet, retour, melange };
 })();

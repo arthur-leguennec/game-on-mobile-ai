@@ -1,6 +1,7 @@
 /* Conduit l'histoire sans ecran : un « temperament » repond a chaque demande. Sert aux robots et au solveur. */
 const L = require('../game/langue.js'), M = require('../game/monde.js'), S = require('../game/scenes.js');
 function joue(temp, { graine = 1, sur = () => { }, depart = null } = {}) {
+  if (depart === null && process.env.VRAI) depart = { ...M.neuf(), vrai: 1 }; L.reel = !!(depart && depart.vrai);
   let sd = graine * 7919 + 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, E = depart || M.neuf(), st = { op: 0, dit: 0, compose: 0, touche: 0, mots: 0 };
   for (; E.i < S.LISTE.length; E.i++) {
     const [id, fn] = S.LISTE[E.i], g = fn(E, id), scene = { obj: {}, pers: {} }; let r = g.next(), n = 0, camp = 0;
