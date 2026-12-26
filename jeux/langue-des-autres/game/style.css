@@ -94,5 +94,6 @@ aside{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-dire
 #titre h1{position:absolute;left:0;right:0;top:calc(4.5% + var(--st));text-align:center;color:#4a130c;font-size:clamp(40px,12.6vw,58px);line-height:.98}
 #titre nav{position:absolute;left:0;right:0;bottom:0;height:var(--hb,330px);padding:32px 26px calc(16px + var(--sb));background:var(--k) var(--i-etabli) top/720px;display:flex;flex-direction:column;justify-content:center;gap:10px;pointer-events:auto}
 nav button{min-height:52px;background:var(--i-but) center/100% 100%;font-weight:700;font-size:18px}nav .gros{background-image:var(--i-but2);color:#22170c;min-height:68px;font:400 28px/1 Pochoir,serif}
+@media(max-height:739px){#titre h1{top:calc(8px + var(--st));font-size:38px}#titre nav{padding-top:26px;padding-bottom:calc(8px + var(--sb));gap:6px}nav .gros{min-height:58px}nav button{min-height:46px}}
 @media(prefers-reduced-motion:reduce){.suite,.neuf{animation:none!important}}
 @media(max-height:700px){#bulle{top:calc(54px + var(--st))}#bulle .g{width:54px}#bulle .g svg{width:42px;height:47px}#bulle .long .g{width:43px}#bulle .long .g svg{width:38px;height:43px}.txt{font-size:18.5px}#titre h1{font-size:36px;top:calc(2% + var(--st))}nav button{min-height:46px}nav .gros{min-height:56px}}
