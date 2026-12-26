@@ -4,15 +4,17 @@ import sys, os, base64, io, json, math
 import numpy as np
 from PIL import Image, ImageFilter
 src, out = sys.argv[1:3]; W, H = 1216, 2440; os.makedirs(out, exist_ok=True); rng = np.random.default_rng(5); CO, SI = math.cos(math.radians(26)), math.sin(math.radians(26))
-TON = {'canal': (.86, 1.04, 1.0), 'gare': (1.06, .92, 1.08), 'tours': (.92, .98, 1.08), 'usine': (1.16, 1.0, .84), 'faub': (1, 1, 1)}      # chaque lieu a son heure bleue
+TON = {'canal': (.96, 1.0, .99), 'gare': (1.0, .98, .96), 'tours': (.97, .99, 1.02), 'usine': (1.04, 1.0, .93), 'faub': (1, 1, 1)}      # poussiere du lieu
 lire = lambda f, m="RGB": np.asarray(Image.open(f).convert(m).resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
 def flou(a, r): return np.stack([np.asarray(Image.fromarray((a[..., i].clip(0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255 for i in range(a.shape[2])], 2)
 lum = lambda a: (a @ np.array([.3, .55, .15], np.float32))[..., None]
 cou = lambda a, k: a + k * (a - .5) * (1 - np.abs(a - .5) * 1.2)                      # contraste doux
-def mort(a):                                                    # heure bleue : ombres petrole, lampes qui bavent
-    l = lum(a); a = l + (a - l) * .92; a = a * (np.array([.80, .96, 1.14]) * (1 - l) + np.array([1.0, 1.0, 1.0]) * l); h = np.clip(a - np.array([.62, .50, .34]), 0, 1) * (a[..., :1] > a[..., 2:] * 1.35); a = a + flou(h * 2.2, 9) * .9 + flou(h * 2.2, 26) * .9 * np.array([1, .72, .40]); return cou(a, .16)
-def vif(a):                                                     # soleil bas : lumieres dorees, ombres vertes, halo
-    l = lum(a); a = l + (a - l) * 1.10; a = a * (np.array([.94, 1.0, .98]) * (1 - l) + np.array([1.13, 1.03, .84]) * l) * 1.04; h = np.clip(a - .62, 0, 1); a = a + flou(h, 7) * .30 + flou(h, 30) * .34 * np.array([1, .86, .58]); return cou(a, .13)
+def eau(a, t=(.97, 1.03, .95)):                                                     # canal et bassins : vert-brun de Seine, pas turquoise
+    e = np.clip((np.minimum(a[..., 1:2], a[..., 2:]) - a[..., :1] - .05) * 7, 0, 1); l = lum(a); return a * (1 - e * .8) + l * np.array(t, np.float32) * e * .8
+def mort(a):                                                    # fevrier, ciel couvert, neuf heures : beton gris, tuiles ternes, rares lampes restees allumees
+    a = eau(a, (1, 1, 1)); l = lum(a); a = l + (a - l) * .62; a = np.clip(a, 0, 1) ** .70 * 1.02; l = lum(a); a = a * (np.array([1.10, 1.01, .84]) * (1 - l) + np.array([1.04, 1.0, .93]) * l); return cou(a, .20)
+def vif(a):                                                     # fin avril, dix-huit heures : vert olive, pas de halo
+    a = eau(a); l = lum(a); a = l + (a - l) * .72; v = np.clip((a[..., 1:2] - np.maximum(a[..., :1], a[..., 2:])) * 5, 0, 1); a = a * (1 - v * np.array([-.06, .10, -.10])); l = lum(a); a = a * (np.array([.97, .98, 1.0]) * (1 - l) + np.array([1.05, 1.01, .93]) * l); a = np.clip(a, 0, 1) ** .86 * 1.03; return cou(a, .16)
 def uri(a, q): b = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype("uint8")).save(b, "WEBP", quality=q, method=5); return "data:image/webp;base64," + base64.b64encode(b.getvalue()).decode()
 for n in sys.argv[3:]:
     o = {}

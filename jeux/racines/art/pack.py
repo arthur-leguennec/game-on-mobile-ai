@@ -6,8 +6,8 @@ from PIL import Image, ImageDraw, ImageFilter
 src, out = sys.argv[1:3]; W = 2048; ims = {}
 SC = {"loco": .85, "wagon": .85, "mere0": .9, "mere3": .92, "mere4": .86}
 def sc(im, k): return im if k == 1 else im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
-def eclat(im):                                                  # meme etalonnage que les quartiers au soleil
-    a = np.asarray(im).astype(np.float32) / 255; c, al = a[..., :3], a[..., 3:]; l = (c @ np.array([.3, .55, .15], np.float32))[..., None]; c = l + (c - l) * 1.08; c = c * (np.array([.95, 1, .98]) * (1 - l) + np.array([1.12, 1.03, .85]) * l) * 1.05; c = c + .14 * (c - .5) * (1 - np.abs(c - .5) * 1.2); return Image.fromarray((np.concatenate([c, al], 2).clip(0, 1) * 255).astype("uint8"))
+def eclat(im):                                                  # meme etalonnage que les quartiers repris (cartes.py)
+    a = np.asarray(im).astype(np.float32) / 255; c, al = a[..., :3], a[..., 3:]; l = (c @ np.array([.3, .55, .15], np.float32))[..., None]; c = l + (c - l) * .84; v = np.clip((c[..., 1:2] - np.maximum(c[..., :1], c[..., 2:])) * 5, 0, 1); c = c * (1 - v * np.array([-.06, .06, -.06])) * 1.06; c = c + .14 * (c - .5) * (1 - np.abs(c - .5) * 1.2); return Image.fromarray((np.concatenate([c, al], 2).clip(0, 1) * 255).astype("uint8"))
 for f in sorted(glob.glob(src + "/*.json")):
     n = os.path.basename(f)[:-5]; w, h, cy, px = json.load(open(f)); k = SC.get(n, .82 if n[:4] in ("cerf", "sang") else .9 if n[:3] in ("doz", "buc", "tou") else .95)
     ims[n] = (sc(eclat(Image.open(f"{src}/{n}.png").convert("RGBA")), k), 0, cy, px * k)
@@ -18,7 +18,7 @@ def rad(n, f):
     y, x = np.mgrid[0:n, 0:n]; d = np.hypot(x - (n - 1) / 2, y - (n - 1) / 2) / (n / 2); v = np.clip(f(np.clip(d, 0, 1), x / (n - 1) * 2 - 1, y / (n - 1) * 2 - 1), 0, 1) * (d < 1)
     a = np.zeros((n, n, 4), "uint8"); a[..., :3] = 255; a[..., 3] = v * 255; return Image.fromarray(a)
 ims["glow"] = (rad(96, lambda d, x, y: (1 - d) ** 2), 0, 0, 48); ims["dot"] = (rad(24, lambda d, x, y: np.clip((1 - d) * 3, 0, 1)), 0, 0, 12)
-ims["ring"] = (rad(160, lambda d, x, y: np.exp(-((d - .90) * 26) ** 2) + .10 * (d < .9) * d * d), 0, 0, 80)
+ims["ring"] = (rad(160, lambda d, x, y: np.exp(-((d - .93) * 60) ** 2)), 0, 0, 80)
 def fumee(n=96):
     r = np.random.default_rng(4); a = np.zeros((n, n)); y, x = np.mgrid[0:n, 0:n] / (n / 2) - 1
     for _ in range(26): t, e, q = r.uniform(0, 6.28), .52 * math.sqrt(r.random()), r.uniform(.30, .46); a = np.maximum(a, np.clip(1 - np.hypot(x - e * math.cos(t), y - e * math.sin(t)) / q, 0, 1) ** .8) * 1.0
@@ -36,18 +36,13 @@ draw("petale", 12, petale)
 def flocon(d, P, s):
     for i in range(6): a = i * math.pi / 3; x, y = math.cos(a), math.sin(a); d.line(P((0, 0), (x * .85, y * .85)), fill=(255,) * 4, width=int(s * .13)); [d.line(P((x * .5, y * .5), (x * .5 + .3 * math.cos(a + b), y * .5 + .3 * math.sin(a + b))), fill=(255,) * 4, width=int(s * .1)) for b in (-1, 1)]
 draw("flocon", 18, flocon)
-AMB, TER, CLA = (245, 178, 74, 255), (36, 25, 18, 245), (255, 240, 212, 255)
-def rond(d, P, s, bord): d.ellipse(P((-.92, .92))[0] + P((.92, -.92))[0], fill=TER, outline=bord, width=int(s * .12))
-def coupe(d, P, s):                                             # racine rompue
-    rond(d, P, s, (240, 82, 48, 255)); w = int(s * .19); d.line(P((-.60, -.26), (-.36, -.22), (-.14, -.04)), fill=CLA, width=w, joint="curve"); d.line(P((.14, .04), (.36, .22), (.60, .26)), fill=CLA, width=w, joint="curve"); [d.line(P(a, b), fill=(255, 140, 90, 255), width=int(s * .10)) for a, b in (((-.10, .22), (-.18, .52)), ((.10, -.22), (.18, -.52)), ((-.30, .12), (-.52, .34)), ((.30, -.12), (.52, -.34)))]
-draw("coupe", 38, coupe)
-def pousse(d, P, s):                                            # planter ici
-    rond(d, P, s, AMB); d.line(P((0, -.58), (0, .08)), fill=CLA, width=int(s * .13))
-    for q in (-1, 1): t = [i / 12 for i in range(13)]; a = [(q * .62 * u, .02 + .36 * u + .24 * math.sin(u * 3.14)) for u in t]; b = [(q * .62 * u, .02 + .36 * u - .16 * math.sin(u * 3.14)) for u in t[::-1]]; d.polygon(P(*(a + b)), fill=(176, 214, 92, 255))
+BL, NO = (238, 236, 228, 255), (22, 21, 19, 235)
+def trait(d, P, s, L, w, c=BL): [d.line(P(*l), fill=NO, width=int(s * (w + .14)), joint="curve") for l in L]; [d.line(P(*l), fill=c, width=int(s * w), joint="curve") for l in L]
+draw("coupe", 38, lambda d, P, s: trait(d, P, s, [((-.62, -.55), (.62, .55)), ((-.62, .55), (.62, -.55))], .22, (226, 74, 44, 255)))      # croix de bombe rouge
+def pousse(d, P, s):                                            # un trou de plantation : quatre piquets, une fleche
+    trait(d, P, s, [((-.72, .40), (-.72, .72), (-.40, .72)), ((.40, .72), (.72, .72), (.72, .40)), ((-.72, -.40), (-.72, -.72), (-.40, -.72)), ((.40, -.72), (.72, -.72), (.72, -.40)), ((0, .42), (0, -.34)), ((-.28, -.04), (0, -.36), (.28, -.04))], .15)
 draw("pousse", 38, pousse)
-def eau(d, P, s): rond(d, P, s, (120, 206, 232, 255)); goutte(d, lambda *p: P(*[(x * .72, y * .72 + .02) for x, y in p]), s, (150, 226, 248, 255))
-draw("eau", 38, eau)
-draw("eclair", 34, lambda d, P, s: (rond(d, P, s, AMB), d.polygon(P((.12, .66), (-.38, -.08), (-.04, -.08), (-.15, -.66), (.38, .14), (.04, .14)), fill=(255, 214, 110, 255))))
+draw("eclair", 34, lambda d, P, s: trait(d, P, s, [((.18, .74), (-.30, .02), (.22, .02), (-.18, -.74))], .19))
 rects = []
 for n, (im, cx, cz, px) in ims.items():
     w, h = im.size; bb = im.getchannel("A").point(lambda v: 255 if v > 4 else 0).getbbox(); x0, y0, x1, y1 = bb; c = im.crop(bb)

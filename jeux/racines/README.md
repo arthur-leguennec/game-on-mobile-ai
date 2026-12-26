@@ -1,21 +1,23 @@
 # Racines
 
-Jeu mobile de stratégie en temps réel, en français, en portrait, à un doigt. On joue une forêt qui reprend une ville abandonnée. Une partie dure environ 4 à 7 minutes.
+Jeu mobile de stratégie en temps réel, en français, en portrait, à un doigt. On joue un platane qui reprend une ville abandonnée. Une partie dure environ 4 à 7 minutes.
 
 ## Principe
 
 - **Tracer** : le doigt part d'un arbre ou d'une racine et va vers l'eau, la terre ou un moteur. Chaque racine coûte de la sève.
 - **Vieillir** : une racine jeune se coupe d'un coup de lame. Une racine ancienne ne se coupe plus, barre la rue et arrête même un train.
-- **Planter** : ronce (défend), saule (abreuve), champignon (vieillit les racines, digère les épaves).
-- **Tenir** : quatre saisons à heure fixe, puis l'hiver, où l'eau manque et où les machines marchent sur l'arbre-mère.
-- **Varier** : quartiers générés, six décors, neuf événements, seize dons à choisir, quatre machines, cinq règles pour les « Saisons sans fin ».
-- **Faire grandir** : arbre-mère, espèces et animaux s'améliorent sous l'arbre, dans neuf chambres reliées par ses racines, et changent d'aspect.
+- **Planter** : ronce (défend), saule (abreuve), pleurote (durcit les racines voisines, digère les épaves).
+- **Tenir** : quatre saisons à heure fixe, puis l'hiver, où l'eau manque et où les machines visent le tronc.
+- **Varier** : quartiers générés, six décors, neuf événements, seize bonus à choisir, quatre machines, cinq règles pour les « Saisons sans fin ».
+- **Faire grandir** : le platane, les espèces et les animaux s'améliorent sous l'arbre, dans neuf chambres reliées par ses racines, et changent d'aspect.
 
-La dernière machine ne cède pas à la force : il faut lever le doigt et attendre.
+Le gros moteur de la centrale ne se fend pas : il faut lever le doigt pendant l'hiver, jusqu'à ce que son gazole fige.
 
 ## Direction artistique
 
-« Là où tu vis, il fait jour. » La ville morte est bleue et froide, avec quelques lampes. La forêt apporte un soleil bas et doré. L'interface est faite de terre sombre, et l'ambre y désigne toujours la sève et ce qui est actif.
+Tout part de choses qui existent. La ville morte est vue en février, ciel couvert, à neuf heures ; la ville reprise fin avril, à dix-huit heures. L'arbre est un platane commun (écorce en plaques, fruits en boules), entouré de ronce commune, de saule pleureur et de pleurote en huître. L'accueil est une fosse de pédologue : terre noire, remblai de briques, limon à silex, argile tachée de rouille, craie.
+
+Pas de halo, pas de particules décoratives. L'interface est en aplats à angles vifs ; les noms de lieux sont des plaques de rue émaillées.
 
 Chaque quartier est rendu en entier sous Blender, trois fois : mort, repris, effondré. Une quatrième image donne la hauteur de ce que montre chaque pixel. Le jeu passe d'une image à l'autre pixel par pixel, selon la vie du sol. Tout le décor tient donc en un seul appel de dessin.
 
@@ -35,7 +37,7 @@ node art/plans.js <dossier>                                  # plans des douze q
 art/villes.sh <blender> <dossier> 1 20 q0a_a q0a_b q0a_c q0a_x
 python3 art/cartes.py <dossier> game/maps q0a
 art/all.sh <blender> <sprites> && python3 art/pack.py <sprites> game/atlas.js
-<blender> -b -P art/accueil.py -- <accueil> sol              # puis haut_a, haut_b, arbre0..4, fin, titre
+<blender> -b -P art/accueil.py -- <accueil> sol              # puis haut_a, haut_b, arbre0..4, fin, icone (à renommer icone_sol.png)
 python3 art/emballe.py <accueil> <dossier> game/accueil.js
 python3 android/tools/make_icons.py <accueil> android/res
 ```
