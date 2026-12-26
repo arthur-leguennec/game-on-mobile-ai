@@ -83,13 +83,13 @@ def interface(d):
     for y in (0, 178, 361, 540): a[y:y + 3] *= .35; a[y + 3:y + 5] *= 1.35          # quatre planches jointes
     for x, y in ((34, 22), (690, 24), (36, 160), (688, 158), (33, 204), (691, 202), (35, 342), (689, 344), (34, 384), (690, 382), (36, 520), (688, 522), (34, 562), (690, 560), (35, 700), (689, 698)): yy, xx = np.mgrid[y - 5:y + 6, x - 5:x + 6]; m = np.clip(4.6 - np.hypot(yy - y, xx - x), 0, 1)[..., None]; a[y - 5:y + 6, x - 5:x + 6] = a[y - 5:y + 6, x - 5:x + 6] * (1 - m) + np.array([.055, .05, .046]) * m
     enreg(a, f'{d}/u_etabli.jpg.png')
-    # planchette des terrasses : tilleul fendu, bords au couteau.
+    # tuile du four : argile crue lissee au pouce, grains de chamotte, un coin ecorne.
     def plaque(nom, base, seed, P, w, h, bois, encoche=()):
         a = matiere_bois(w, h, base, seed, fil=.05, contraste=.17) if bois else np.array(base, np.float32) * np.clip(1 + .10 * fenetre(bruit(seed, 20, 120), 0, 0, w, h, seed) + .05 * fenetre(bruit(seed + 1, 1, 5), 0, 0, w, h, seed), 0, 2)[..., None]
         m = masque_(P, w, h); dd = nd.distance_transform_edt(m > .5); a = a * (1 - .42 * np.exp(-dd / 4))[..., None]; lum = nd.gaussian_filter(m, 2); gy = np.gradient(lum, axis=0); a = a * (1 + 1.6 * np.clip(gy, -.12, .12))[..., None]; enreg(a, f'{d}/{nom}.png', m)
     q = random.Random(3); W, H = 480, 160
     bord = lambda n, x0, y0, x1, y1, am: [(x0 + (x1 - x0) * i / n + (q.uniform(-am, am) if y0 != y1 else 0), y0 + (y1 - y0) * i / n + (q.uniform(-am, am) if x0 != x1 else 0)) for i in range(n)]
-    P = poly(bord(7, 6, 7, 474, 5, 2.2) + bord(3, 474, 5, 471, 154, 2.6) + bord(7, 471, 154, 8, 155, 2.2) + bord(3, 8, 155, 6, 7, 2.6)); plaque('u_bois', (.72, .60, .44), 41, P, W, H, True)
+    P = cr([(10, 6, 1), (160, 4), (330, 7), (452, 5, 1), (474, 22, 1), (476, 90), (472, 154, 1), (300, 156), (120, 153), (7, 156, 1), (4, 80)]); plaque('u_argile', (.735, .545, .41), 41, P, W, H, False)
     # feuille du marais : longue feuille sechee, nervure au milieu, bouts ronges, trous de lien
     P = moins(cr([(4, 80), (14, 24), (60, 8), (160, 12), (300, 7), (420, 11), (464, 30), (476, 82), (462, 136), (400, 152), (250, 148), (120, 153), (40, 148), (12, 124)]), [rond(24, 80, 5), rond(456, 80, 5)]); plaque('u_feuille', (.62, .61, .43), 51, P, W, H, True)
     P = poly([(8, 10), (120, 5), (300, 9), (470, 6), (474, 80), (468, 152), (330, 155), (140, 150), (10, 154), (5, 90)]); plaque('u_ardoise', (.205, .225, .235), 61, P, W, H, False)

@@ -169,25 +169,35 @@ const Langue = (() => {
   const sonne = (g, l) => g === '=' ? 'hem' : TETE[g[0]] ? TETE[g[0]] + [...g.slice(1)].map(r => (l === 'A' ? SON : SONB)[r]).join('') : { '!': 'ma', '-': 'té', '+': 'ta', '?': 'hé', '~': 'chou', '>': 'na', 2: 'dja', 3: 'tri' }[g];
   const dit = (toks, l) => toks.map(t => sonne(t.g, l) + t.m.map(m => '-' + sonne(m, l)).join('')).join(' ');
 
-  /* ---------- trace. Deux ecritures baties a l'envers l'une de l'autre :
-     A, le four. Au couteau sur une planchette : un mat, et des entailles qui s'y greffent. Le MAT dit la sorte de mot, les BRANCHES le sujet ; chaque sujet a sa place sur le mat. Jamais d'entaille couchee : elle suivrait le fil et fendrait le bois.
-     B, le marais. Au stylet sur une feuille : un grand trait noue qui dit le SUJET, et une petite boucle, une queue, un toit pour la sorte de mot. Jamais de droite : elle couperait les nervures.
-     Trois signes sont passes du marais au four (EMPRUNT) : meme squelette des deux cotes, mais le sens a derive. Ce sont les faux amis.
-     C, le gue. A la craie, par des gens qui ont appris les deux : le mat du four a gauche, le noeud du marais a droite. */
-  const MAT = {                                                             // x0, y0, x1, y1, largeur : attaque large, sortie pointue
-    P: [[50, 0, 50, 66, 15], [49, 54, 25, 99, 10], [51, 54, 75, 99, 10]], C: [[50, 14, 50, 99, 15], [20, 66, 47, 98, 10], [80, 66, 53, 98, 10]], A: [[76, 0, 26, 99, 15], [92, 58, 70, 99, 9]],
-    K: [[50, 0, 35, 53, 12], [50, 0, 65, 53, 12], [35, 45, 50, 99, 12], [65, 45, 50, 99, 12]], L: [[50, 0, 12, 27, 11], [50, 0, 88, 27, 11], [50, 12, 50, 99, 15]],
+  /* ---------- trace. Une meme idee des deux cotes, deux mains opposees. Chaque signe = la SORTE de mot + le SUJET, et chacun des deux est un dessin :
+       sorte   quelqu'un : une tete (sur des epaules)   chose : posee sur un plateau   geste : va vers l'avant   coeur : garde au fond   lieu : sous un toit
+       sujet   eau, feu, main, bouche (dents), oeil, chemin, graine qui leve, pierres empilees, nuit
+     A, le four. Des tampons presses dans l'argile : des masses pleines, des angles, le sujet tantot en creux, tantot en relief. Jamais de courbe : elle s'ecaille a la cuisson.
+     B, le marais. Au stylet sur une feuille : un seul trait souple, d'epaisseur constante. Jamais de droite : elle couperait les nervures.
+     Trois signes du marais sont passes au four (EMPRUNT) : meme squelette, redresse, mais le sens a derive. Ce sont les faux amis.
+     C, le gue. A la craie : le cadre du four, le trait du marais dedans. */
+  const SORTE = {                                                           // m : masses ; b : la place du sujet ; s : -1 en creux, 1 en relief
+    P: { m: [[36, -8, 64, -8, 64, 18, 36, 18], [16, 25, 84, 25, 98, 103, 2, 103]], b: [20, 36, 60, 58], s: -1 }, C: { m: [[0, 84, 100, 84, 84, 103, 16, 103]], b: [11, 0, 78, 76], s: 1 }, A: { m: [[-4, 2, 64, 2, 108, 50, 64, 98, -4, 98]], b: [6, 17, 70, 66], s: -1 },
+    K: { m: [[-4, 42, 13, 42, 50, 82, 87, 42, 104, 42, 104, 54, 50, 108, -4, 54]], b: [21, -4, 58, 62], s: 1 }, L: { m: [[50, -10, 108, 31, -8, 31]], b: [11, 40, 78, 62], s: 1 },
   };
-  const BRANCHE = {
-    e: [[61, 68, 76, 30, 10], [91, 66, 76, 30, 10], [91, 66, 105, 28, 9]], f: [[48, 70, 6, 38, 13], [52, 70, 94, 38, 13], [48, 46, 20, 20, 10], [52, 46, 80, 20, 10]], m: [[53, 68, 77, 46, 12], [75, 50, 80, 8, 10], [76, 49, 106, 20, 10], [76, 47, 106, 68, 10]],
-    b: [[45, 48, 6, 22, 12], [45, 48, 6, 74, 12], [-3, 36, -5, 62, 9]], o: [[82, 14, 62, 45, 10], [82, 14, 102, 45, 10], [62, 42, 82, 76, 10], [102, 42, 82, 76, 10], ['.', 82, 45, 7]], c: [[-6, 20, 106, 70, 15]],
-    g: [[48, 72, 22, 46, 11], ['.', 15, 32, 13], [53, 52, 78, 22, 10]], p: [[62, 26, 104, 68, 12], [104, 26, 62, 68, 12]], n: [[47, 20, 8, 50, 12], [47, 44, 14, 78, 11], ['.', 80, 44, 10]],
+  const ZZ = y => ['~', 21, 0, y + 28, 18, y, 34, y + 28, 50, y, 66, y + 28, 82, y, 100, y + 28];
+  const SUJET = {                                                           // polygone ; '~', largeur, points : bande ; '-' : retire de la masse
+    e: [ZZ(12), ZZ(60)], f: [[50, -2, 68, 34, 84, 16, 102, 62, 80, 101, 20, 101, -2, 62, 16, 16, 32, 34], ['-', 50, 50, 67, 77, 50, 93, 33, 77]],
+    m: [[0, 16, 17, 16, 17, 52, 27, 52, 27, 0, 45, 0, 45, 52, 55, 52, 55, 0, 73, 0, 73, 52, 83, 52, 83, 16, 100, 16, 100, 76, 74, 101, 26, 101, 0, 76]],
+    b: [[0, 8, 100, 8, 100, 26, 83, 52, 67, 28, 50, 52, 33, 28, 17, 52, 0, 26], [0, 58, 18, 74, 82, 74, 100, 58, 100, 78, 80, 98, 20, 98, 0, 78]], o: [[-6, 50, 50, 4, 106, 50, 50, 96], ['-', 20, 50, 50, 25, 80, 50, 50, 75], [36, 50, 50, 38, 64, 50, 50, 62]],
+    c: [[0, 72, 28, 72, 28, 38, 60, 38, 60, 4, 100, 4, 100, 30, 84, 30, 84, 64, 52, 64, 52, 98, 0, 98]], g: [[50, 42, 78, 71, 50, 101, 22, 71], [45, 38, 6, 32, -4, 0, 38, 8], [55, 38, 94, 32, 104, 0, 62, 8]],
+    p: [[24, 2, 80, 6, 76, 44, 18, 44], [0, 56, 98, 54, 102, 98, 4, 100]], n: [[22, 2, 44, 26, 22, 50, 0, 26], [78, 2, 100, 26, 78, 50, 56, 26], [50, 52, 72, 76, 50, 100, 28, 76]],
   };
-  const EMPRUNT = {                                                         // les signes du marais, redresses au couteau
-    Pp: [[50, -6, 38, 8, 8], [50, -6, 62, 8, 8], [38, 7, 50, 24, 8], [62, 7, 50, 24, 8], [50, 24, 27, 41, 10], [50, 24, 73, 41, 10], [27, 38, 50, 58, 10], [73, 38, 50, 58, 10], [50, 55, 8, 76, 12], [50, 55, 92, 76, 12], [8, 72, 50, 100, 12], [92, 72, 50, 100, 12]],
-    Cm: [[6, 20, 24, 62, 10], [50, 2, 25, 62, 11], [50, 2, 75, 62, 11], [94, 20, 76, 62, 10], [6, 72, 48, 97, 10], [94, 72, 52, 97, 10]],
-    Ap: [[38, 6, 16, 27, 10], [38, 6, 60, 27, 10], [16, 24, 38, 46, 10], [60, 24, 38, 46, 10], [38, 43, 0, 68, 12], [38, 43, 76, 68, 12], [0, 64, 38, 96, 12], [76, 64, 38, 96, 12], [80, 2, 103, 50, 12], [103, 46, 74, 100, 10]],
+  const EMPRUNT = {                                                         // les signes du marais, redresses au tampon
+    Pp: [[50, -14, 65, 0, 50, 14, 35, 0], ['-', 50, -5, 55, 0, 50, 5, 45, 0], [50, 14, 77, 36, 50, 58, 23, 36], ['-', 50, 27, 61, 36, 50, 45, 39, 36], [50, 56, 101, 80, 50, 105, -1, 80], ['-', 50, 69, 74, 80, 50, 92, 26, 80]],
+    Cm: [['~', 15, 6, 62, 24, 18, 38, 52, 51, 6, 64, 52, 78, 18, 96, 62], ['~', 14, -2, 74, 24, 98, 76, 98, 102, 74]],
+    Ap: [[36, 2, 63, 24, 36, 46, 9, 24], ['-', 36, 15, 47, 24, 36, 33, 25, 24], [36, 44, 80, 72, 36, 101, -8, 72], ['-', 36, 58, 57, 72, 36, 87, 15, 72], ['~', 15, 76, 0, 103, 50, 78, 102]],
   };
+  const MQA = { '!': [[-2, 107, 102, 110, 102, 120, -2, 118]], '?': [[32, -27, 68, -27, 50, -12]], '~': [[-2, -12, 14, -27, 30, -12], [70, -12, 86, -27, 102, -12]], '>': [[34, 108, 66, 108, 50, 122]], 2: [[30, -27, 44, -27, 44, -13, 30, -13], [56, -27, 70, -27, 70, -13, 56, -13]], 3: [[17, -27, 31, -27, 31, -13, 17, -13], [43, -27, 57, -27, 57, -13, 43, -13], [69, -27, 83, -27, 83, -13, 69, -13]],
+    '=': [[-2, 4, 74, 4, 74, 62, 32, 62, 32, 42, 54, 42, 54, 24, -2, 24], [102, 98, 26, 98, 26, 74, 88, 74, 88, 20, 102, 20]], '-': [[-15, 43, -2, 43, -2, 57, -15, 57]], '+': [[102, 43, 115, 43, 115, 57, 102, 57]] };
+  const CADRE = {                                                           // le cadre du four, a la craie
+    P: [[37, -8, 63, -8], [63, -8, 62, 14], [62, 14, 38, 15], [38, 15, 37, -8], [16, 26, 84, 25], [16, 26, 0, 100], [84, 25, 100, 100]], C: [[-2, 84, 102, 83], [-2, 84, 16, 102], [16, 102, 84, 102], [84, 102, 102, 83]], A: [[-4, 4, 66, 2], [66, 2, 106, 50], [106, 50, 66, 98], [66, 98, -4, 97]],
+    K: [[-4, 48, 50, 106], [50, 106, 104, 48]], L: [[-8, 30, 50, -10], [50, -10, 108, 30]] }, DEDANS = { P: [20, 38, 60, 60], C: [12, 2, 76, 70], A: [2, 20, 76, 60], K: [18, -2, 64, 66], L: [12, 34, 76, 66] };
   const NOEUD = {
     e: [[2, 34, 12, 12, 28, 14, 42, 40, 58, 52, 74, 30, 88, 14, 98, 32], [14, 78, 28, 62, 46, 74, 62, 90, 84, 76, 88, 62]], f: [[48, 60, 58, 52, 52, 38, 36, 42, 28, 62, 42, 84, 68, 84, 84, 60, 74, 30, 54, 16, 58, 0]],
     m: [[4, 74, 4, 36, 16, 22, 27, 38, 30, 72, 34, 24, 50, 2, 65, 24, 67, 72, 73, 38, 86, 22, 97, 40, 90, 72]], b: [[22, 32, 8, 12, 4, 44, 22, 84, 56, 96, 90, 72, 96, 28, 80, 8, 74, 26], [54, 26, 42, 42, 54, 60]],
@@ -199,31 +209,34 @@ const Langue = (() => {
     P: [[50, -4, 60, 4, 56, 17, 44, 17, 40, 4, 50, -4]], C: [[4, 78, 20, 93, 52, 99, 82, 92, 97, 76]], A: [[78, 4, 98, 22, 101, 56, 88, 86, 58, 98]], K: [[50, 76, 63, 88, 58, 101, 42, 101, 37, 88, 50, 76]], L: [[6, 24, 2, 12, 26, 2, 62, 0, 96, 10, 100, 24]],
   }, CORPS = { P: [4, 28, 92, 70], C: [6, 0, 88, 66], A: [2, 14, 70, 70], K: [7, 0, 86, 68], L: [10, 28, 80, 70] };
   const f1 = v => Math.round(v * 10) / 10;
-  const entaille = ([x0, y0, x1, y1], w) => { const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.min(.3 * d, w * .9), nx = -uy * w / 2, ny = ux * w / 2; return `M${f1(x0)} ${f1(y0)}L${f1(x0 + ux * a + nx)} ${f1(y0 + uy * a + ny)}L${f1(x1)} ${f1(y1)}L${f1(x0 + ux * a - nx)} ${f1(y0 + uy * a - ny)}Z`; };
+  const bande = (w, p) => { const n = p.length / 2, g = [], d = []; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), u = (q, r) => { const x = p[2 * r] - p[2 * q], y = p[2 * r + 1] - p[2 * q + 1], h = Math.hypot(x, y) || 1; return [-y / h, x / h]; }, n1 = i ? u(a, i) : u(i, b), n2 = i < n - 1 ? u(i, b) : n1; let mx = n1[0] + n2[0], my = n1[1] + n2[1]; const k = w / Math.max(.7, mx * n1[0] + my * n1[1]) / 2; mx *= k; my *= k; g.push(p[2 * i] + mx, p[2 * i + 1] + my); d.unshift(p[2 * i] - mx, p[2 * i + 1] - my); } return g.concat(d); };
+  /* une masse tourne dans un sens, un creux dans l'autre : le remplissage fait le reste. Un rien de travers a chaque coin : c'est taille a la main */
+  const masse = (L_, bx, s) => L_.map(q => { let v = s; if (q[0] === '-') { v = -s; q = q.slice(1); } else if (q[0] === '~') q = bande(q[1], q.slice(2)); let ar = 0; const P = []; for (let i = 0; i < q.length; i += 2) { const h = Math.sin(q[i] * 12.9 + q[i + 1] * 7.3 + i) * 1.1; P.push([bx[0] + q[i] * bx[2] / 100 + h, bx[1] + q[i + 1] * bx[3] / 100 - h * .7]); } P.forEach((a, i) => { const b = P[(i + 1) % P.length]; ar += a[0] * b[1] - b[0] * a[1]; }); if (ar * v < 0) P.reverse(); return 'M' + P.map(a => f1(a[0]) + ' ' + f1(a[1])).join('L') + 'Z'; }).join('');
   function catmull(p) { const o = [], n = p.length / 2, fer = p[0] === p[2 * n - 2] && p[1] === p[2 * n - 1], P = i => { if (i < 0) i = fer ? n - 2 : 0; if (i >= n) i = fer ? 1 : n - 1; return [p[2 * i], p[2 * i + 1]]; };
     for (let i = 0; i < n - 1; i++) { const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)]; for (let k = 0; k < 7; k++) { const t = k / 7, q = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); o.push(q(0), q(1)); } }
     o.push(p[2 * n - 2], p[2 * n - 1]); return o; }
   const rondP = (x, y, r) => `M${f1(x - r)} ${f1(y)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0Z`;
-  const losange = (x, y, r) => `M${f1(x - r)} ${f1(y)}L${f1(x)} ${f1(y - r * 1.25)}L${f1(x + r)} ${f1(y)}L${f1(x)} ${f1(y + r * 1.25)}Z`;
   const alea = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5; return s - Math.floor(s) - .5; };
   function sillon(p, w, craie) {                                          // trait d'epaisseur egale ; la craie bave et saute
     const q = p.length === 4 ? catmull([p[0], p[1], (p[0] + p[2]) / 2, (p[1] + p[3]) / 2, p[2], p[3]]) : catmull(p), n = q.length / 2, a = [], b = [], s = Math.round(p[0] * 7 + p[1] * 3 + p[2]);
     for (let i = 0; i < n; i++) { const u = Math.max(0, i - 1), v = Math.min(n - 1, i + 1), dx = q[2 * v] - q[2 * u], dy = q[2 * v + 1] - q[2 * u + 1], d = Math.hypot(dx, dy) || 1, e1 = w / 2 * (craie ? 1 + .3 * alea(s + i * 2) : 1), e2 = w / 2 * (craie ? 1 + .3 * alea(s + i * 2 + 1) : 1); a.push(f1(q[2 * i] - dy / d * e1) + ' ' + f1(q[2 * i + 1] + dx / d * e1)); b.unshift(f1(q[2 * i] + dy / d * e2) + ' ' + f1(q[2 * i + 1] - dx / d * e2)); }
     const c = 'M' + a.join('L') + 'L' + b.join('L') + 'Z', L = 2 * n - 2; return craie ? c : c + (q[0] === q[L] && q[1] === q[L + 1] ? '' : rondP(q[0], q[1], w * .78) + rondP(q[L], q[L + 1], w * .62));
   }
-  /* m : 0 couteau, 1 stylet, 2 craie */
-  const trait = (segs, bx, w, m) => segs.map(s => { const X = v => bx[0] + v * bx[2] / 100, Y = v => bx[1] + v * bx[3] / 100, ec = Math.min(bx[2], bx[3]) / 100; if (s[0] === '.') return (m ? rondP : losange)(X(s[1]), Y(s[2]), s[3] * (m ? Math.max(.62, ec) : 1)); const n = s.length === 5 ? 4 : s.length, p = []; for (let i = 0; i < n; i++) p.push(i & 1 ? Y(s[i]) : X(s[i])); return m ? sillon(p, m === 2 ? w * .86 : w * .74, m === 2) : entaille(p, s[4] || w); }).join('');
-  const PL = [0, 0, 100, 100], MQA = { '!': [[16, 98, 4, 119], [44, 98, 32, 119], [72, 98, 60, 119], [98, 98, 88, 119]], '?': [[50, -26, 34, -4], [50, -26, 66, -4]], '~': [[2, -22, 14, -4], [27, -22, 14, -4], [73, -22, 86, -4], [98, -22, 86, -4]], '>': [[34, 100, 50, 121], [66, 100, 50, 121]], 2: [[38, -25, 38, -4], [62, -25, 62, -4]], 3: [[27, -25, 27, -4], [50, -25, 50, -4], [73, -25, 73, -4]], '=': [[30, 96, 30, 6], [30, 4, 10, 34], [70, 4, 70, 94], [70, 96, 90, 66]] },
+  /* m : 1 stylet, 2 craie */
+  const trait = (segs, bx, w, m) => segs.map(s => { const X = v => bx[0] + v * bx[2] / 100, Y = v => bx[1] + v * bx[3] / 100, ec = Math.min(bx[2], bx[3]) / 100; if (s[0] === '.') return rondP(X(s[1]), Y(s[2]), s[3] * Math.max(.62, ec)); const p = s.map((v, i) => i & 1 ? Y(v) : X(v)); return sillon(p, m === 2 ? w * .86 : w * .74, m === 2); }).join('');
+  const PL = [0, 0, 100, 100],
     MQB = { '!': [[2, 110, 22, 102, 48, 111, 74, 117, 98, 106]], '?': [[36, -8, 38, -22, 52, -25, 62, -15, 52, -6]], '~': [[2, -8, 14, -20, 28, -10], [72, -8, 84, -20, 98, -10]], '>': [[34, 102, 40, 116, 52, 119, 62, 114, 66, 102]], 2: [[37, -5, 41, -14, 37, -23], [60, -5, 64, -14, 60, -23]], 3: [[26, -5, 30, -14, 26, -23], [48, -5, 52, -14, 48, -23], [70, -5, 74, -14, 70, -23]], '=': [[8, 74, 34, 84, 50, 50, 66, 18, 93, 30], [8, 30, 34, 18, 50, 50, 66, 84, 93, 74]] };
   const cache = {};
   /* part : 'f' sorte de mot seule, 'r' sujet seul */
   function chemin(g, l, part) {
-    const k = g + l + (part || ''); if (cache[k]) return cache[k]; const mf = l === 'A' ? 0 : l === 'B' ? 1 : 2, D = l === 'A' ? MQA : MQB, r = g.slice(1); let d = '';
-    if (g === '-' || g === '+') d = (mf ? rondP : losange)(g === '-' ? -8 : 108, 50, 7); else if (isMark(g)) d = trait(D[g], PL, g === '=' ? 14 : 10, mf);
-    else if (l === 'A' && !part && EMPRUNT[g]) d = trait(EMPRUNT[g], PL, 10, 0);
-    else if (l === 'A') { const deux = r.length > 1; if (part !== 'r') d += trait(MAT[g[0]], PL, 14, 0); if (part !== 'f') d += deux ? trait(BRANCHE[r[0]], [6, -10, 94, 74], 8, 0) + trait(BRANCHE[r[1]], [6, 34, 94, 74], 8, 0) : trait(BRANCHE[r], PL, 10, 0); }
-    else if (l === 'B' || EMPRUNT[g]) { const b = CORPS[g[0]]; if (part !== 'r') d += trait(QUEUE[g[0]], PL, 10, mf); if (part !== 'f') d += r.length > 1 ? trait(NOEUD[r[0]], [b[0], b[1], b[2], b[3] * .46], 8.4, mf) + trait(NOEUD[r[1]], [b[0] + b[2] * .16, b[1] + b[3] * .56, b[2] * .68, b[3] * .46], 8.4, mf) : trait(NOEUD[r], b, 10.5, mf); }
-    else { if (part !== 'r') d += trait(MAT[g[0]].map(s => s.slice(0, 4)), [-8, 0, 58, 100], 10.5, 2); if (part !== 'f') d += r.length > 1 ? trait(NOEUD[r[0]], [48, 0, 58, 44], 8.5, 2) + trait(NOEUD[r[1]], [48, 55, 58, 44], 8.5, 2) : trait(NOEUD[r], [46, 20, 62, 62], 10, 2); }
+    const k = g + l + (part || ''); if (cache[k]) return cache[k]; const m = l === 'B' ? 1 : 2, r = g.slice(1); let d = '';
+    const noeud = (b, w) => r.length > 1 ? trait(NOEUD[r[0]], [b[0], b[1], b[2], b[3] * .46], w * .8, m) + trait(NOEUD[r[1]], [b[0] + b[2] * .16, b[1] + b[3] * .56, b[2] * .68, b[3] * .46], w * .8, m) : trait(NOEUD[r], b, w, m);
+    if (l === 'A') {
+      if (isMark(g)) d = masse(MQA[g], PL, 1); else if (!part && EMPRUNT[g]) d = masse(EMPRUNT[g], PL, 1);
+      else { const o = SORTE[g[0]], b = part === 'r' ? [8, 8, 84, 84] : o.b, v = part === 'r' ? 1 : o.s; if (part !== 'r') d += masse(o.m, PL, 1); if (part !== 'f') d += r.length > 1 ? masse(SUJET[r[0]], [b[0] + 4, b[1] - 1, b[2] - 8, b[3] * .46], v) + masse(SUJET[r[1]], [b[0] + 4, b[1] + b[3] * .54, b[2] - 8, b[3] * .46], v) : masse(SUJET[r], b, v); }
+    } else if (g === '-' || g === '+') d = rondP(g === '-' ? -8 : 108, 50, 7); else if (isMark(g)) d = trait(MQB[g], PL, g === '=' ? 14 : 10, m);
+    else if (l === 'B' || EMPRUNT[g]) { if (part !== 'r') d += trait(QUEUE[g[0]], PL, 10, m); if (part !== 'f') d += noeud(CORPS[g[0]], 10.5); }
+    else { if (part !== 'r') d += trait(CADRE[g[0]], PL, 9.5, 2); if (part !== 'f') d += noeud(part ? [14, 14, 72, 72] : DEDANS[g[0]], 9.5); }
     return cache[k] = d;
   }
   /* ce qu'on sait lire en l parce qu'on l'a appris en m : les marques, les emprunts, les composes du gue ; le gue lui-meme melange les deux */

@@ -58,7 +58,7 @@ const Scenes = (() => {
     yield obj('braise', .8, 0);
     yield pers('tam', .8, 1); yield va('braise', .62, 0); yield dit('orda', { s: 'enfant' }, 'offre', 'Une fillette en bonnet sort de derrière le four. La femme lui pose la main sur la tête.', ['enfant']);
     yield dit('tam', F(null, 'moi', 'enfant'), 'moi', 'La fillette se redresse et se montre à son tour, vexée qu’on parle à sa place.', ['moi', 'enfant']);
-    yield nar('Quand la fillette dit « moi », c’est d’elle qu’elle parle. Et regarde les signes pour les gens : ils tiennent tous sur deux jambes.');
+    yield nar('Quand la fillette dit « moi », c’est d’elle qu’elle parle. Et regarde les signes pour les gens : ils ont tous une tête sur des épaules.');
     yield dit('orda', F(null, 'toi', 'passeur'), 'toi', 'La femme montre ton sac, puis le pont en bas, puis toi.', ['toi', 'passeur']);
     yield dit('orda', F('vouloir', 'enfant', 'braise'), 'repos', 'Un vent froid descend des terrasses. La fillette souffle dans ses doigts et lorgne le pot de braises.', ['vouloir', 'enfant']);
     yield po('tam', 'peine');
@@ -297,7 +297,7 @@ const Scenes = (() => {
     yield decor('hameau'); yield { k: 'titre', t: 'Le hameau du gué', s: 'L’après-midi, deux heures de marche en amont' };
     yield pers('nahe', .5, 1.12); yield nar('Au-dessus du barrage, il y a un hameau dont personne ne t’avait parlé, ni au four ni au marais. Murs en brique, toits en roseau. L’eau sort chaude du sol.');
     yield dit('nahe', F(null, 'moi', 'milieu'), 'moi', 'Une femme montre sa manche rouge, sa manche verte, puis les gens derrière elle. Ils sont tous habillés moitié-moitié.', ['moi', 'milieu']);
-    yield nar('Un mât du four, des boucles du marais, et deux dessins dans un seul signe : l’eau et le feu. Ici, on mélange.');
+    yield nar('Le cadre est celui du four, le dessin dedans celui du marais. Et il y en a deux dans un seul signe : l’eau et le feu. Ici, on mélange.');
     yield obj('soupe', .22, .02); yield dit('nahe', F('donner', 'moi', 'soupe'), 'offre', 'Elle te tend un bol de quelque chose de très chaud avec des herbes dedans.', ['donner', 'moi', 'soupe']);
     yield dit('nahe', F('donner', 'milieu', 'soupe'), 'joie', 'Derrière elle, on remplit d’autres bols et on les fait passer. Tu n’as pas le droit de refuser le deuxième.', ['donner', 'milieu', 'soupe']); yield dit('nahe', F('voir', 'toi', 'source'), 'toi', 'Elle montre le bassin qui fume entre les pierres.', ['voir', 'toi', 'source']);
     yield dit('nahe', F('aller', 'moi', 'source'), 'repos', 'Elle va s’asseoir au bord et y met les pieds.', ['aller', 'moi', 'source']); yield nar('Elle s’appelle Nahé. Quand quelqu’un arrive au hameau, il doit inventer des mots. Les enfants jugent. Ils sont sévères.'); yield ote('soupe');
