@@ -1,0 +1,15 @@
+/* Coût processeur par image, processeur bridé x6 (ordre de grandeur d'un téléphone d'entrée de gamme), et durée d'ouverture d'une pièce.
+   Le GPU n'est pas mesuré : les dessins WebGL sont rendus vides. node test/perf.js */
+const { chromium } = require('playwright'), path = require('path');
+(async () => {
+  const b = await chromium.launch({ args: ['--enable-precise-memory-info'] }), p = await b.newPage({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2 });
+  await p.addInitScript(() => { const g = WebGLRenderingContext.prototype; window.appels = 0; g.drawArrays = g.drawElements = () => { appels++; }; const R = requestAnimationFrame.bind(window); window.lot = 0; window.requestAnimationFrame = f => { window.der = f; return lot ? 0 : R(f); }; });
+  await p.goto('file://' + path.resolve(__dirname, '../game/index.html')); await p.waitForFunction(() => document.body.classList.contains('pret'));
+  const etalon = () => p.evaluate(() => { const t = performance.now(); let x = 0; for (let i = 0; i < 6e7; i++) x += i % 7; return performance.now() - t; }); await etalon(); const e0 = await etalon();
+  const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: 6 }); console.log('bridage réel constaté : x' + ((await etalon()) / e0).toFixed(1));
+  const mesure = async n => { const r = await p.evaluate(async () => { CQR.cpu = CQR.n = CQR.worst = 0; CQR.on = true; appels = 0; const d = []; let l = 0, gc = 0, pm = 0; await new Promise(ok => { const t0 = performance.now(); (function f(t) { if (l) d.push(t - l); l = t; const m = performance.memory.usedJSHeapSize; if (m < pm) gc++; pm = m; t - t0 < 2500 ? requestAnimationFrame(f) : ok(); })(t0); }); CQR.on = false; await new Promise(ok => setTimeout(ok, 30)); lot = 1; await new Promise(ok => setTimeout(ok, 40)); const f0 = der, a0 = appels; let t1 = performance.now(), tt = t1; for (let i = 0; i < 400; i++) f0(tt += 8.3); const enLot = (performance.now() - t1) / 400; lot = 0; requestAnimationFrame(f0); d.sort((a, b) => a - b); return { moyen: +enLot.toFixed(2), pire: +CQR.worst.toFixed(1), median: +d[d.length >> 1].toFixed(1), p99: +d[d.length * .99 | 0].toFixed(1), dessins: +((appels - 0) / (CQR.n + 401)).toFixed(1), gc }; }); console.log(n.padEnd(10), JSON.stringify(r)); return r; };
+  await mesure('maison'); let pire = 0;
+  for (const id of ['cuisine', 'ecluse', 'bal', 'noel', 'atelier', 'quai', 'tournee', 'panne', 'grenier', 'octobre', 'reste']) {
+    const o = await p.evaluate(async id => { const S = CQR.VIDE(); S.pro = 1; for (const x of ROOMS) { if (x.id === id) break; S.d[x.id] = 1; } CQR.S = S; const t = performance.now(); await CQR.ouvrir(id); return Math.round(performance.now() - t); }, id); await p.waitForTimeout(900); pire = Math.max(pire, (await mesure(id)).moyen); console.log('           ouverture sous le voile', o, 'ms'); }
+  console.log(pire < 8.3 ? 'BON : sous les 8,3 ms d\'une image à 120 Hz' : 'TROP LENT', pire); await b.close(); process.exit(pire < 8.3 ? 0 : 1);
+})();

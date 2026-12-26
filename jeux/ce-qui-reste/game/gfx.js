@@ -27,7 +27,7 @@ const G = (() => {
     if(m<.99){vec4 b=texture2D(T,p,3.6);c=mix(b,c,m);
       float e=mix(smoothstep(.62,.18,r+(n-.5)*.5),1.,m);
       c.rgb=mix(mix(A,vec3(1.),.45)*c.a,c.rgb,.42+.58*m)*e;c.a*=e;}
-    vec2 q=min(p,1.-p);c*=smoothstep(0.,.03,min(q.x,q.y));
+    vec2 q=min(p,1.-p);float z=min(q.x,q.y);c*=mix(smoothstep(0.,.16,z),smoothstep(0.,.012,z),smoothstep(.55,.95,c.a));
     if(nuit>0.){float d=distance(p,L.xy);float f=L.z*exp(-d*d*15.);c.rgb*=mix(vec3(1.),vec3(.17,.15,.25)+vec3(1.10,.82,.48)*f,nuit);}
     gl_FragColor=c*al;}`;
   const SVS = 'attribute vec2 a;attribute vec2 u;attribute vec4 k;uniform vec2 V;varying vec2 v;varying vec4 c;void main(){v=u;c=k;gl_Position=vec4(a.x/V.x*2.-1.,1.-a.y/V.y*2.,0.,1.);}';

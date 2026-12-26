@@ -57,7 +57,7 @@ const lum = new Float32Array(13);
 const ouvert = x => !S.d[x.id] && x.need.every(n => S.d[n]);
 const dispo = () => ROOMS.filter(ouvert);
 const dansFen = i => { const L = ROOMS.filter(x => x.win === i); return L.find(ouvert) || L.filter(x => S.d[x.id]).pop() || null; };
-function rect(i) { const c = CELL[i]; if (!c) return [-2.2, 7.62, 4.4, 1.55]; return [CX[c[0]] - 1.1, ZR(c[1]) * .99 - .1, 2.2, 1.72]; }
+function rect(i) { const c = CELL[i]; if (!c) return [-2.2, 7.62, 4.4, 2.05]; return [CX[c[0]] - 1.1, ZR(c[1]) * .99 - .1, 2.2, 1.72]; }
 const HX = v => V.hx + v * V.hu, HY = v => V.hy - (v - 4.72) * V.hu;
 async function maison0() {
   await Promise.all([G.bg('maison_eteinte'), G.bg('maison_allumee')]); room = st = scene = null; revoir = false; P = []; V.red = 1; G.place(); $('marques').textContent = ''; Snd.pluie(0); Snd.lieu('maison', progres()); document.body.classList.remove('nuit');
@@ -85,7 +85,7 @@ const prologue = () => fondu(async () => { await present(); dire(PROLOGUE, () =>
 /* ------------------------------------------------------------------ dialogue, dans le salon d'aujourd'hui */
 async function present(claire) {
   await G.bg('salon'); room = null; st = null; V.red = 1; G.place(); scene = 'present'; setCam('iso', 'salon'); bgN = 'salon'; tA = hex('#e9d9ea'); tB = hex('#a58fb8'); fA = tA.slice(); fB = tB.slice(); net = netT = .55 + .45 * progres(); document.body.classList.remove('nuit'); Snd.pluie(0);
-  P = [{ n: 'suz82', p: [-.15, .15, 0], s: 1.12, dq: 'S' }, { n: 'camille', p: [1.35, -.35, 0], s: .92, dq: 'C' }]; if (claire) P.push({ n: 'claire59', p: [-1.3, -1.15, 0], s: .95, dq: 'K' }); P.forEach(o => { o.x = X(o.p); o.y = Y(o.p); }); $('marques').textContent = ''; mode('parole');
+  P = [{ n: 'suz82', p: [-.15, .15, 0], s: 1.12, dq: 'S' }, { n: 'camille', p: [1.35, -.35, 0], s: .92, dq: 'C' }]; if (claire) P.push({ n: 'claire59', p: [-1.3, -1.15, 0], s: .95, dq: 'K' }); P.forEach(o => { [o.x, o.y, o.k] = cible(o); }); $('marques').textContent = ''; mode('parole');
 }
 const QUI = { S: 'Suzanne', C: 'Toi', K: 'Claire, ta mère', N: '', X: 'La voix' };
 let dL = [], dI = 0, dF = null, dT = 0;
@@ -203,7 +203,7 @@ function panneau() {
   else if (st.type === 'geste') { I.hidden = true; $('aide').hidden = $('ok').hidden = true; const D = el('div', 'duo'); st.opts.forEach(([k, t]) => { const e = el('button', 'rendre', t); e.onclick = () => geste(k); D.append(e); }); Z.append(D); $('consigne').textContent = typo(st.texte); }
   if (!I.hidden) indices(); pret();
 }
-function cadrer() { const b = $('bas'); if (!st && !revoir) return; const nT = st && tab() ? P.filter(o => !o.fixe && !o.temoin && horsJeu(o)).length : 0; let top = V.bas + (st && tab() ? V.court ? (nT > 6 ? 108 : 60) : nT > 6 ? 138 : 74 : 8); rects = {}; b.classList.toggle('perce', !!st && st.type === 'grenier' && !revoir); if (st && st.type === 'paire') top = V.bas - 34; const libre = st && !revoir && (st.type === 'choix' || st.type === 'geste'); b.style.top = libre ? 'auto' : top + 'px'; }
+function cadrer() { const b = $('bas'); if (!st && !revoir) return; const nT = st && tab() ? P.filter(o => !o.fixe && !o.temoin && horsJeu(o)).length : 0; let top = V.bas + (st && tab() ? V.court ? (nT > 6 ? 113 : 64) : nT > 6 ? 138 : 74 : 8); rects = {}; b.classList.toggle('perce', !!st && st.type === 'grenier' && !revoir); if (st && st.type === 'paire') top = V.bas - 34; const libre = st && !revoir && (st.type === 'choix' || st.type === 'geste'); b.style.top = libre ? 'auto' : top + 'px'; }
 function indices(neuf) {
   const I = $('indices'); I.textContent = ''; const D = dec(), vis = clues.filter(c => c.tour === undefined), L = D.map(i => vis.find(c => c.id === i)).filter(Boolean).reverse();
   const reste = vis.length - L.length; if (reste > 0) I.append(el('li', 'vide', L.length ? `Encore ${reste} ${reste > 1 ? 'choses' : 'chose'} à trouver dans la scène.` : 'Touche ce qui brille pour trouver des indices.'));
@@ -447,7 +447,7 @@ function dessineMaison(dt) {
   const w = 7.8 * V.hu, h = 10.4 * V.hu, x = V.hx - w / 2, y = HY(4.72 + 5.2); if (!G.TEX.maison_eteinte || !G.TEX.maison_allumee) return; const c = G.rgba(1, 1, 1, 1);
   G.spr(ATLAS.glow, V.hx, V.hy + h * .1, w * .8, G.rgba(.22, .14, .16, 0)); G.flush(); G.part(x, y, w, h, 0, 0, 1, 1, c); G.flush(G.TEX.maison_eteinte);
   for (let i = 0; i < 12; i++) { const R = dansFen(i); let l = !R ? 0 : ouvert(R) ? .40 + .34 * Math.sin(tm * 2.6 + i) : 1; if (!S.pro) l = i ? 0 : .4 + .34 * Math.sin(tm * 2.6); if (R && ouvert(R) && ROOMS.some(q => q.win === i && S.d[q.id])) l = .62 + .36 * Math.sin(tm * 4); lum[i] = ease(lum[i], l, dt, 3); if (lum[i] < .01) continue; const r = rect(i), X0 = HX(r[0]), Y0 = HY(r[1] + r[3]), k = lum[i];
-    if (i === 8) { for (let j = 0; j < 8; j++) { const z0 = r[1] + r[3] * j / 8, z1 = z0 + r[3] / 8, hw = 3.45 * (1 - (j + .5) / 8 * .74); G.part(HX(-hw), HY(z1), hw * 2 * V.hu, HY(z0) - HY(z1), (HX(-hw) - x) / w, (HY(z1) - y) / h, (HX(hw) - x) / w, (HY(z0) - y) / h, G.rgba(k, k, k, k)); } continue; }
+    if (i === 8) { for (let j = 0; j < 16; j++) { const z0 = r[1] + r[3] * j / 16, z1 = z0 + r[3] / 16, hw = 3.45 * (1 - (j + .5) / 16 * .97); G.part(HX(-hw), HY(z1), hw * 2 * V.hu, HY(z0) - HY(z1), (HX(-hw) - x) / w, (HY(z1) - y) / h, (HX(hw) - x) / w, (HY(z0) - y) / h, G.rgba(k, k, k, k)); } continue; }
     G.part(X0, Y0, r[2] * V.hu, r[3] * V.hu, (X0 - x) / w, (Y0 - y) / h, (X0 + r[2] * V.hu - x) / w, (Y0 + r[3] * V.hu - y) / h, G.rgba(k, k, k, k)); }
   G.flush(G.TEX.maison_allumee);
   if (echoFx) { const f = clamp((tm - echoFx.t) / 1.5, 0, 1), A = rect(echoFx.de), B = rect(echoFx.a), ax = HX(A[0] + A[2] / 2), ay = HY(A[1] + A[3] / 2), bx = HX(B[0] + B[2] / 2), by = HY(B[1] + B[3] / 2); for (let i = 0; i < 26; i++) { const t = i / 26; if (t > f) break; const u = 1 - t, mx = (ax + bx) / 2 + 40, my = Math.min(ay, by) - 40, px = u * u * ax + 2 * u * t * mx + t * t * bx, py = u * u * ay + 2 * u * t * my + t * t * by; G.spr(ATLAS.glow, px, py, 9 + 3 * Math.sin(tm * 6 + i), G.rgba(1, .72, .34, 0)); } if (f >= 1) { const r = (tm - echoFx.t - 1.5); G.spr(ATLAS.ring, bx, by, (B[2] * .5 + r * .25) * V.hu, G.rgba(.9 / (1 + r * 2), .65 / (1 + r * 2), .3 / (1 + r * 2), 0)); } }
