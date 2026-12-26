@@ -7,7 +7,7 @@ ROWS, COLS, HX = 11, 6, 1.6
 HY = HX * .8660254
 RIV = [3, 2, 3, 3, 3, 2, 2, 1, 2, 2, 3]
 TILT, PX = 58, 88                       # hauteur de camera, pixels par unite
-W, H, CY = 10.9, 19.0, .45              # cadre de la vallee ; CY = decalage vertical du centre
+W, H, CY = 10.9, 20.4, 1.1             # cadre de la vallee ; CY = centre vertical
 S58, C58 = math.sin(math.radians(TILT)), math.cos(math.radians(TILT))
 
 
@@ -28,7 +28,19 @@ def catmull(p, n=14):
     return o + [p[-1]]
 
 
-RC = catmull(RP)
+def lisse(p, n=110):
+    """adoucit le trace en gardant les extremites : meandres au lieu de zigzags"""
+    for _ in range(n):
+        p = [p[0]] + [((a[0] + 2 * b[0] + c[0]) / 4, (a[1] + 2 * b[1] + c[1]) / 4) for a, b, c in zip(p, p[1:], p[2:])] + [p[-1]]
+    return p
+
+
+RC = lisse(catmull(RP))
+
+
+def rz(y):
+    """niveau de l'eau : pente douce, puis cascade dans la montagne"""
+    return -.095 + .085 * (y + 7.5) + sm(7.4, 8.2, y) * .8 + sm(8.0, 9.0, y) * .7
 
 
 def rdist(x, y):
@@ -43,16 +55,19 @@ def sm(a, b, x):
 def height(x, y, detail=True):
     d = rdist(x, y)
     z = -.16 + .16 * sm(.22, .5, d) + .60 * max(0, d - .9) ** 1.12 * .52 + .085 * (y + 7.5)
-    m = sm(7.3, 9.0, y)
+    m = sm(7.0, 8.9, y)
     if m > 0:
-        z += m * (1.3 + 2.6 * abs(noise.fractal(Vector((x * .42 + 3, y * .3, 1.7)), .8, 2.1, 4)) + .9 * (1 - abs(math.sin(x * .9 + .6))) + .10 * d * d) * sm(.1, 1.6, d + .25)
+        r = 1 - abs(noise.noise(Vector((x * .62 + 3, y * .5, 1.7)))) * 2
+        r2 = 1 - abs(noise.noise(Vector((x * 1.7, y * 1.3, 5.1)))) * 2
+        pic = .9 + 1.7 * r * r + .4 * r2 + .16 * abs(x)
+        z = z * (1 - m) + (rz(y) - .07 + (pic * m * 1.15) * sm(.25, 1.7, d) + .1 * m) * m + (.25 * d * m * (1 - m))
     if detail:
         z += .10 * noise.noise(Vector((x * .8, y * .8, 0))) * sm(.5, 1.4, d) + .025 * noise.noise(Vector((x * 4, y * 4, 3)))
     return z
 
 
 def screen(x, y, z):
-    return x, y * S58 + z * C58 - CY
+    return x, y * S58 + z * C58 
 
 
 def reset(samples=32, transparent=True):

@@ -6,11 +6,11 @@ from commun import *
 OUT, WHAT = sys.argv[sys.argv.index("--") + 1:][:2]
 mask = WHAT == "masque"
 se = 1 if mask else int(WHAT)
-s = reset(8 if mask else 72)
+s = reset(8 if mask else int(os.environ.get('SPP', 64)))
 light(se)
 camera(W, H, 0, CY)
-X0, X1, Y0, Y1, BOT = -5.2, 5.2, -7.75, 9.0, -4.25
-GRASS = [("#7fae4a", "#5f9440"), ("#8aa844", "#6b9140"), ("#b8963e", "#93803a"), ("#e6edf6", "#cfdbea")][se]
+X0, X1, Y0, Y1, BOT = -5.2, 5.2, -7.75, 9.3, -4.25
+GRASS = [("#86a04e", "#5d8246"), ("#97984a", "#6b7f3e"), ("#b08a42", "#8a6c38"), ("#c9d2de", "#b3c1d3")][se]
 g = bpy.data.materials.new("sol")
 g.use_nodes = True
 nt, L = g.node_tree, g.node_tree.links
@@ -32,7 +32,7 @@ n2 = nt.nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value, n2.in
 L.new(n2.outputs["Fac"], bp.inputs["Height"]); L.new(bp.outputs["Normal"], b.inputs["Normal"])
 NX, NY = 260, 420
 A, B_ = Vector(srgb(GRASS[0])), Vector(srgb(GRASS[1]))
-ROCK, ROCK2, SAND, SNOW, HIGH = Vector(srgb("#8d8478")), Vector(srgb("#6a625e")), Vector(srgb("#b79f74")), Vector((.86, .9, .97)), Vector(srgb(["#7f9a55", "#8b9650", "#a07c3f", "#dfe7f2"][se]))
+ROCK, ROCK2, SAND, SNOW, HIGH = Vector(srgb("#8d8478")), Vector(srgb("#6a625e")), Vector(srgb("#b79f74")), Vector((.66, .70, .78)), Vector(srgb(["#7d8f56", "#8d8a52", "#94703f", "#c4cfdd"][se]))
 v, f, col = [], [], []
 Z = {}
 for j in range(NY + 1):
@@ -53,9 +53,9 @@ for j in range(NY + 1):
         c = c.lerp(HIGH, sm(3.5, 7, y) * .7)
         d = rdist(x, y)
         c = c.lerp(SAND if se < 3 else SNOW * .9, (1 - sm(.36, .62, d + q * .12)) * .9)
-        r = sm(.75, 1.5, sl + q * .3) * sm(6.6, 8.2, y + q)
+        r = sm(.7, 1.3, sl + q * .3) * sm(6.6, 8.0, y + q)
         c = c.lerp(ROCK.lerp(ROCK2, sm(-.2, .3, q)), r)
-        sn = sm(*([(1.9, 2.7), (2.5, 3.4), (2.0, 2.9), (-9, -8)][se]), z + q * .4) * (1 - sm(1.4, 2.4, sl) * .8)
+        sn = sm(*([(2.4, 3.2), (3.1, 3.9), (2.7, 3.5), (-9, -8)][se]), z + q * .4) * (1 - sm(1.4, 2.4, sl) * .8)
         c = c.lerp(SNOW, sn * (1 if se < 3 else .55))
         col.append((*c, 1))
     if j < NY:
@@ -92,15 +92,52 @@ if not mask:
         x, z = random.uniform(X0 + .2, X1 - .2), random.uniform(BOT + .2, -.6)
         r = random.uniform(.03, .11)
         blob((x, Y0 - .005, z), (r * 1.4, r * .5, r), random.choice(st), i, .2, 1.5, 2)
+    # herbes, fleurs, cailloux semes hors du lit
+    rn = random.Random(8)
+    def touffe(m, n, h, r, w):
+        vv, ff = [], []
+        for i in range(n):
+            t, q = i * 6.283 / n + rn.random(), r * rn.random()
+            x, y, a = math.cos(t) * q, math.sin(t) * q, rn.uniform(0, 3.14)
+            k = len(vv); hh = h * rn.uniform(.6, 1.1)
+            vv += [(x - math.cos(a) * w, y - math.sin(a) * w, 0), (x + math.cos(a) * w, y + math.sin(a) * w, 0), (x + math.cos(t) * hh * .4, y + math.sin(t) * hh * .4, hh)]
+            ff.append((k, k + 1, k + 2))
+        o = mesh(vv, ff, m, False); o.location = (0, 0, -60); return o.data
+    hb = [["#86a84f", "#638a45", "#9cb25a"], ["#a09f50", "#6f8540", "#b3a75c"], ["#b98d42", "#9a7236", "#c7a052"], ["#a99c80", "#8a8068", "#c4baa0"]][se]
+    T = [touffe(mat(h, .9), 11, .075, .09, .013) for h in hb for _ in range(3)]
+    FL = [touffe(mat(h, .7), 6, .06, .12, .024) for h in [["#f3ead0", "#e6b83e", "#d98aa0"], ["#d8583c", "#f0e6c8", "#7f86c4"], ["#c65a32", "#8a4a2c", "#d99a3a"], ["#ffffff"] * 3][se]]
+    st2 = [mat(h, .9, bump=.4, snow=.6 if se == 3 else 0) for h in ("#9b9284", "#7d766d")]
+    PI = []
+    for i in range(6):
+        o2 = blob((0, 0, -60), (1, .8, .7), st2[i & 1], i, .3, 1.4, 2); PI.append(o2.data)
+    def pose(d, x, y, z, k):
+        o2 = bpy.data.objects.new("h", d); o2.location = (x, y, z); o2.scale = (k, k, k); o2.rotation_euler = (0, 0, rn.random() * 6.28)
+        bpy.context.collection.objects.link(o2)
+    for i in range([17000, 17000, 15000, 4000][se]):
+        x, y = rn.uniform(X0 + .09, X1 - .09), rn.uniform(Y0 + .06, 7.9)
+        d = rdist(x, y)
+        if d < .56: continue
+        q = noise.noise(Vector((x * .9, y * .9, 4)))
+        if q < -.15 and rn.random() < .8: continue
+        z = height(x, y)
+        if q > .12 and rn.random() < [.3, .16, .1, 0][se]: pose(rn.choice(FL) if rn.random() < .25 else FL[int((q * 9) % 3)], x, y, z, rn.uniform(.6, 1.1))
+        else: pose(rn.choice(T), x, y, z, rn.uniform(.6, 1.25))
+    for i in range(420):
+        x, y = rn.uniform(X0 + .1, X1 - .1), rn.uniform(Y0 + .1, 8.6)
+        d = rdist(x, y)
+        near = .44 < d < .66
+        if d < .44 or (not near and rn.random() < (.75 if y < 6.6 else .25)): continue
+        pose(rn.choice(PI), x, y, height(x, y), rn.uniform(.03, .09) * (1 if y < 6.6 else 1.6))
 # ------------------------------------------------ riviere
-wm = mat("#ffffff", emit=3) if mask else mat(["#3f97a8", "#3b93a5", "#3d8293", "#b9d3e2"][se], .12 if se < 3 else .45, ["#2c7f95", "#2a7a90", "#2f6f82", "#d9e8f2"][se], 2.2, .25, 7)
+wm = mat("#ffffff", emit=3) if mask else mat(["#5b9d9a", "#4c8f92", "#4f8083", "#93b4c6"][se], .12 if se < 3 else .45, ["#3c7f85", "#33747c", "#3a666e", "#b7cfdd"][se], 2.2, .25, 7)
 vv, ff = [], []
-for i, (x, y) in enumerate(RC):
-    a0, b0 = RC[max(0, i - 1)], RC[min(len(RC) - 1, i + 1)]
+RC2 = [p for p in RC if p[1] < 8.75]
+for i, (x, y) in enumerate(RC2):
+    a0, b0 = RC2[max(0, i - 1)], RC2[min(len(RC2) - 1, i + 1)]
     t = Vector((b0[0] - a0[0], b0[1] - a0[1])).normalized()
-    w = .50 + .05 * noise.noise(Vector((y, 0, 0)))
+    w = .43 + .16 * noise.noise(Vector((y * .9, 0, 0)))
     y = max(y, Y0 + .002)
-    z = -.095 + .085 * (y + 7.5) + (sm(7.3, 9, y) * 1.1)
+    z = rz(y)
     vv += [(x - t.y * w, max(Y0 + .002, y + t.x * w), z), (x + t.y * w, max(Y0 + .002, y - t.x * w), z)]
     if i:
         k = i * 2
@@ -108,10 +145,10 @@ for i, (x, y) in enumerate(RC):
 mesh(vv, ff, wm)
 # chute dans la coupe
 x, y = RC[-1]
-yy = Y0 - .012
+yy = Y0 - .05
 cw = .46
 xs = [p for p in RC if p[1] > Y0][-1][0]
-mesh([(xs - cw, yy, -.12), (xs + cw, yy, -.12), (xs + cw * .8, yy, BOT * .97), (xs - cw * .8, yy, BOT * .97)], [(0, 1, 2, 3)], wm)
+mesh([(xs - cw, yy, -.12), (xs + cw, yy, -.12), (xs + cw * .8, yy, BOT), (xs - cw * .8, yy, BOT)], [(0, 1, 2, 3)], wm)
 if mask:
     m0 = mat("#000000")
     o.data.materials.clear(); o.data.materials.append(m0)
@@ -125,8 +162,8 @@ if mask:
     for r in range(ROWS):
         for c in range(COLS):
             tx, ty = tile(r, c)
-            sx, sy = screen(tx, ty, height(tx, ty, False) if c != RIV[r] else -.095 + .085 * (ty + 7.5))
+            sx, sy = screen(tx, ty, height(tx, ty, False) if c != RIV[r] else rz(ty))
             J.append([round(sx, 3), round(sy, 3)])
     fr = [screen(0, Y0, -.28 + (BOT + .28) * (k + .5) / 7)[1] for k in range(7)]
-    json.dump(dict(W=W, H=H, tiles=J, strates=[round(q, 3) for q in fr], haut=round((-.28 - BOT) / 7 * C58, 3), riv=[[round(q, 3) for q in screen(x, y, -.095 + .085 * (y + 7.5) + sm(7.3, 9, y) * 1.1)] for x, y in RC[::5]]), open(OUT + "/geo.json", "w"))
+    json.dump(dict(W=W, H=H, tiles=J, strates=[round(q, 3) for q in fr], haut=round((-.28 - BOT) / 7 * C58, 3), riv=[[round(q, 3) for q in screen(x, y, rz(y))] for x, y in RC2[::5]]), open(OUT + "/geo.json", "w"))
 render("%s/sol_%s.png" % (OUT, WHAT))

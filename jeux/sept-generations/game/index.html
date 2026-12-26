@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Sept Générations</title>
+<meta name="claude:search" content="Sept Générations est un jeu mobile de stratégie et de dynastie, en français, jouable d'un doigt. On guide une famille et sa vallée pendant deux cents ans : on étend forêts, champs et canaux en les tirant du doigt, on choisit qui hérite, quoi pardonner, quoi taire, et les conséquences arrivent deux générations plus tard. Diorama 3D précalculé, portraits héréditaires, chronique où chaque malheur remonte à sa cause, douze fins et dix légendes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#6f161f">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <button id="an" aria-label="Époque"><b></b><span></span></button>
+  <button id="res" aria-label="Réserves"><i data-r="p"><img src="img/ic_pain.webp" alt="pain"><b></b><s></s></i><i data-r="b"><img src="img/ic_bois.webp" alt="bois"><b></b><s></s></i><i data-r="e"><img src="img/ic_ecu.webp" alt="écus"><b></b><s></s></i></button>
+  <button id="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+</div>
+<div id="lab" role="status"></div>
+<div id="tuto"></div><div id="doigt"><svg viewBox="0 0 48 60"><path d="M17 33V11a5 5 0 0110 0v15l12 3c4 1 6 4 5 8l-3 13c-1 4-4 6-8 6H22c-3 0-5-1-7-4L6 39c-3-5 3-9 7-5z"/></svg></div>
+<div id="cote" hidden><button id="defaire">Défaire</button><button id="voix"></button></div>
+<div id="bas" hidden><button id="chef" aria-label="Famille"></button><button id="bras"><small></small><div></div></button><button id="passe"><b>Sept ans passent</b><small></small></button></div>
+<section id="feuille" aria-live="polite"><div class="frise"></div><div id="fIn"></div></section>
+<section id="page"><header><button id="retour" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="pT"></h2></header><div class="frise"></div><div id="pIn"></div><footer id="pB"></footer></section>
+<main id="titre" hidden><h1><span>Sept</span><span>Générations</span></h1><p id="tS"></p><nav id="tN"></nav></main>
+<div id="charge">On défriche…</div>
+<script src="pieces.js"></script><script src="sim.js"></script><script src="data.js"></script><script src="sit1.js"></script><script src="sit2.js"></script><script src="sit3.js"></script><script src="sit4.js"></script>
+<script src="gfx.js"></script><script src="vue.js"></script><script src="portrait.js"></script><script src="sound.js"></script><script src="main.js"></script>
+</body></html>
