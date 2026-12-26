@@ -11,7 +11,9 @@ function analyse(nom, temp) {
       if (g.length > 1) { const h = g[0], cs = new Set(); for (const q in C) if (q.length > 2 && q[1] === h && C[q].size === 1) cs.add(cat([...C[q]][0])); if (cs.size === 1) for (const s of C[k]) if (!cs.has(cat(s)) && C[k].size > 1) { C[k].delete(s); ch = 1; } }
       else for (const s of C[k]) if (cat(s) !== 'M' && C[k].size > 1) { C[k].delete(s); ch = 1; }
       if (C[k].size === 1) { const s = [...C[k]][0]; for (const q in C) if (q !== k && q[0] === l && C[q].size > 1 && C[q].has(s)) { C[q].delete(s); ch = 1; } } } } };
-  const sait = (g, l) => { const k = cle(g, l); if (C[k] && C[k].size === 1) return [...C[k]][0]; for (const m of ['A', 'B', 'C']) { const q = C[m + g]; if (m !== l && q && q.size === 1) { const s = [...q][0]; if (!C[k] || C[k].has(s)) return s; } } return null; };
+  /* d'une rive a l'autre, le dessin change du tout au tout : seuls passent les marques, les emprunts, et le gue qui melange les deux */
+  const passe = L.passe;
+  const sait = (g, l) => { const k = cle(g, l); if (C[k] && C[k].size === 1) return [...C[k]][0]; for (const m of ['A', 'B', 'C']) { const q = C[m + g]; if (m !== l && passe(g, l, m) && q && q.size === 1) { const s = [...q][0]; if (!C[k] || C[k].has(s)) return s; } } return null; };
   joue(temp, { sur(o, sc, E, id) {
     if (o.k === 'dit' && !o.flou) {
       const vis = new Set([...o.montre, ...(POSE[o.pose] || []), ...(o.pose === 'moi' ? ['moi'] : o.pose === 'toi' ? ['toi'] : ['moi', 'toi'])]); for (const i in sc.obj) { const s = OBJ[sc.obj[i]] === undefined ? sc.obj[i] : OBJ[sc.obj[i]]; if (L.SENS[s]) vis.add(s); }
@@ -27,7 +29,7 @@ function analyse(nom, temp) {
   console.log(`\n== ${nom} : ${Object.keys(C).length} signes vus, ${Object.keys(C).length - flous.length} deduits sans hasard`);
   if (faux.length) console.log('INVISIBLES', [...new Set(faux)].join('\n  ')); if (manque.length) console.log('TROP TOT', [...new Set(manque)].join('\n  '));
   if (flous.length) console.log('AMBIGUS', flous.map(k => `${k[0]}:${L.LEX[k[0]][k.slice(1)]} (${nb[k]}x, ${scn[k]}) -> ${[...C[k]].join('/')}`).join('\n  '));
-  const rares = Object.keys(nb).filter(k => (nb[k] + ['A', 'B', 'C'].reduce((s, l) => s + (l !== k[0] && nb[l + k.slice(1)] && L.LEX[l][k.slice(1)] === L.LEX[k[0]][k.slice(1)] ? nb[l + k.slice(1)] : 0), 0)) < 2).map(k => k[0] + ':' + L.LEX[k[0]][k.slice(1)]); if (rares.length) console.log('vus une seule fois :', rares.join(', '));
+  const rares = Object.keys(nb).filter(k => (nb[k] + ['A', 'B', 'C'].reduce((s, l) => s + (l !== k[0] && passe(k.slice(1), k[0], l) && nb[l + k.slice(1)] && L.LEX[l][k.slice(1)] === L.LEX[k[0]][k.slice(1)] ? nb[l + k.slice(1)] : 0), 0)) < 2).map(k => k[0] + ':' + L.LEX[k[0]][k.slice(1)]); if (rares.length) console.log('vus une seule fois :', rares.join(', '));
   if (V) for (const k in C) console.log(k, L.LEX[k[0]][k.slice(1)], nb[k], [...C[k]].join('/'));
   return faux.length + manque.length + flous.length;
 }

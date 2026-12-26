@@ -77,21 +77,21 @@ const Monde = (() => {
   };
   const vu = (E, qui) => E.faits['ami_' + qui];
   function repond(E, qui, f) {
-    const l = PEUPLE[qui]; if (!f) return { pose: 'refus', txt: 'n’a pas compris.' };
-    if (f.a) return { pose: 'repos', txt: 'compte sur ses doigts, amusé.', f: F('vouloir', 'moi', null, { neg: 1 }) };
+    const l = PEUPLE[qui]; if (!f) return { pose: 'refus', txt: 'n’a rien compris et te le fait savoir.' };
+    if (f.a) return { pose: 'repos', txt: 'compte sur ses doigts et trouve que ça fait trop.', f: F('vouloir', 'moi', null, { neg: 1 }) };
     const swap = x => x === 'moi' ? 'toi' : x === 'toi' ? 'moi' : x, g = { ...f, s: swap(f.s), o: swap(f.o), r: swap(f.r) };
     const faits = SAIT[qui](E).filter(x => { try { L.gen(x, l); return true; } catch (e) { return false; } });
     if (f.q) {
       const m = faits.find(x => (!g.p || g.p === x.p) && (!g.s || g.s === x.s) && (!g.o || g.o === x.o) && (!g.r || g.r === x.r) && (g.p || !x.p || !g.o || !g.s));
       if (m) return !!m.neg === !!f.neg && (!f.t || f.t === m.t) ? { pose: 'joie', txt: 'hoche la tête.', f: m } : { pose: 'refus', txt: 'secoue la tête.', f: m };
-      const pr = g.p && faits.find(x => x.p === g.p && (!g.s || x.s === g.s)); if (pr) return { pose: 'refus', txt: 'secoue la tête, puis se reprend.', f: pr };
-      return { pose: 'refus', txt: 'hausse les épaules : pas de réponse.' };
+      const pr = g.p && faits.find(x => x.p === g.p && (!g.s || x.s === g.s)); if (pr) return { pose: 'refus', txt: 'secoue la tête et corrige.', f: pr };
+      return { pose: 'refus', txt: 'hausse les épaules. Aucune idée.' };
     }
     const v = valeur(f, l, 'passeur');
     if (f.p === 'confiance' || f.o === 'ami') return { pose: 'joie', txt: 'sourit.', f: F(f.p, f.p ? 'moi' : 'toi', f.p ? 'toi' : 'ami'), v };
-    if (f.p === 'vouloir' && f.o && !f.neg) return { pose: 'offre', txt: 'fouille dans ses poches et te tend ce qu’il faut.', f: F('donner', 'moi', f.o), v: .5 };
-    const m = faits.find(x => x.p && x.p === f.p && x.o === g.o); if (m) return { pose: 'repos', txt: 'réfléchit, puis répond.', f: m, v: .3 };
-    return v > .5 ? { pose: 'joie', txt: 'sourit.', v } : v < -.5 ? { pose: 'peine', txt: 'recule un peu.', v, f: F(v < -2 ? 'colere' : 'peine', 'moi', null) } : { pose: 'repos', txt: 't’écoute avec attention.', v };
+    if (f.p === 'vouloir' && f.o && !f.neg) return { pose: 'offre', txt: 'retourne ses poches et te tend ce qu’il y avait dedans.', f: F('donner', 'moi', f.o), v: .5 };
+    const m = faits.find(x => x.p && x.p === f.p && x.o === g.o); if (m) return { pose: 'repos', txt: 'réfléchit en regardant le feu, puis répond.', f: m, v: .3 };
+    return v > .5 ? { pose: 'joie', txt: 'sourit.', v } : v < -.5 ? { pose: 'peine', txt: 'se renfrogne et recule son caillou d’un cran.', v, f: F(v < -2 ? 'colere' : 'peine', 'moi', null) } : { pose: 'repos', txt: 't’écoute en épluchant un oignon.', v };
   }
   return { PEUPLE, NOM, GENS, F, neuf, norme, valeur, pose, fidele, dire, adj, mensonge, contient, parle, plat, repond, borne };
 })();
