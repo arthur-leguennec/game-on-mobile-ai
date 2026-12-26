@@ -7,7 +7,7 @@ html,body{margin:0;height:100%;background:#0b0806;overflow:hidden;overscroll-beh
 #app{position:relative;width:min(100vw,66dvh);height:100dvh;margin:0 auto;overflow:hidden;background:var(--k);contain:strict}
 #c{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--hb,330px) + 8px);display:block}#tap{position:absolute;inset:0}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;touch-action:manipulation}
-svg{display:block;fill:currentColor}
+svg{display:block;fill:currentColor}.A svg,.C svg{overflow:visible}
 h1,h2,h3{font-family:Pochoir,serif;font-weight:400;margin:0;line-height:1.02}h3{font-size:22px}
 .A{--s:var(--i-argile);--n:#2b120a;--n2:#43200f;color:var(--n)}.B{--s:var(--i-feuille);--n:#1b1a0e;--n2:#35341a;color:var(--n)}.C{--s:var(--i-ardoise);--n:#eceade;--n2:#b3b8b6;color:var(--n)}
 
@@ -45,7 +45,7 @@ h1,h2,h3{font-family:Pochoir,serif;font-weight:400;margin:0;line-height:1.02}h3{
 
 /* composer */
 /* pendant qu'on compose, la phrase d'en haut se fait petite pour laisser voir les visages */
-[data-c] #bulle .l{padding-top:4px;padding-bottom:8px}[data-c] #bulle .g{width:44px}[data-c] #bulle .g svg{width:31px;height:35px}[data-c] #bulle .g small{font-size:9.5px;min-height:11px;max-height:22px}
+[data-c] #bulle .l{padding-top:4px;padding-bottom:11px}[data-c] #bulle .g{width:44px}[data-c] #bulle .g svg{width:31px;height:35px}[data-c] #bulle .g small{font-size:9.5px;min-height:11px;max-height:22px}
 #comp{display:flex;flex-direction:column;height:100%;gap:6px}
 #phr{display:flex;justify-content:center;flex-wrap:wrap;min-height:66px;background:var(--s) center/100% 100%;padding:5px 14px;align-items:center}
 #phr.B{padding:5px 24px}#phr .g{width:45px;animation:pose .16s both}#phr .g svg{width:44px;height:50px}#phr .g small{display:none}#phr .vide{color:var(--n2);font-size:16px}#phr.n7 .g{width:33px}#phr.n7 .g svg{width:33px;height:40px}

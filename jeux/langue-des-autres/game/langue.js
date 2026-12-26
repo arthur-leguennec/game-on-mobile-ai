@@ -169,35 +169,17 @@ const Langue = (() => {
   const sonne = (g, l) => g === '=' ? 'hem' : TETE[g[0]] ? TETE[g[0]] + [...g.slice(1)].map(r => (l === 'A' ? SON : SONB)[r]).join('') : { '!': 'ma', '-': 'té', '+': 'ta', '?': 'hé', '~': 'chou', '>': 'na', 2: 'dja', 3: 'tri' }[g];
   const dit = (toks, l) => toks.map(t => sonne(t.g, l) + t.m.map(m => '-' + sonne(m, l)).join('')).join(' ');
 
-  /* ---------- trace. Une meme idee des deux cotes, deux mains opposees. Chaque signe = la SORTE de mot + le SUJET, et chacun des deux est un dessin :
-       sorte   quelqu'un : une tete (sur des epaules)   chose : posee sur un plateau   geste : va vers l'avant   coeur : garde au fond   lieu : sous un toit
-       sujet   eau, feu, main, bouche (dents), oeil, chemin, graine qui leve, pierres empilees, nuit
-     A, le four. Des tampons presses dans l'argile : des masses pleines, des angles, le sujet tantot en creux, tantot en relief. Jamais de courbe : elle s'ecaille a la cuisson.
-     B, le marais. Au stylet sur une feuille : un seul trait souple, d'epaisseur constante. Jamais de droite : elle couperait les nervures.
-     Trois signes du marais sont passes au four (EMPRUNT) : meme squelette, redresse, mais le sens a derive. Ce sont les faux amis.
-     C, le gue. A la craie : le cadre du four, le trait du marais dedans. */
-  const SORTE = {                                                           // m : masses ; b : la place du sujet ; s : -1 en creux, 1 en relief
-    P: { m: [[36, -8, 64, -8, 64, 18, 36, 18], [16, 25, 84, 25, 98, 103, 2, 103]], b: [20, 36, 60, 58], s: -1 }, C: { m: [[0, 84, 100, 84, 84, 103, 16, 103]], b: [11, 0, 78, 76], s: 1 }, A: { m: [[-4, 2, 64, 2, 108, 50, 64, 98, -4, 98]], b: [6, 17, 70, 66], s: -1 },
-    K: { m: [[-4, 42, 13, 42, 50, 82, 87, 42, 104, 42, 104, 54, 50, 108, -4, 54]], b: [21, -4, 58, 62], s: 1 }, L: { m: [[50, -10, 108, 31, -8, 31]], b: [11, 40, 78, 62], s: 1 },
-  };
-  const ZZ = y => ['~', 21, 0, y + 28, 18, y, 34, y + 28, 50, y, 66, y + 28, 82, y, 100, y + 28];
-  const SUJET = {                                                           // polygone ; '~', largeur, points : bande ; '-' : retire de la masse
-    e: [ZZ(12), ZZ(60)], f: [[50, -2, 68, 34, 84, 16, 102, 62, 80, 101, 20, 101, -2, 62, 16, 16, 32, 34], ['-', 50, 50, 67, 77, 50, 93, 33, 77]],
-    m: [[0, 16, 17, 16, 17, 52, 27, 52, 27, 0, 45, 0, 45, 52, 55, 52, 55, 0, 73, 0, 73, 52, 83, 52, 83, 16, 100, 16, 100, 76, 74, 101, 26, 101, 0, 76]],
-    b: [[0, 8, 100, 8, 100, 26, 83, 52, 67, 28, 50, 52, 33, 28, 17, 52, 0, 26], [0, 58, 18, 74, 82, 74, 100, 58, 100, 78, 80, 98, 20, 98, 0, 78]], o: [[-6, 50, 50, 4, 106, 50, 50, 96], ['-', 20, 50, 50, 25, 80, 50, 50, 75], [36, 50, 50, 38, 64, 50, 50, 62]],
-    c: [[0, 72, 28, 72, 28, 38, 60, 38, 60, 4, 100, 4, 100, 30, 84, 30, 84, 64, 52, 64, 52, 98, 0, 98]], g: [[50, 42, 78, 71, 50, 101, 22, 71], [45, 38, 6, 32, -4, 0, 38, 8], [55, 38, 94, 32, 104, 0, 62, 8]],
-    p: [[24, 2, 80, 6, 76, 44, 18, 44], [0, 56, 98, 54, 102, 98, 4, 100]], n: [[22, 2, 44, 26, 22, 50, 0, 26], [78, 2, 100, 26, 78, 50, 56, 26], [50, 52, 72, 76, 50, 100, 28, 76]],
-  };
-  const EMPRUNT = {                                                         // les signes du marais, redresses au tampon
-    Pp: [[50, -14, 65, 0, 50, 14, 35, 0], ['-', 50, -5, 55, 0, 50, 5, 45, 0], [50, 14, 77, 36, 50, 58, 23, 36], ['-', 50, 27, 61, 36, 50, 45, 39, 36], [50, 56, 101, 80, 50, 105, -1, 80], ['-', 50, 69, 74, 80, 50, 92, 26, 80]],
-    Cm: [['~', 15, 6, 62, 24, 18, 38, 52, 51, 6, 64, 52, 78, 18, 96, 62], ['~', 14, -2, 74, 24, 98, 76, 98, 102, 74]],
-    Ap: [[36, 2, 63, 24, 36, 46, 9, 24], ['-', 36, 15, 47, 24, 36, 33, 25, 24], [36, 44, 80, 72, 36, 101, -8, 72], ['-', 36, 58, 57, 72, 36, 87, 15, 72], ['~', 15, 76, 0, 103, 50, 78, 102]],
-  };
-  const MQA = { '!': [[-2, 107, 102, 110, 102, 120, -2, 118]], '?': [[32, -27, 68, -27, 50, -12]], '~': [[-2, -12, 14, -27, 30, -12], [70, -12, 86, -27, 102, -12]], '>': [[34, 108, 66, 108, 50, 122]], 2: [[30, -27, 44, -27, 44, -13, 30, -13], [56, -27, 70, -27, 70, -13, 56, -13]], 3: [[17, -27, 31, -27, 31, -13, 17, -13], [43, -27, 57, -27, 57, -13, 43, -13], [69, -27, 83, -27, 83, -13, 69, -13]],
-    '=': [[-2, 4, 74, 4, 74, 62, 32, 62, 32, 42, 54, 42, 54, 24, -2, 24], [102, 98, 26, 98, 26, 74, 88, 74, 88, 20, 102, 20]], '-': [[-15, 43, -2, 43, -2, 57, -15, 57]], '+': [[102, 43, 115, 43, 115, 57, 102, 57]] };
-  const CADRE = {                                                           // le cadre du four, a la craie
-    P: [[37, -8, 63, -8], [63, -8, 62, 14], [62, 14, 38, 15], [38, 15, 37, -8], [16, 26, 84, 25], [16, 26, 0, 100], [84, 25, 100, 100]], C: [[-2, 84, 102, 83], [-2, 84, 16, 102], [16, 102, 84, 102], [84, 102, 102, 83]], A: [[-4, 4, 66, 2], [66, 2, 106, 50], [106, 50, 66, 98], [66, 98, -4, 97]],
-    K: [[-4, 48, 50, 106], [50, 106, 104, 48]], L: [[-8, 30, 50, -10], [50, -10, 108, 30]] }, DEDANS = { P: [20, 38, 60, 60], C: [12, 2, 76, 70], A: [2, 20, 76, 60], K: [18, -2, 64, 66], L: [12, 34, 76, 66] };
+  /* ---------- trace. Une meme idee des deux cotes, deux mains opposees. Chaque signe = la SORTE de mot + le SUJET.
+     A, le four. Au pinceau plat et a la barbotine sur une tuile : pleins et delies d'une plume tenue a 41 degres. Le sujet pend sous une LIGNE, l'ACCENT dit la sorte :
+       quelqu'un : un point au-dessus   chose : posee sur un trait   geste : un drapeau qui file a droite   coeur : une coupe en dessous   lieu : un toit
+     B, le marais. Au stylet sur une feuille : un trait souple d'epaisseur constante, sans ligne. Petite boucle pour la sorte, grand trait pour le sujet.
+     Trois signes du marais sont passes au four (EMPRUNT) : meme dessin repris au pinceau, et ils ne pendent pas a la ligne. Leur sens a derive : ce sont les faux amis.
+     C, le gue. A la craie : la ligne et l'accent du four, le trait du marais dessous. */
+  const ACCENT = { P: 'M45 -9L55 0', C: 'M14 103H86', A: 'M88 20V-16C101 -16 110 -8 107 5', K: 'M30 97C38 112 64 112 72 95', L: 'M8 4C24 -20 74 -20 92 4' };
+  const CORPSA = { e: 'M12 20V52C12 78 46 78 48 50C50 78 88 78 88 46V20', f: 'M52 20C52 44 18 48 18 68C18 92 82 92 82 66C82 50 62 48 57 62', m: 'M15 20V88M15 52C33 32 50 42 50 88M50 52C68 32 86 42 86 88', b: 'M86 38C62 24 16 34 16 59C16 88 62 92 88 76', o: 'M52 31C13 31 11 88 50 88C93 88 89 31 52 31M45 55L56 64',
+    c: 'M16 36H80L22 85H90', g: 'M50 20V92M50 56C30 56 18 48 14 32M50 70C72 68 86 56 88 38', p: 'M22 20V86H80V46H22', n: 'M22 37C58 25 90 44 70 66C58 79 36 77 22 67L90 94' };
+  const MQA = { '!': 'M19 113L25 118M47 113L53 118M75 113L81 118', '?': 'M34 -14C34 -27 62 -27 60 -15L50 -6', '~': 'M4 -10L14 -21L24 -10M36 -10L46 -21L56 -10', '>': 'M36 111L50 119L64 111', 2: 'M38 -25V-13M62 -25V-13', 3: 'M26 -25V-13M50 -25V-13M74 -25V-13', '=': 'M24 8V74C24 98 -4 92 2 68M76 92V26C76 2 104 8 98 32M24 50H76', '-': 'M-12 57L-6 63', '+': 'M106 57L112 63' };
+  const EMPRUNT = { Pp: 1, Cm: 1, Ap: 1 };
   const NOEUD = {
     e: [[2, 34, 12, 12, 28, 14, 42, 40, 58, 52, 74, 30, 88, 14, 98, 32], [14, 78, 28, 62, 46, 74, 62, 90, 84, 76, 88, 62]], f: [[48, 60, 58, 52, 52, 38, 36, 42, 28, 62, 42, 84, 68, 84, 84, 60, 74, 30, 54, 16, 58, 0]],
     m: [[4, 74, 4, 36, 16, 22, 27, 38, 30, 72, 34, 24, 50, 2, 65, 24, 67, 72, 73, 38, 86, 22, 97, 40, 90, 72]], b: [[22, 32, 8, 12, 4, 44, 22, 84, 56, 96, 90, 72, 96, 28, 80, 8, 74, 26], [54, 26, 42, 42, 54, 60]],
@@ -209,9 +191,10 @@ const Langue = (() => {
     P: [[50, -4, 60, 4, 56, 17, 44, 17, 40, 4, 50, -4]], C: [[4, 78, 20, 93, 52, 99, 82, 92, 97, 76]], A: [[78, 4, 98, 22, 101, 56, 88, 86, 58, 98]], K: [[50, 76, 63, 88, 58, 101, 42, 101, 37, 88, 50, 76]], L: [[6, 24, 2, 12, 26, 2, 62, 0, 96, 10, 100, 24]],
   }, CORPS = { P: [4, 28, 92, 70], C: [6, 0, 88, 66], A: [2, 14, 70, 70], K: [7, 0, 86, 68], L: [10, 28, 80, 70] };
   const f1 = v => Math.round(v * 10) / 10;
-  const bande = (w, p) => { const n = p.length / 2, g = [], d = []; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), u = (q, r) => { const x = p[2 * r] - p[2 * q], y = p[2 * r + 1] - p[2 * q + 1], h = Math.hypot(x, y) || 1; return [-y / h, x / h]; }, n1 = i ? u(a, i) : u(i, b), n2 = i < n - 1 ? u(i, b) : n1; let mx = n1[0] + n2[0], my = n1[1] + n2[1]; const k = w / Math.max(.7, mx * n1[0] + my * n1[1]) / 2; mx *= k; my *= k; g.push(p[2 * i] + mx, p[2 * i + 1] + my); d.unshift(p[2 * i] - mx, p[2 * i + 1] - my); } return g.concat(d); };
-  /* une masse tourne dans un sens, un creux dans l'autre : le remplissage fait le reste. Un rien de travers a chaque coin : c'est taille a la main */
-  const masse = (L_, bx, s) => L_.map(q => { let v = s; if (q[0] === '-') { v = -s; q = q.slice(1); } else if (q[0] === '~') q = bande(q[1], q.slice(2)); let ar = 0; const P = []; for (let i = 0; i < q.length; i += 2) { const h = Math.sin(q[i] * 12.9 + q[i + 1] * 7.3 + i) * 1.1; P.push([bx[0] + q[i] * bx[2] / 100 + h, bx[1] + q[i + 1] * bx[3] / 100 - h * .7]); } P.forEach((a, i) => { const b = P[(i + 1) % P.length]; ar += a[0] * b[1] - b[0] * a[1]; }); if (ar * v < 0) P.reverse(); return 'M' + P.map(a => f1(a[0]) + ' ' + f1(a[1])).join('L') + 'Z'; }).join('');
+  /* un chemin M L H V C devient des listes de points ; le pinceau balaie ces points avec son biseau */
+  const lit = d => { const L_ = []; let P, x = 0, y = 0; for (const [, c, a] of d.matchAll(/([MLHVC])([^MLHVC]*)/g)) { const n = a.trim().split(/[ ,]+/).map(Number); if (c === 'M') L_.push(P = [x = n[0], y = n[1]]); else if (c === 'C') for (let i = 0; i < n.length; i += 6) { const X = x, Y = y; for (let k = 1; k < 13; k++) { const t = k / 12, u = 1 - t, z = j => u * u * u * (j ? Y : X) + 3 * u * u * t * n[i + j] + 3 * u * t * t * n[i + 2 + j] + t * t * t * n[i + 4 + j]; P.push(x = z(0), y = z(1)); } } else { if (c !== 'V') x = n[0]; if (c !== 'H') y = n[c === 'L' ? 1 : 0]; P.push(x, y); } } return L_; };
+  const lisse = q => { const n = q.length / 2, P = [q[0], q[1]], at = i => Math.max(0, Math.min(n - 1, i)) * 2; for (let i = 0; i < n - 1; i++) for (let k = 1; k < 7; k++) { const t = k / 6; for (let j = 0; j < 2; j++) { const a = q[at(i - 1) + j], b = q[at(i) + j], c = q[at(i + 1) + j], e = q[at(i + 2) + j]; P.push(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t * t * t)); } } return P; };
+  const pinceau = (L_, bx, w) => L_.map(p => { const X = i => bx[0] + p[i] * bx[2] / 100, Y = i => bx[1] + p[i + 1] * bx[3] / 100, bX = w * .75, bY = -w * .66; let o = ''; for (let i = 0; i < p.length - 2; i += 2) { const ax = X(i), ay = Y(i), cx = X(i + 2), cy = Y(i + 2), h = Math.hypot(cx - ax, cy - ay) || 1, ux = (cx - ax) / h * 1.6, uy = (cy - ay) / h * 1.6, q = [[ax - bX - ux, ay - bY - uy], [ax + bX - ux, ay + bY - uy], [cx + bX + ux, cy + bY + uy], [cx - bX + ux, cy - bY + uy]]; if ((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) < (q[1][1] - q[0][1]) * (q[2][0] - q[0][0])) q.reverse(); o += 'M' + q.map(v => f1(v[0]) + ' ' + f1(v[1])).join('L') + 'Z'; } return o; }).join('');
   function catmull(p) { const o = [], n = p.length / 2, fer = p[0] === p[2 * n - 2] && p[1] === p[2 * n - 1], P = i => { if (i < 0) i = fer ? n - 2 : 0; if (i >= n) i = fer ? 1 : n - 1; return [p[2 * i], p[2 * i + 1]]; };
     for (let i = 0; i < n - 1; i++) { const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)]; for (let k = 0; k < 7; k++) { const t = k / 7, q = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); o.push(q(0), q(1)); } }
     o.push(p[2 * n - 2], p[2 * n - 1]); return o; }
@@ -231,12 +214,13 @@ const Langue = (() => {
   function chemin(g, l, part) {
     const k = g + l + (part || ''); if (cache[k]) return cache[k]; const m = l === 'B' ? 1 : 2, r = g.slice(1); let d = '';
     const noeud = (b, w) => r.length > 1 ? trait(NOEUD[r[0]], [b[0], b[1], b[2], b[3] * .46], w * .8, m) + trait(NOEUD[r[1]], [b[0] + b[2] * .16, b[1] + b[3] * .56, b[2] * .68, b[3] * .46], w * .8, m) : trait(NOEUD[r], b, w, m);
+    const ligne = 'M-27 16.5L127 15.5L127 23.5L-27 24.5Z', cr = q => q.filter(x => x[0] !== '.');
     if (l === 'A') {
-      if (isMark(g)) d = masse(MQA[g], PL, 1); else if (!part && EMPRUNT[g]) d = masse(EMPRUNT[g], PL, 1);
-      else { const o = SORTE[g[0]], b = part === 'r' ? [8, 8, 84, 84] : o.b, v = part === 'r' ? 1 : o.s; if (part !== 'r') d += masse(o.m, PL, 1); if (part !== 'f') d += r.length > 1 ? masse(SUJET[r[0]], [b[0] + 4, b[1] - 1, b[2] - 8, b[3] * .46], v) + masse(SUJET[r[1]], [b[0] + 4, b[1] + b[3] * .54, b[2] - 8, b[3] * .46], v) : masse(SUJET[r], b, v); }
+      if (isMark(g)) d = pinceau(lit(MQA[g]), PL, g === '=' ? 9 : 6); else if (EMPRUNT[g] && part !== 'r') d = pinceau([...cr(QUEUE[g[0]]), ...cr(NOEUD[r]).map(q => q.map((v, i) => CORPS[g[0]][i & 1] + v * CORPS[g[0]][2 + (i & 1)] / 100))].map(lisse), PL, 8.5);
+      else { if (part !== 'r') d += ligne + pinceau(lit(ACCENT[g[0]]), PL, 8); if (part !== 'f') d += r.length > 1 ? pinceau(lit(CORPSA[r[0]]), [-4, 0, 50, 100], 6.5) + pinceau(lit(CORPSA[r[1]]), [53, 0, 50, 100], 6.5) : pinceau(lit(CORPSA[r]), PL, 9); }
     } else if (g === '-' || g === '+') d = rondP(g === '-' ? -8 : 108, 50, 7); else if (isMark(g)) d = trait(MQB[g], PL, g === '=' ? 14 : 10, m);
     else if (l === 'B' || EMPRUNT[g]) { if (part !== 'r') d += trait(QUEUE[g[0]], PL, 10, m); if (part !== 'f') d += noeud(CORPS[g[0]], 10.5); }
-    else { if (part !== 'r') d += trait(CADRE[g[0]], PL, 9.5, 2); if (part !== 'f') d += noeud(part ? [14, 14, 72, 72] : DEDANS[g[0]], 9.5); }
+    else { if (part !== 'r') d += trait([[-22, 20, 50, 19, 122, 21], ...lit(ACCENT[g[0]]).map(q => q.length > 8 ? q.filter((v, i) => (i >> 1) % 4 === 0) : q)], PL, 9.5, 2); if (part !== 'f') d += noeud([14, 31, 72, 60], 9.5); }
     return cache[k] = d;
   }
   /* ce qu'on sait lire en l parce qu'on l'a appris en m : les marques, les emprunts, les composes du gue ; le gue lui-meme melange les deux */

@@ -85,7 +85,7 @@ def interface(d):
     enreg(a, f'{d}/u_etabli.jpg.png')
     # tuile du four : argile crue lissee au pouce, grains de chamotte, un coin ecorne.
     def plaque(nom, base, seed, P, w, h, bois, encoche=()):
-        a = matiere_bois(w, h, base, seed, fil=.05, contraste=.17) if bois else np.array(base, np.float32) * np.clip(1 + .10 * fenetre(bruit(seed, 20, 120), 0, 0, w, h, seed) + .05 * fenetre(bruit(seed + 1, 1, 5), 0, 0, w, h, seed), 0, 2)[..., None]
+        a = matiere_bois(w, h, base, seed, fil=.05, contraste=.17) if bois else np.array(base, np.float32) * np.clip(1 + .045 * fenetre(bruit(seed, 60, 220), 0, 0, w, h, seed) + .05 * fenetre(bruit(seed + 1, 1, 5), 0, 0, w, h, seed), 0, 2)[..., None]
         m = masque_(P, w, h); dd = nd.distance_transform_edt(m > .5); a = a * (1 - .42 * np.exp(-dd / 4))[..., None]; lum = nd.gaussian_filter(m, 2); gy = np.gradient(lum, axis=0); a = a * (1 + 1.6 * np.clip(gy, -.12, .12))[..., None]; enreg(a, f'{d}/{nom}.png', m)
     q = random.Random(3); W, H = 480, 160
     bord = lambda n, x0, y0, x1, y1, am: [(x0 + (x1 - x0) * i / n + (q.uniform(-am, am) if y0 != y1 else 0), y0 + (y1 - y0) * i / n + (q.uniform(-am, am) if x0 != x1 else 0)) for i in range(n)]
