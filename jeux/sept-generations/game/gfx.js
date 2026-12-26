@@ -30,7 +30,7 @@ const G = (() => {
       c=texture2D(A,uv);float k=0.;
       if(on>.5){k=smoothstep(-.7,.7,p.y-fr+sin(p.x*2.3)*.35);c=mix(c,texture2D(B,uv),k);}
       float r=texture2D(R,uv).r;
-      if(fl>.01){vec2 d=vec2(.045,.022)*fl;r=max(r,max(max(texture2D(R,uv+vec2(d.x,0.)).r,texture2D(R,uv-vec2(d.x,0.)).r),max(texture2D(R,uv+vec2(d.x*.5,d.y)).r,texture2D(R,uv-vec2(d.x*.5,d.y)).r)));r*=step(-6.8,p.y)+step(uv.x,.55)*step(.47,uv.x)*step(p.y,-6.8);}
+      if(fl>.01){float r0=r;vec2 d=vec2(.045,.022)*fl;r=max(r,max(max(texture2D(R,uv+vec2(d.x,0.)).r,texture2D(R,uv-vec2(d.x,0.)).r),max(texture2D(R,uv+vec2(d.x*.5,d.y)).r,texture2D(R,uv-vec2(d.x*.5,d.y)).r)));r=mix(r0,r,step(-6.7,p.y))*c.a;}
       if(r>.02){
         float w=sin(p.y*8.+t*2.6+sin(p.x*6.+t*.8)*1.5),z=sin(p.x*9.-p.y*3.+t*1.7);
         vec3 q=mix(c.rgb,vec3(.27,.50,.50),fl*.8);q=mix(q,vec3(.42,.30,.19)*(.85+.2*z*w),br*.8)*(1.+.10*w*z)+vec3(.9,1.,.95)*pow(max(0.,w*z),6.)*.30;

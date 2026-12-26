@@ -18,16 +18,16 @@ const B = (o, ...need) => need.every(x => x !== null && x !== undefined && x !==
 /* ============================================================ LA FAMILLE */
 S('jumeaux_pain', { cat: 'sang', sa: [2, 3], q: v => `${v.a.n} et ${v.b.n} ne se parlent plus.`, t: 'La part du milieu',
   si: () => { const a = enf(8, 22), b = a && enf(8, 22, p => p !== a); return B({ a, b }, a, b); },
-  x: v => `${v.a.n} dit que ${v.b.n} a pris le lit près du feu. ${v.b.n} dit que c'était promis. Ils te regardent tous les deux, et chacun croit déjà savoir ce que tu vas répondre.`,
+  x: v => `${v.a.n} dit que ${v.b.n} a pris le lit près du feu. ${v.b.n} dit que c'était promis. ${duo(v.a, v.b, 'Ils te regardent tous les deux, et chacun croit', 'Elles te regardent toutes les deux, et chacune croit')} déjà savoir ce que tu vas répondre.`,
   c: [[v => `Donner raison à ${v.a.n}`, v => `${v.H.n} a donné le lit du feu à ${v.a.n}. ${v.b.n} a dormi tourné${e(v.b)} vers le mur jusqu'au printemps.`, v => { v.lien(v.a, v.H, 1); v.lien(v.b, v.H, -1); v.lien(v.a, v.b, -2); }],
     [v => `Donner raison à ${v.b.n}`, v => `${v.H.n} a rappelé la promesse faite à ${v.b.n}. ${v.a.n} a retenu qu'une promesse valait mieux qu'une plainte.`, v => { v.lien(v.b, v.H, 1); v.lien(v.a, v.H, -1); v.lien(v.a, v.b, -1); }],
-    ['Brûler le lit', v => `${v.H.n} a mis le lit au feu. Les deux ont dormi par terre, côte à côte, et ils ont ri dans le noir.`, v => { v.lien(v.a, v.b, 3); v.lien(v.a, v.H, -1); v.lien(v.b, v.H, -1); }, { tr: 'colere' }]] });
+    ['Brûler le lit', v => `${v.H.n} a mis le lit au feu. Les deux ont dormi par terre, côte à côte, et ${duo(v.a, v.b, 'ils', 'elles')} ont ri dans le noir.`, v => { v.lien(v.a, v.b, 3); v.lien(v.a, v.H, -1); v.lien(v.b, v.H, -1); }, { tr: 'colere' }]] });
 S('fuite_enfant', { cat: 'sang', sa: [2, 3], q: v => `Le sac ${de(v.a.n)} est prêt derrière la porte.`, t: 'Le sac',
   si: () => { const a = enf(14, 26); return B({ a }, a); },
   x: v => `Une chemise, un couteau, la moitié d'un fromage. ${v.a.n} n'a rien dit à personne. Mais ${il(v.a)} a laissé le sac là où tu passes tous les matins.`,
   c: [['Ajouter l\'autre moitié du fromage', v => `${v.a.n} est parti${e(v.a)} avec un fromage entier. ${Il(v.a)} a compris qu'on ${la(v.a)} laissait revenir.`, v => { v.part(v.a); v.lien(v.a, v.H, 3); v.echo('e_retour', 1.2, { a: v.a }); }],
     ['Défaire le sac', v => `${v.H.n} a rangé la chemise dans l'armoire. ${v.a.n} est resté${e(v.a)}. ${Il(v.a)} regarde la route quand il pleut.`, v => { v.lien(v.a, v.H, -2); v.trait(v.a, 'noir'); }],
-    ['Demander où', v => `${v.a.n} ne savait pas où. Ils ont regardé la carte ensemble. ${Il(v.a)} est resté${e(v.a)} deux saisons de plus, pour choisir.`, v => { v.lien(v.a, v.H, 2); v.trait(v.a, 'curieux'); }, { tr: 'curieux' }]] });
+    ['Demander où', v => `${v.a.n} ne savait pas où. ${duo(v.a, v.H, 'Ils', 'Elles')} ont regardé la carte ensemble. ${Il(v.a)} est resté${e(v.a)} deux saisons de plus, pour choisir.`, v => { v.lien(v.a, v.H, 2); v.trait(v.a, 'curieux'); }, { tr: 'curieux' }]] });
 S('ainee_mains', { cat: 'sang', sa: [2, 3], q: v => `${v.a.n} refait tout derrière toi.`, t: 'Ton travail, refait',
   si: () => { const a = enf(12, 26); return B({ a, t: MAISON0 }, a); },
   x: v => `Tu lies une gerbe, ${v.a.n} la délie et recommence. Ce n'est pas de l'insolence. La sienne tient mieux.`,
@@ -43,7 +43,7 @@ S('grandmere_chaise', { cat: 'sang', sa: [0, 1], q: v => `${v.a.n} s'assoit enco
 S('frere_part', { cat: 'sang', sa: [0, 1], q: v => `${v.a.n} veut sa part, en terre.`, t: 'La moitié',
   si: () => { const a = frs(p => p.s && p.ge === ST.gen), t = til(K.CHAMP); return B({ a, t }, a, t); },
   x: v => `« Nous avons eu la même mère. » ${v.a.n} ne crie pas. ${Il(v.a)} a mesuré ${v.L} avec ses pas, et ${il(v.a)} veut ce morceau-là. Celui qui donne.`,
-  c: [[v => `Donner ${v.L}`, v => `${v.H.n} a donné ${v.L} à ${v.a.n}. Ils ont planté la borne ensemble, sans se regarder.`, v => { v.lien(v.a, v.H, 3); v.kind(v.t, K.LANDE); v.r({ p: -2 }); v.nom(v.t, 'le Champ ' + de(v.a.n)); v.echo('e_champfrere', 1.6, { a: v.a, t: v.t }); }],
+  c: [[v => `Donner ${v.L}`, v => `${v.H.n} a donné ${v.L} à ${v.a.n}. ${duo(v.a, v.H, 'Ils', 'Elles')} ont planté la borne ensemble, sans se regarder.`, v => { v.lien(v.a, v.H, 3); v.kind(v.t, K.LANDE); v.r({ p: -2 }); v.nom(v.t, 'le Champ ' + de(v.a.n)); v.echo('e_champfrere', 1.6, { a: v.a, t: v.t }); }],
     ['Payer sa part en écus', v => `${v.a.n} a compté l'argent deux fois. ${Il(v.a)} n'a pas dit merci : c'était une dette.`, v => { v.lien(v.a, v.H, 0); v.tag('or'); }, { r: { e: -8 } }],
     ['Refuser', v => `${v.H.n} a dit que la terre ne se coupe pas. ${v.a.n} est sorti${e(v.a)}. On a entendu la hache jusqu'à la nuit.`, v => { v.lien(v.a, v.H, -4); v.tag('sang'); v.echo('e_moitie', 1.8, { a: v.a, t: v.t }); }],
     ['Partager la récolte, pas la terre', v => `Une année sur deux, le grain ${du(v.L)} va à ${v.a.n}. Cela oblige à se parler tous les étés.`, v => { v.lien(v.a, v.H, 2); v.r({ p: -3 }); v.tag('table'); }, { tr: 'parole' }]] });
@@ -110,7 +110,7 @@ S('loup_enfant', { cat: 'sang', sa: [1, 2, 3], g: [1, 4], q: v => `${v.a.n} n'es
   si: () => { const a = enf(5, 14), t = til(K.FORET, i => PENTE[i] > 0); return B({ a, t }, a, t); },
   x: v => `La nuit tombe sur ${v.L}. On a retrouvé un sabot. Il faudrait tous les hommes de la vallée, même ceux à qui tu ne parles plus.`,
   c: [['Frapper à toutes les portes', v => `Trente lanternes sont montées ${au(v.L)}. ${v.a.n} dormait dans un tronc creux. On a bu tous ensemble, ennemis compris.`, v => { for (const h of [0, 1, 2]) v.rel(h, 1); v.tag('table', 2); v.lien(v.a, v.H, 1); }, { r: { e: -3 } }],
-    ['Monter seul, tout de suite', v => `${v.H.n} a trouvé ${v.a.n} avant l'aube, dans un tronc creux. Ils n'ont jamais raconté ce qu'ils avaient vu.`, v => { v.lien(v.a, v.H, 4); v.secret('loup', `Dans le tronc creux ${du(v.L)}, il y avait des os. Pas ceux d'une bête.`); v.echo('e_os', 1.8, { t: v.t, k: v.k }); v.trait(v.a, 'oeil'); }],
+    ['Monter seul, tout de suite', v => `${v.H.n} a trouvé ${v.a.n} avant l'aube, dans un tronc creux. ${duo(v.a, v.H, 'Ils', 'Elles')} n'ont jamais raconté ce qu'${duo(v.a, v.H, 'ils', 'elles')} avaient vu.`, v => { v.lien(v.a, v.H, 4); v.secret('loup', `Dans le tronc creux ${du(v.L)}, il y avait des os. Pas ceux d'une bête.`); v.echo('e_os', 1.8, { t: v.t, k: v.k }); v.trait(v.a, 'oeil'); }],
     ['Mettre le feu à la lisière pour qu\'il voie', v => `On a brûlé la lisière ${du(v.L)}. ${v.a.n} est revenu${e(v.a)} vers la lumière. Le bois a brûlé trois jours.`, v => { v.kind(v.t, K.LANDE); v.lien(v.a, v.H, 2); }, { tr: 'froid' }]] });
 S('rival_heritier', { cat: 'sang', sa: [3], q: v => `${v.a.n} veut savoir, maintenant.`, t: 'La question',
   si: () => { const a = enf(15, 30), b = a && enf(13, 30, p => p !== a); return B({ a, b }, a, b); },
@@ -214,7 +214,7 @@ S('chasse', { cat: 'terre', sa: [2, 3], q: v => `Il y a un cerf dans le potager.
 S('borne', { cat: 'voisins', sa: [0, 1, 2], q: v => `La borne ${du(v.L)} a bougé.`, t: 'Six pas', si: () => { const t = some2([K.CHAMP, K.PRE].flatMap(k => tilesOf(k))), h = mais(m => m.rel < 4); return B({ t, h }, t, h); },
   x: v => `De six pas, vers nous. Il y a encore de la terre fraîche sous la mousse. Chez les ${v.M.n}, ${v.C.n} t'attend déjà sur le seuil, comme quelqu'un qui a répété.`,
   c: [['La remettre, de nuit, sans rien dire', v => `La borne ${du(v.L)} est revenue à sa place. Les ${v.M.n} ont su, nous avons su, et on a parlé du temps.`, v => { v.tag('silence'); v.rel(v.h, 0); }],
-    ['La remettre, en plein jour, à deux', v => `${v.H.n} et ${v.C.n} ${v.M.n} ont porté la borne ensemble. Elle pesait le poids d'un âne. Ils ont ri au même moment.`, v => { v.rel(v.h, 2); v.tag('pardon'); }, { tr: 'froid' }],
+    ['La remettre, en plein jour, à deux', v => `${v.H.n} et ${v.C.n} ${v.M.n} ont porté la borne ensemble. Elle pesait le poids d'un âne. ${duo(v.H, v.C, 'Ils', 'Elles')} ont ri au même moment.`, v => { v.rel(v.h, 2); v.tag('pardon'); }, { tr: 'froid' }],
     ['Leur laisser les six pas', v => `On a labouré six pas de moins ${au(v.L)}. ${v.H.n} a dit que la terre n'avait pas remarqué.`, v => { v.rel(v.h, 1); v.r({ p: -2 }); v.echo('e_borne', 1.8, { h: v.h, t: v.t }); }],
     ['Prendre la hache', v => `${v.H.n} est allé${e(v.H)} chez les ${v.M.n} avec la hache. Personne n'est mort. Le chien, oui.`, v => { v.rel(v.h, -4); v.tort(v.h); v.tag('sang', 2); v.echo('e_chien', 1.6, { h: v.h }); }, { tr: 'colere' }]] });
 S('pain_voisin', { cat: 'voisins', sa: [3, 2], q: v => `Pas de fumée chez les ${v.M.n} depuis trois jours.`, t: 'La cheminée froide', si: () => { const h = mais(); return { h }; },
@@ -225,7 +225,7 @@ S('pain_voisin', { cat: 'voisins', sa: [3, 2], q: v => `Pas de fumée chez les $
 S('foire', { cat: 'voisins', sa: [1, 2], re: 3, q: v => `C'est la foire. Tout le monde y sera.`, t: 'La foire', si: () => { const h = mais(); return { h }; },
   x: v => `Des chevaux, du ruban, un ours fatigué. ${v.C.n} ${v.M.n} te cherche des yeux depuis ce matin. Tu as un jour, une bourse, et une réputation.`,
   c: [['Vendre tout ce qui peut se vendre', v => `${v.H.n} a bien vendu à la foire, et trop vite serré les mains.`, v => { v.tag('or'); }, { r: { b: -4, e: 9 } }],
-    [v => `Boire avec ${v.C.n} ${v.M.n}`, v => `${v.H.n} et ${v.C.n} ${v.M.n} ont fini la foire sous une charrette. Il en est sorti un accord dont aucun ne se souvient bien.`, v => { v.rel(v.h, 2); v.tag('table'); }, { r: { e: -2 } }],
+    [v => `Boire avec ${v.C.n} ${v.M.n}`, v => `${v.H.n} et ${v.C.n} ${v.M.n} ont fini la foire sous une charrette. Il en est sorti un accord dont ${duo(v.H, v.C, 'aucun', 'aucune')} ne se souvient bien.`, v => { v.rel(v.h, 2); v.tag('table'); }, { r: { e: -2 } }],
     ['Jouer la bourse', v => chanceG(v, .52) ? `${v.H.n} est rentré${e(v.H)} avec un cheval qu'${il(v.H)} n'avait pas en partant.` : `${v.H.n} est rentré${e(v.H)} à pied, sans la bourse, sans le chapeau.`, v => { v.g ? v.r({ e: 13 }) : v.r({ e: -8 }); v.tag('or'); }, { tr: 'jeu' }],
     ['Chanter sur l\'estrade', v => `${v.H.n} a chanté. L'ours s'est couché. On a passé un chapeau, puis un deuxième.`, v => { v.r({ e: 6 }); for (const h of [0, 1, 2]) v.rel(h, 1); }, { tr: 'chant' }]] });
 S('chapelle', { cat: 'voisins', sa: [0, 1, 2], g: [1, 5], q: v => `Le village veut une cloche.`, t: 'La cloche', si: () => { const t = some2(tilesOf(K.LANDE, i => PENTE[i] < 2 && !T(i).b)); return !ST.fl.chapelle && count(K.MAISON) > 1 && B({ t }, t); },
@@ -284,7 +284,7 @@ S('os_cave', { cat: 'ombre', sa: [0, 1, 2], g: [2, 6], q: v => `En creusant la c
 S('faux_pere', { cat: 'ombre', sa: [1, 2], q: v => `Les yeux ${de(v.a.n)} ne sont à personne d'ici.`, t: 'Les yeux', si: () => { const a = enf(3, 16), b = conj(); return B({ a, b }, a, b); },
   x: v => `On te l'a dit en riant à la foire, puis on a cessé de rire. ${v.a.n} a les yeux du colporteur qui passait au printemps, il y a ${age(v.a) + 1} ans. ${v.b.n} a entendu aussi.`,
   c: [[v => `Dire que ce sont les yeux ${de(nomDe(0))}`, v => `${v.H.n} a répondu que c'étaient les yeux ${de(nomDe(0))}. Personne n'avait connu ${nomDe(0)}. L'affaire était close.`, v => { v.lien(v.b, v.H, 3); v.secret('yeux', `${v.a.n} n'est peut-être pas l'enfant ${de(v.H.s === 'm' ? v.H.n : v.b.n)}.`); v.echo('e_yeux', 1.3, { a: v.a, k: v.k }); }],
-    [v => `Demander à ${v.b.n}`, v => `${v.H.n} a demandé. ${v.b.n} a répondu. Ils ont éteint la lampe et parlé jusqu'au jour. ${v.a.n} est resté${e(v.a)} ${fils(v.a)} de la maison.`, v => { v.lien(v.b, v.H, 1); v.tag('parole', 2); v.tag('pardon'); v.lien(v.a, v.H, 1); }, { tr: 'doux' }],
+    [v => `Demander à ${v.b.n}`, v => `${v.H.n} a demandé. ${v.b.n} a répondu. ${duo(v.H, v.b, 'Ils', 'Elles')} ont éteint la lampe et parlé jusqu'au jour. ${v.a.n} est resté${e(v.a)} ${fils(v.a)} de la maison.`, v => { v.lien(v.b, v.H, 1); v.tag('parole', 2); v.tag('pardon'); v.lien(v.a, v.H, 1); }, { tr: 'doux' }],
     [v => `Ne plus regarder ${v.a.n} en face`, v => `${v.a.n} a compris qu'il y avait quelque chose dans son visage. ${Il(v.a)} s'est mis${e(v.a)} à marcher tête baissée.`, v => { v.lien(v.a, v.H, -4); v.lien(v.b, v.H, -2); v.trait(v.a, 'noir'); }]] });
 S('accident', { cat: 'ombre', sa: [1, 2, 3], q: v => `${v.a.n} rentre du bois, seul${e(v.a)}, et se lave les mains longtemps.`, t: 'L\'eau du seau', si: () => { const a = frs() || enf(15, 40), t = til(K.FORET), h = mais(); return B({ a, t, h }, a, t); },
   x: v => `L'eau du seau est rose. « L'arbre est tombé du mauvais côté. » Dessous, il y a ${['un garçon', 'un valet', 'un neveu'][v.a.i % 3]} des ${v.M.n}. Il respire encore, dit ${v.a.n}. Ou il respirait.`,

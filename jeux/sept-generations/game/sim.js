@@ -89,7 +89,8 @@ function fact(x, o = {}) {
   const f = { i: ST.facts.length, y: ST.year, g: ST.gen, s: ST.sea, x: typo(x), w: (o.w || []).map(p => p.i), t: o.t ?? -1, c: (o.c || []).filter(c => c >= 0 && ST.facts[c]), k: o.k || '', m: o.m ?? 1 };
   ST.facts.push(f); return f.i;
 }
-const typo = s => s.replace(/(^|[^\wà-ÿ])([dD]e|[qQ]ue|[jJ]usque) (?=[AEIOUYÉÈÊÂÎÔH][a-zà-ÿ])/g, (m, a, b) => a + b.slice(0, -1) + '’').replace(/(^|[^\wà-ÿ])([dD])e le (?=[A-ZÉ])/g, '$1$2u ').replace(/(^|[^\wà-ÿ])([dD])e les (?=[A-ZÉ])/g, '$1$2es ').replace(/(^|[^\wà-ÿ])à le (?=[A-ZÉ])/g, '$1au ').replace(/(^|[^\wà-ÿ])à les (?=[A-ZÉ])/g, '$1aux ').replace(/'/g, '’').replace(/ +$/, '').replace(/ ([;:!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/\s+\n/g, '\n').replace(/\.\.\./g, '…');
+const duo = (a, b, m, f) => a.s === 'f' && b.s === 'f' ? f : m;
+const typo = s => s.replace(/(^|[^\wà-ÿ])([dD]e|[qQ]ue|[jJ]usque) (?=[AEIOUYÉÈÊÂÎÔH][a-zà-ÿ])/g, (m, a, b) => a + b.slice(0, -1) + '’').replace(/(^|[^\wà-ÿ])([dD])e le (?=[A-ZÉ])/g, '$1$2u ').replace(/(^|[^\wà-ÿ])([dD])e les (?=[A-ZÉ])/g, '$1$2es ').replace(/(^|[^\wà-ÿ])à le (?=[A-ZÉ])/g, '$1au ').replace(/(^|[^\wà-ÿ])à les (?=[A-ZÉ])/g, '$1aux ').replace(/« ([^»]*?)« ([^«»]*?) »/g, '« $1“$2”').replace(/'/g, '’').replace(/ +$/, '').replace(/ ([;:!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/\s+\n/g, '\n').replace(/\.\.\./g, '…');
 const tag = (k, n = 1) => { ST.tags[k] = (ST.tags[k] || 0) + n; };
 
 /* ===================================================================== personnes */
@@ -321,7 +322,7 @@ function neglect(l, E) {
 }
 function famine(E, m) {
   const buy = Math.max(0, Math.min(m, Math.floor(ST.res.e))); ST.res.e -= buy; m -= buy; ST.res.p = 0;
-  if (buy > 2) E('achat', `Le grain a manqué. On en a acheté pour ${buy} écus, au prix que les autres ont fixé.`);
+  if (buy > 2) E('achat', tour('achat', ACHATS)(buy));
   if (m <= 1) return; tag('faim');
   const c = lastDis(), M = tilesOf(K.MAISON), weak = home().filter(p => p !== chef() && (age(p) < 9 || age(p) > 55));
   if (m > 5 && weak.length && chance(.55)) { const p = pick(weak); E('mort', '', { f: die(p, `La disette a emporté ${p.n}, ${age(p)} an${age(p) > 1 ? 's' : ''}. Il manquait du pain pour ${Math.ceil(m / 2)} bouches.`, c, 'faim'), who: p.i }); }
@@ -372,7 +373,7 @@ function lifeEvents(E, Fx, h, sp) {
     for (let i = 0; i < n; i++) {
       const c = birth(h, sp); c.b = ST.year - ri(6); c.ge = ST.gen + 1; let x = '';
       if (c.saut) x = ` ${Il(c)} a ${TRAITS[c.saut.t].h} ${de(P(c.saut.p).n)}. Cela avait sauté une génération.`; else if (c.g.me && (h.g.me || sp.g.me)) x = ` La mèche blanche est là, au même endroit.`;
-      const f = fact(tour('berceau', BERCEAUX)(c) + x, { w: [c, h, sp], k: 'berceau', m: x ? 2 : 1 }); c.nf = f; E('naissance', FA(f).x, { f, who: c.i });
+      const f = fact(tour('berceau', BERCEAUX)(c) + x, { w: [c, h, sp], k: 'berceau', m: x ? 2 : 1 }); c.nf = f; FA(f).y = c.b; E('naissance', FA(f).x, { f, who: c.i });
     }
   }
   for (const p of ST.ppl) {
@@ -399,15 +400,16 @@ function precOffers() {
 const secretsOpen = () => ST.sec.map((s, i) => ({ ...s, i })).filter(s => !s.vu && !(s.dit && s.dg === ST.gen));
 /* heir : id ; dits : indices des secrets révélés ; pc : précepte retenu ; oublie : précepte abandonné */
 function transmit(heir, dits, pc, oublie) {
-  const h = chef(), n = P(heir), all = heirs(), out = [];
+  const h = chef(), n = P(heir), all = heirs(), out = [], loin = n.st === 'parti';
   n.st = 'ici'; for (const s of secretsOpen()) { const S = ST.sec[s.i]; S.dit = dits.includes(s.i) ? 1 : 0; S.dg = ST.gen; if (S.dit) { tag('parole'); if (chance(.3) && !has(n, 'froid')) { n.tr.push('noir'); n.tr = [...new Set(n.tr)].filter(t => TRAITS.noir.x !== t).slice(-4); } } else tag('silence'); }
   if (oublie) ST.prec = ST.prec.filter(p => p !== oublie); if (pc && ST.prec.length < 3) ST.prec.push(pc);
   const f = fact(n.adop ? `${h.n} n'avait plus personne de son sang. ${Il(h)} a donné la clé à ${n.n}, qui dormait à l'étable depuis deux hivers.` : tour('passage', PASSAGES)(h, n), { w: [h, n], k: 'clef', m: 3, t: MAISON0 }); if (n.adop) tag('adopte');
+  if (loin) fact(tour('rentre', RENTRES)(n, h), { w: [n, h], k: 'exil', c: n.pf >= 0 ? [n.pf] : [], m: 2 });
   for (const p of all) if (p !== n) {
     const l = lien(p, h), eldest = p.b < n.b - 1;
     if (p.st === 'parti') continue;
     if (eldest) { setLien(p, n, lien(p, n) - 2); }
-    if (has(p, 'fuite') || l < 0 || (eldest && has(p, 'orgueil')) || chance(era('exode') ? .7 : .34)) { p.st = 'parti'; const g = fact(l < 0 || (eldest && lien(p, n) < 0) ? tour('amer', DEPARTS_AMERS)(p, n) : tour('depart', DEPARTS)(p, n), { w: [p, n], k: 'exil', c: [f], m: 2 }); p.pf = g; tag('exil'); if ((l < 0 || eldest) && !ST.ech.some(x => x.id === 'e_branche')) { p.amer = 1; ST.ech.push({ id: 'e_branche', due: now() + 6 + ri(3), b: { a: p.i, f: g } }); } else if (chance(.5)) ST.ech.push({ id: 'e_lettre', due: now() + 3 + ri(4), b: { a: p.i, f: g } }); }
+    if (has(p, 'fuite') || l < 0 || (eldest && has(p, 'orgueil')) || chance(era('exode') ? .7 : .34)) { p.st = 'parti'; const g = fact(l < 0 || (eldest && lien(p, n) < 0) ? tour('amer', DEPARTS_AMERS)(p, n) : tour('depart', DEPARTS)(p, n), { w: [p, n], k: 'exil', c: [f], m: 2 }); p.pf = g; tag('exil'); if ((l < 0 || eldest) && !ST.ech.some(x => x.id === 'e_branche')) { p.amer = 1; ST.ech.push({ id: 'e_branche', due: now() + 6 + ri(3), b: { a: p.i, f: g } }); } else if (chance(.5)) ST.ech.push({ id: (ST.nl = (ST.nl || 0) + 1) % 2 ? 'e_lettre' : 'e_colis', due: now() + 3 + ri(4), b: { a: p.i, f: g } }); }
     else setLien(p, n, lien(p, n));
   }
   if (ST.gen === 7) { n.last = 1; ST.heads.push(n.i); ST.head = n.i; ST.year = Math.max(ST.year, 197); ST.ph = 'fin'; ST.end = ending(); return ST; }

@@ -19,7 +19,7 @@ button:focus-visible{outline:3px solid var(--mou);outline-offset:2px}
 #res i.tape{animation:tape .5s}@keyframes tape{40%{transform:scale(1.22)}}
 #menu{width:44px;height:44px;display:grid;place-items:center}svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* ---- pendant le geste */
-#lab{position:fixed;top:calc(66px + var(--st));left:50%;transform:translate(-50%,-14px);background:var(--lin);color:var(--enc);padding:7px 14px 8px;font-size:1.04rem;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:3;text-align:center;max-width:92vw;box-shadow:0 3px 0 var(--lin3)}
+#lab{position:fixed;top:calc(66px + var(--st));left:50%;transform:translate(-50%,-14px);background:var(--lin);color:var(--enc);padding:7px 14px 8px;font-size:1.04rem;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:3;text-align:center;width:max-content;max-width:92vw;box-shadow:0 3px 0 var(--lin3)}
 #lab.on{opacity:1;transform:translate(-50%,0)}#lab.non{background:var(--gar);color:var(--lin);box-shadow:0 3px 0 var(--gar2)}#lab b{font-weight:700}
 #tuto{position:fixed;left:12px;right:12px;top:calc(70px + var(--st));background:var(--lin);padding:11px 15px 13px;font-size:1.08rem;border-left:6px solid var(--gar);box-shadow:0 4px 14px #3208;opacity:0;pointer-events:none;transition:opacity .3s;z-index:2;text-wrap:pretty}#tuto.on{opacity:1}
 #doigt{position:fixed;left:0;top:0;width:44px;height:56px;pointer-events:none;opacity:0;z-index:3;will-change:transform}#doigt.on{opacity:1}#doigt svg{width:44px;height:56px;fill:#fff6e2;stroke:var(--nuit);stroke-width:2.5}
@@ -75,3 +75,5 @@ input{font:700 1.6rem/1.1 Grenze,serif;color:var(--gar);background:var(--lin2);b
 #charge{position:fixed;inset:0;background:var(--gar);color:var(--lin);display:grid;place-items:center;font:700 1.7rem Grenze,serif;z-index:20;transition:opacity .5s}
 @media(min-width:620px){#feuille,#page{left:50%;right:auto;width:600px;margin-left:-300px}#tuto{left:50%;right:auto;width:560px;margin-left:-280px}#hud,#bas{padding-left:calc(50% - 300px);padding-right:calc(50% - 300px)}#titre{padding-left:calc(50% - 230px);padding-right:calc(50% - 230px)}#cote{right:calc(50% - 300px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.rev{padding-bottom:7px}
