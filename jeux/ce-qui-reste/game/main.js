@@ -112,7 +112,7 @@ function revoirPiece(R) {
     const Z = $('zone'); Z.textContent = ''; const I = $('indices'); I.textContent = ''; $('consigne').textContent = ''; const ec = eclatsIci(), nv = ec.filter(e => !S.e[ECLATS.indexOf(e)]).length;
     $('consigne').textContent = typo(nv ? 'Quelque chose est resté ici. Touche ce qui brille.' : 'Ce souvenir tient.');
     R.steps.forEach(s => { const t = typeof s.ok === 'function' ? s.ok(S, S.p[R.id + R.steps.indexOf(s)] || {}) : s.ok; if (t) I.append(el('li', 'vide', t)); if (s.type === 'choix' && S.l[s.lie]) I.append(el('li', '', (S.l[s.lie] === 'r' ? 'Rendu : ' : 'Tu : ') + (S.l[s.lie] === 'r' ? MENSONGES[s.lie].vrai : MENSONGES[s.lie].faux))); });
-    ec.forEach(e => { if (S.e[ECLATS.indexOf(e)]) I.prepend(el('li', e.k, e.t)); }); $('aide').hidden = true; $('ok').textContent = 'Revenir à la maison'; $('ok').disabled = false; mode('revoir');
+    ec.forEach(e => { if (S.e[ECLATS.indexOf(e)]) I.prepend(el('li', e.k, e.t)); }); $('aide').hidden = true; $('ok').hidden = false; $('ok').textContent = 'Revenir à la maison'; $('ok').disabled = false; mode('revoir');
   });
 }
 const eclatsIci = () => room ? ECLATS.filter(e => (e.room === room.id || (room.id === 'ecluse2' && e.room === 'ecluse')) && S.d[e.need]) : [];
@@ -124,10 +124,11 @@ function etape(i) {
   if (st.type === 'chemin' && !a.path) a = { path: [] }; if (st.type === 'grille' && a.o === undefined) a = { o: [3, 2, 0][i] }; if (st.type === 'ordre' && a.m1 === undefined) st.melange.forEach((m, j) => a[m] = j); if (st.type === 'boucle' && a.heure === undefined) st.traits.forEach(t => a[t.id] = null);
   momVu = st.type === 'ordre' ? st.melange[0] : null;
   clues = typeof st.clues === 'function' ? st.clues(S) : st.clues || []; clues.forEach(c => { if (c.tour !== undefined || st.type === 'garde' || st.type === 'grille') { if (!dec().includes(c.id)) dec().push(c.id); } });
-  V.red = st.type === 'boucle' ? .76 : 1; G.place(); monter(); panneau(); netteté(); save();
-  if (st.lecture && !S.vuL[st.lecture]) { S.vuL[st.lecture] = 1; save(); const L = LECTURES[st.lecture]; setTimeout(() => mot((si || room.id !== 'cuisine' ? 'Nouveau sens. ' : '') + L.n + ' : ' + L.d, 5200), 900); }
+  reduire(); monter(); panneau(); netteté(); save();
+  if (st.lecture && !S.vuL[st.lecture]) { S.vuL[st.lecture] = 1; save(); const L = LECTURES[st.lecture], R = room; setTimeout(() => room === R && mot((si || R.id !== 'cuisine' ? 'Nouveau sens. ' : '') + L.n + ' : ' + L.d, 5200), 900); }
   if (st.nuit) { bougie.x = V.x; bougie.y = V.y; }
 }
+function reduire() { V.court = V.H < 760; V.red = st && !revoir ? st.type === 'boucle' ? (V.court ? .58 : .76) : V.court && (st.type === 'garde' || st.type === 'scinde') ? .82 : 1 : 1; G.place(); }
 function netteté() { const C = clues.filter(c => c.test && c.tour === undefined), n = C.length ? C.filter(c => dec().includes(c.id)).length / C.length : 1; netT = ['paire', 'choix', 'geste'].includes(st.type) ? 1 : st.nuit ? .95 : .52 + .22 * n; }
 /* construit les objets à l'écran pour l'étape en cours */
 function monter() {
@@ -165,7 +166,7 @@ let rects = {};
 const spots = [[-.8, .75], [-1.7, .35], [-.8, -.15], [-1.7, -.6], [-.8, -1.05], [-2.55, -.1], [-2.55, .75], [-1.65, 1.2], [-3.1, .3]];
 /* où doit se trouver un objet : [x, y, échelle] */
 function cible(q) {
-  const s = P.src || st, sa = P.sa || a, u = V.u; let pos = q.p, k = q.s * taille(q.n);
+  const s = P.src || st, sa = P.sa || a, u = V.u; let pos = q.p, k = q.s * taille(q.n); if (!s) { q.z = prof(pos); return [X(pos), Y(pos), k]; }
   if (q.temoin) pos = s.postes[sa.temoin || 'marches'].p;
   else if (q.ech) { const S0 = sprite(q.n); k = (sa[q.n] || 1) * .29 / (S0.h || 1.7); }
   else if (q.slot) pos = s.slots[q.slot].p;
@@ -178,12 +179,12 @@ function cible(q) {
     if (s.mesures && s.mesures[q.n]) k = s.mesures[q.n] * .29 / sprite(q.n).h * (pos ? 1 : 1.25);
   }
   if (q.slot && s.mesures && s.mesures[q.n]) { k = s.mesures[q.n] * .29 / sprite(q.n).h; if (q.slot === 'cloche' && sa.caisse === 'cloche0') pos = [pos[0], pos[1], pos[2] + .29]; }
-  if (!pos) { const L = P.filter(o => !o.fixe && !o.temoin && horsJeu(o)), i0 = L.indexOf(q), R = L.length > 6 ? 2 : 1, m = R > 1 ? Math.ceil(L.length / 2) : L.length, r = i0 / m | 0, i = i0 - r * m, n = r ? L.length - m : m, w = V.W / Math.max(n, 5), f = Math.min(1, w / (u * 1.05)); q.tab = 1; const h = (sprite(q.n).h || 1) * k * u; const lim = Math.min(f, 60 / h); return [V.W / 2 + (i - (n - 1) / 2) * w, V.bas + 62 + r * 64, k * lim]; }
+  if (!pos) { const L = P.filter(o => !o.fixe && !o.temoin && horsJeu(o)), i0 = L.indexOf(q), R = L.length > 6 ? 2 : 1, m = R > 1 ? Math.ceil(L.length / 2) : L.length, r = i0 / m | 0, i = i0 - r * m, n = r ? L.length - m : m, w = V.W / Math.max(n, 5), f = Math.min(1, w / (u * 1.05)); q.tab = 1; const h = (sprite(q.n).h || 1) * k * u; const lim = Math.min(f, (V.court ? 46 : 60) / h); return [V.W / 2 + (i - (n - 1) / 2) * w, V.bas + (V.court ? 52 + r * 50 : 62 + r * 64), k * lim]; }
   q.tab = 0; q.z = prof(pos); if (q.n === 'assiette' && s.miroir) { const c = [pos[0], -.02, .97]; return [X(c), Y(c), k]; } return [X(pos), Y(pos), k];
 }
 function horsJeu(o) { const s = P.src || st, sa = P.sa || a; if (s.type === 'place' || s.type === 'temoin') { const v = sa[o.n]; return !v || (s.slots[v] && s.slots[v].hors); } if (s.type === 'garde') return !s.places.some(p => sa[p] === o.n); if (s.type === 'scinde') return !sa[o.n]; return false; }
 function marques() {
-  const s = P.src || st; for (const m of $('marques').children) {
+  const s = P.src || st; for (const m of $('marques').children) { if (m.id === 'lettre') continue;
     let x = 0, y = 0; const d = m.dataset; if (d.k) { const p = s.noeuds[d.k].p; y = Y(p) + 13; const i = (a.path || []).indexOf(d.k); m.classList.toggle('on', i >= 0); m.textContent = typo((i >= 0 ? i + 1 + '. ' : '') + s.noeuds[d.k].n); const l = m.offsetWidth / 2 + 4; x = clamp(X(p), l, V.W - l); }
     else if (d.x) { x = V.W * d.x; y = V.tete + V.Q * .13; } else if (d.e) { const p = s.pos[d.e]; x = X(p); y = Y(p) + 11; m.textContent = typo(NOMS[d.e] + ' ' + a[d.e]); } else if (d.l) { const p = s.slots[d.l].p; x = X(p); y = Y(p) + 21; }
     m.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-50%)`;
@@ -202,7 +203,7 @@ function panneau() {
   else if (st.type === 'geste') { I.hidden = true; $('aide').hidden = $('ok').hidden = true; const D = el('div', 'duo'); st.opts.forEach(([k, t]) => { const e = el('button', 'rendre', t); e.onclick = () => geste(k); D.append(e); }); Z.append(D); $('consigne').textContent = typo(st.texte); }
   if (!I.hidden) indices(); pret();
 }
-function cadrer() { const b = $('bas'); if (!st && !revoir) return; const nT = st && tab() ? P.filter(o => !o.fixe && !o.temoin && horsJeu(o)).length : 0; let top = V.bas + (st && tab() ? nT > 6 ? 138 : 74 : 8); rects = {}; b.classList.toggle('perce', !!st && st.type === 'grenier' && !revoir); if (st && (st.type === 'choix' || st.type === 'paire' || st.type === 'geste')) top = V.bas - 34; b.style.top = top + 'px'; }
+function cadrer() { const b = $('bas'); if (!st && !revoir) return; const nT = st && tab() ? P.filter(o => !o.fixe && !o.temoin && horsJeu(o)).length : 0; let top = V.bas + (st && tab() ? V.court ? (nT > 6 ? 108 : 60) : nT > 6 ? 138 : 74 : 8); rects = {}; b.classList.toggle('perce', !!st && st.type === 'grenier' && !revoir); if (st && st.type === 'paire') top = V.bas - 34; const libre = st && !revoir && (st.type === 'choix' || st.type === 'geste'); b.style.top = libre ? 'auto' : top + 'px'; }
 function indices(neuf) {
   const I = $('indices'); I.textContent = ''; const D = dec(), vis = clues.filter(c => c.tour === undefined), L = D.map(i => vis.find(c => c.id === i)).filter(Boolean).reverse();
   const reste = vis.length - L.length; if (reste > 0) I.append(el('li', 'vide', L.length ? `Encore ${reste} ${reste > 1 ? 'choses' : 'chose'} à trouver dans la scène.` : 'Touche ce qui brille pour trouver des indices.'));
@@ -340,15 +341,15 @@ function aide() {
   if (busy || !st) return; Snd.init(); Snd.play('boite', 0, .3); aideN++;
   if (st.type === 'paire') return mot(aideN < 3 ? st.aide[Math.min(aideN - 1, 1)] : 'Rapproche : ' + st.bon[0].map(b => st.cartes.find(c => c.id === b).t).join(' et '), 5200);
   const pas = pointsActifs(); if (pas.length) { flash = tm; return mot({ vue: "Il reste quelque chose à voir. Touche ce qui brille.", odeur: "Une odeur traîne encore. Suis la volute.", voix: "Quelqu'un n'a pas fini de parler. Touche les ondes.", lettre: 'Il reste quelque chose à lire.' }[pas[0].k]); }
-  const F = Logic.failing(st, a, S).filter(c => c.why); if (!F.length) return mot(Logic.complete(st, a) ? 'Tout colle. Touche « Se souvenir ».' : 'Rien ne se contredit. Continue à placer.');
-  const c = F[0]; if (st.type === 'boucle') tableau($('zone'));
+  const F = Logic.failing(st, a, S).filter(c => c.why); if (!F.length && Logic.complete(st, a)) return mot('Tout colle. Touche « Se souvenir ».'); if (!F.length && aideN < 3) return mot('Rien ne se contredit. Continue à placer, ou redemande de l\'aide.');
+  const c = F[0]; if (c) { if (st.type === 'boucle') tableau($('zone'));
   const n = c.id === dernierAide ? 2 + (aideN > 2 ? 1 : 0) : 1; if (c.id !== dernierAide) aideN = 1; dernierAide = c.id; if (c.tour === undefined && st.type !== 'garde') montrer(c.id);
   if (n === 1) return mot(c.tour !== undefined ? 'Compare avec le tour ' + (c.tour + 1) + '. Les différences sont cerclées.' : 'Relis cet indice : la scène actuelle le contredit.', 3600);
-  if (n === 2) return mot(c.why, 6000);
+  if (n === 2) return mot(c.why, 6000); }
   const s = proche(); if (!s) return; aideN = 0; dernierAide = null;
   if (st.type === 'chemin') { let i = 0; while (a.path[i] === s.path[i] && i < a.path.length) i++; a.path = s.path.slice(0, i + 1); }
   else if (st.type === 'ordre') { const m = st.moments.slice().sort((x, y) => s[x.id] - s[y.id]).find(x => a[x.id] !== s[x.id]); const o = a[m.id], v = s[m.id]; st.moments.forEach(x => { if (x !== m && a[x.id] >= v && a[x.id] < o) a[x.id]++; }); a[m.id] = v; momVu = m.id; file($('zone')); }
-  else { const T = Object.keys(s).filter(k => s[k] !== a[k]), k = T.find(k => !F[0].test({ ...a, [k]: s[k] }) ? 0 : 1) || T[0]; if (st.type === 'grille') { a.o = s.o; lettre(); } else if (st.type === 'garde') { for (const p of st.places) if (a[p] === s[k]) delete a[p]; a[k] = s[k]; } else { if (Logic.uniq(st) && k !== 'temoin') { const o = (st.pieces || []).find(p => p !== k && a[p] === s[k] && s[k] !== 'hors' && s[k] !== 'grenier'); if (o) a[o] = null; } a[k] = s[k]; } if (st.type === 'boucle') tableau($('zone')); }
+  else { const T = Object.keys(s).filter(k => s[k] !== a[k]), k = T.find(k => !c ? a[k] === undefined || a[k] === null || a[k] === 'hors' : !c.test({ ...a, [k]: s[k] }) ? 0 : 1) || T[0]; if (!k) return; if (st.type === 'grille') { a.o = s.o; lettre(); } else if (st.type === 'garde') { for (const p of st.places) if (a[p] === s[k]) delete a[p]; a[k] = s[k]; } else { if (Logic.uniq(st) && k !== 'temoin') { const o = (st.pieces || []).find(p => p !== k && a[p] === s[k] && s[k] !== 'hors' && s[k] !== 'grenier'); if (o) a[o] = null; } a[k] = s[k]; } if (st.type === 'boucle') tableau($('zone')); }
   Snd.play('pose', 0, .5); maj(); mot('Je remets ceci en place. À toi pour la suite.');
 }
 async function reussi() {
@@ -462,7 +463,7 @@ function image(t) {
   G.fond(fA, fB, tm); if (etat === 'maison') dessineMaison(dt); else if (etat !== 'charge') { dessineScene(dt); if (etat === 'piece' || etat === 'revoir') indicesFx(); } poussiere(); G.flush(); Snd.tick();
   if (perf.on) { const d = performance.now() - c0; perf.cpu += d; perf.n++; if (d > perf.worst) perf.worst = d; }
 }
-addEventListener('resize', () => { G.size(); cadrer(); if (st && st.type === 'grille' && !revoir) lettre(); marques(); });
+addEventListener('resize', () => { G.size(); reduire(); cadrer(); if (st && st.type === 'grille' && !revoir) lettre(); marques(); });
 document.addEventListener('visibilitychange', () => { Snd.pause(document.hidden); if (document.hidden) save(); }); document.addEventListener('contextmenu', e => e.preventDefault());
 (async () => { Snd.set(!!S.son); G.size(); await G.init(); await maison0(); requestAnimationFrame(image); setTimeout(() => $('voile').classList.add('off'), 120); document.body.classList.add('pret'); G.script('salon').catch(() => { }); })().catch(e => { console.error(e); mot('Ce navigateur ne sait pas afficher le jeu (WebGL).', 60000); $('voile').classList.add('off'); });
 Object.defineProperties(perf, Object.getOwnPropertyDescriptors({ get S() { return S; }, set S(v) { S = v; }, V, ouvrir: id => fondu(() => ouvrir(ROOM[id])), etape, get st() { return st; }, get a() { return a; }, set(v) { a = v; maj(); }, get P() { return P; }, get busy() { return busy; }, get etat() { return etat; }, points: pointsActifs, X, Y, corps, cible, maison, save, get room() { return room; }, get si() { return si; }, get net() { return net; }, revoirPiece, VIDE }));

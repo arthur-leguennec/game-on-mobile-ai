@@ -84,7 +84,7 @@ const G = (() => {
     V.s = Math.min(devicePixelRatio || 1, Math.sqrt(1.16e6 / (W * H))) * V.q; cv.width = Math.max(2, W * V.s | 0); cv.height = Math.max(2, H * V.s | 0); gl.viewport(0, 0, cv.width, cv.height); place(); }
   /* mise en page ; V.red réduit la scène quand le panneau a besoin de place */
   function place() { const W = V.W, H = V.H;
-    V.tete = H < 700 ? 84 : 104; V.Q = Math.min(W, H * .47, 560) * V.red; V.u = V.Q / W0; V.x = W / 2; V.y = V.tete + V.Q / 2; V.bas = V.tete + V.Q;
+    V.court = H < 760; V.tete = V.court ? 84 : 104; V.Q = Math.min(W, H * .47, 560) * V.red; V.u = V.Q / W0; V.x = W / 2; V.y = V.tete + V.Q / 2; V.bas = V.tete + V.Q;
     V.hu = Math.min(W / 7.9, (H - 262) / 10.4, 62); V.hx = W / 2; V.hy = 128 + (H - 262) / 2;
   }
   const attr = n => { for (let i = 0; i < 3; i++) i < n ? gl.enableVertexAttribArray(i) : gl.disableVertexAttribArray(i); };
