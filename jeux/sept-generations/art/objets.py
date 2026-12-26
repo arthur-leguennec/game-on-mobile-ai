@@ -358,7 +358,7 @@ for i, a in enumerate((("#a8322f", "#5b3a2a", 0), ("#3f6f78", "#3a3236", 1), ("#
 add("barrage", barrage, (1,), 3.4, -.4, 1.4)
 for f in list(globals().values()):
     if callable(f) and getattr(f, "__name__", "").startswith(("rel_", "ic_")): add(f.__name__, f, (1,), .9, -.3, .55, 0)
-if __name__ == "__main__":
+if __name__ == "__main__" and WHAT != "aucun_":
     names = sorted(D)
     if "/" in WHAT: k, n = map(int, WHAT.split("/")); names = names[k::n]
     else: names = [n for n in names if n.startswith(tuple(WHAT.split(",")))]

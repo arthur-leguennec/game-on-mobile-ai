@@ -54,6 +54,7 @@ const Vue = (() => {
     STAT.up = 1; dirty = 0;
   }
   /* ---------------------------------------------------------------- ce qui vit */
+  const PCOL = [[.98, .84, .86], [1, .95, .7], [.80, .42, .14]];
   const NG = 9, gens = [], NP = 54, parts = [];
   for (let i = 0; i < NG; i++) gens.push({ a: -1, b: -1, u: 0, v: .1, w: 0, k: i % 5 });
   for (let i = 0; i < NP; i++) parts.push({ x: 0, y: 0, vx: 0, vy: 0, r: 0, l: 0 });
@@ -70,7 +71,7 @@ const Vue = (() => {
   function vivre(dt) {
     DYN.n = 0; const L = ST.til, se = ST.sea, gz = era('guerre') ? 4 : era('fievre') ? 3 : se === 3 ? 4 : NG;
     for (let i = 0; i < NT; i++) {
-      const q = L[i], [x, y] = TL[i], s = seasonOf[i];
+      const q = L[i], x = TL[i][0], y = TL[i][1], s = seasonOf[i];
       if (q.k === K.PRE && s < 3) for (let j = 0; j < 3; j++) { const v = h2(i, 60) < .35 && j < 2, a = t * .06 * (1 + h2(i, 61 + j)) + j * 2.1 + i; if (v && j > 1) break; put(DYN, v ? SP.vache : SP.mouton, x + Math.sin(a) * .42, y + Math.cos(a * 1.3 + j) * .26, Math.cos(a) > 0 ? 1 : -1, 1, 0, BLANC, 0); }
       else if (q.k === K.CHAMP && s === 2) { put(DYN, SP.foin, x - .3, y - .1, 1, 1, 0, BLANC, 0); put(DYN, SP.foin, x + .28, y + .12, .9, .9, 0, BLANC, 0); }
       if (q.k === K.MAISON || q.k === K.NOUS || q.b === 'auberge') for (let j = 0; j < 3; j++) { const u = (t * .16 + j / 3 + h2(i, 70)) % 1, al = (1 - u) * Math.min(1, u * 6) * (s === 3 ? .55 : .34); put(DYN, SP.fumee, x + .18 + u * .55 + Math.sin(t + j) * .03, y + .5 + u * 1.0, .16 + u * .5, .16 + u * .5, 0, rgba(.95 * al, .92 * al, .9 * al, al), 0); }
@@ -88,16 +89,19 @@ const Vue = (() => {
       const p = parts[i]; if (p.l <= 0) { p.x = V.x0 + Math.random() * V.w * 1.2 - .1 * V.w; p.y = V.y0 + V.h * (.35 + .7 * Math.random()); p.l = 4 + Math.random() * 5; p.r = Math.random() * 6; p.vx = .2 + Math.random() * .4; p.vy = -.25 - Math.random() * .45; p.l0 = p.l; }
       p.l -= dt; p.x += (p.vx + Math.sin(t * 1.2 + i) * .3) * dt; p.y += p.vy * dt * (se === 3 ? 1.5 : 1); const a = Math.min(1, p.l, (p.l0 - p.l) * 2) * .9;
       if (se === 3) put(DYN, SP.rond, p.x, p.y, .05 + (i % 3) * .018, .05 + (i % 3) * .018, 0, rgba(a, a, a, a), 0);
-      else { const c = se === 0 ? [.98, .84, .86] : se === 1 ? [1, .95, .7] : [.80, .42, .14], z = se === 1 ? .06 : .15; put(DYN, se === 1 ? SP.rond : SP.feuille, p.x, p.y, z, z * (se === 1 ? 1 : .4 + .6 * Math.abs(Math.sin(t * 2 + i))), p.r + t, rgba(c[0] * a, c[1] * a, c[2] * a, a), 0); }
+      else { const c = PCOL[se], z = se === 1 ? .06 : .15; put(DYN, se === 1 ? SP.rond : SP.feuille, p.x, p.y, z, z * (se === 1 ? 1 : .4 + .6 * Math.abs(Math.sin(t * 2 + i))), p.r + t, rgba(c[0] * a, c[1] * a, c[2] * a, a), 0); }
     }
+    /* sept couches de terre : celles qui restent à vivre sont dans l'ombre */
+    for (let g = 0; g < 7 - ST.gen; g++) put(DYN, SP.px, 0, GEO.strates[g] - (g ? 0 : -.09), 10.42, GEO.haut * (g ? 1.03 : 1.65), 0, rgba(.02, .01, .02, .52), 0);
+    if (ST.gen < 8) for (let k = 0; k < 4; k++) put(DYN, SP.croix, -4.9 + k * .26, GEO.strates[7 - ST.gen], .17, .17, 0, k <= ST.sea ? rgba(.98, .80, .42, 1) : rgba(.30, .22, .16, .5), 0);
     /* traces, repères, lanternes */
     for (let i = 0; i < NT; i++) { const w = cand.includes(i) ? 1 : 0; hl[i] += (w - hl[i]) * Math.min(1, dt * 10); if (hl[i] > .02) { const a = hl[i] * (.42 + .10 * Math.sin(t * 5)); put(DYN, SP.hexa, TL[i][0], TL[i][1], 1, S58, 0, rgba(a, a * .96, a * .84, a), 0); } }
     if (path) {
-      const c = path.col; for (let j = 0; j < path.p.length; j++) { const [x, y] = TL[path.p[j]]; put(DYN, SP.hexa, x, y, 1.02, S58 * 1.02, 0, rgba(c[0], c[1], c[2], .95), 0); if (j) { const [a, b] = TL[path.p[j - 1]]; for (let k = 0; k < 4; k++) { const u = (k + .5) / 4; put(DYN, SP.croix, a + (x - a) * u, b + (y - b) * u, .22, .22, 0, rgba(1, .97, .9, 1), 0); } } }
+      const c = path.col; for (let j = 0; j < path.p.length; j++) { const x = TL[path.p[j]][0], y = TL[path.p[j]][1]; put(DYN, SP.hexa, x, y, 1.02, S58 * 1.02, 0, rgba(c[0], c[1], c[2], .95), 0); if (j) { const a = TL[path.p[j - 1]][0], b = TL[path.p[j - 1]][1]; for (let k = 0; k < 4; k++) { const u = (k + .5) / 4; put(DYN, SP.croix, a + (x - a) * u, b + (y - b) * u, .22, .22, 0, rgba(1, .97, .9, 1), 0); } } }
       const e = TL[path.p[path.p.length - 1]]; put(DYN, SP.anneau, e[0], e[1], 1.9 + .12 * Math.sin(t * 8), 1.6 + .1 * Math.sin(t * 8), 0, rgba(1, .97, .9, 1), 0);
     }
     for (const m of marks) { const u = (t - m.t) / m.d; if (u > 1 || u < 0) continue; const a = Math.sin(Math.min(1, u * 3) * 1.57) * (1 - u), [x, y] = TL[m.i], z = 1 + ((t * 1.1) % 1) * 1.1; put(DYN, SP.anneau, x, y, 1.7 * z, 1.45 * z, 0, rgba(m.c[0] * a, m.c[1] * a, m.c[2] * a, a * .8), 0); }
-    if (!ends && ST.ph === 'jeu') for (const l of ST.lan) { const [x, y] = TL[l.t], b = .5 + .12 * Math.sin(t * 3 + l.t), d = ST.ec > 0 ? 1 : .35; halo(x + .1, y + .12, 3.0, b * d, b * .72 * d, b * .30 * d); put(DYN, SP.lanterne, x - .06, y - .22 + Math.sin(t * 2 + l.t) * .02, 1.55, 1.55, Math.sin(t * 1.7 + l.t) * .05, d === 1 ? BLANC : GRIS, 0); halo(x + .1, y + .24, .8, b * d, b * .8 * d, b * .4 * d); }
+    if (!ends && ST.ph === 'jeu') for (const l of ST.lan) { const x = TL[l.t][0], y = TL[l.t][1], b = .5 + .12 * Math.sin(t * 3 + l.t), d = ST.ec > 0 ? 1 : .35; halo(x + .1, y + .12, 2.7, b * .55 * d, b * .44 * d, b * .22 * d); put(DYN, SP.lanterne, x - .06, y - .22 + Math.sin(t * 2 + l.t) * .02, 1.55, 1.55, Math.sin(t * 1.7 + l.t) * .05, d === 1 ? BLANC : GRIS, 0); halo(x + .1, y + .24, .8, b * d, b * .8 * d, b * .4 * d); }
   }
   /* ---------------------------------------------------------------- lumière : saison, époque */
   const SKY = [[[.86, .90, .84], [.93, .88, .74]], [[.80, .88, .86], [.95, .87, .68]], [[.90, .82, .72], [.86, .66, .46]], [[.84, .87, .92], [.76, .79, .88]]];

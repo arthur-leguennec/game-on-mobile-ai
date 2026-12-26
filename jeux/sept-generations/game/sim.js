@@ -94,7 +94,7 @@ const tag = (k, n = 1) => { ST.tags[k] = (ST.tags[k] || 0) + n; };
 
 /* ===================================================================== personnes */
 const GENES = { hd: 5, no: 6, ey: 5, mo: 5, br: 4, hc: 6, sk: 4, ec: 4, me: 0, fr: 0 };
-function mkGenes(o) { const g = {}; for (const k in GENES) g[k] = GENES[k] ? ri(GENES[k]) : 0; if (chance(.12)) g.me = 1; if (chance(.2)) g.fr = 1; return Object.assign(g, o); }
+function mkGenes(o) { const g = {}; for (const k in GENES) g[k] = GENES[k] ? ri(GENES[k]) : 0; if (chance(.07)) g.me = 1; if (chance(.2)) g.fr = 1; return Object.assign(g, o); }
 function newName(s) {
   const used = new Set(ST.ppl.slice(-26).map(p => p.n)), L = (s === 'f' ? PRENOMS_F : PRENOMS_M).filter(n => !used.has(n));
   return pick(L.length ? L : (s === 'f' ? PRENOMS_F : PRENOMS_M));
@@ -150,6 +150,7 @@ function newGame(o = {}) {
 const SRC = { [K.FORET]: 'foret', [K.CHAMP]: 'champ', [K.PRE]: 'pre', [K.EAU]: 'eau', [K.CANAL]: 'eau', [K.MAISON]: 'maison', [K.NOUS]: 'maison', [K.LANDE]: 'lande' };
 const OUT = { foret: K.FORET, champ: K.CHAMP, pre: K.PRE, eau: K.CANAL, maison: K.MAISON, lande: K.LANDE };
 const srcOf = i => SRC[T(i).k] || '';
+const FAVEUR = ['foret', 'eau', 'champ', 'maison'];
 /* coût en bras d'une parcelle ; -1 = impossible. from : parcelle précédente du tracé (l'eau descend, elle ne monte pas). */
 function stepCost(src, from, to) {
   const t = T(to), k = t.k, out = OUT[src];
@@ -161,7 +162,8 @@ function stepCost(src, from, to) {
   if (k === K.FORET && t.a >= 25) c++; if (src === 'maison') c++;
   if (src === 'foret' && prec('plante')) c = Math.max(.5, c - .5);
   if (src === 'maison' && has(chef(), 'batir')) c--;
-  return Math.max(.5, c);
+  if (FAVEUR[ST.sea] === src) c /= 2;               // chaque saison a son travail
+  return Math.max(.5, Math.round(c * 2) / 2);
 }
 const woodCost = () => prec('pierre') ? 2 : 3, cutGain = t => t.a < 25 ? 0 : (t.a >= 80 ? 5 : 3) + (era('commencements') ? 1 : 0);
 function pathCost(path) { let c = 0, b = 0, g = 0; const src = srcOf(path[0]); for (let i = 1; i < path.length; i++) { c += stepCost(src, path[i - 1], path[i]); if (src === 'maison') b += woodCost(); if (T(path[i]).k === K.FORET && src !== 'foret') g += cutGain(T(path[i])); } return { c, b, g, src }; }
@@ -270,7 +272,7 @@ function makeCands() {
   const hs = shuffle([0, 1, 2]).sort((a, b) => house(b).rel - house(a).rel).filter(i => house(i).rel > -4).slice(0, 2);
   const mk = (h0, ty) => { const n = newName(s); if (used.includes(n)) return mk(h0, ty); used.push(n); return { n, s, h: h0, ty, b: ST.year - 19 - ri(9), tr: rollTraits(2), g: mkGenes(h0 >= 0 ? { no: house(h0).g.no, hd: house(h0).g.hd, hc: house(h0).g.hc } : {}), dot: h0 >= 0 ? 4 + ri(6) + (house(h0).ty === 'riche' ? 5 : 0) : ri(3), ha: ri(6) }; };
   for (const i of hs) o.push(mk(i, 'maison')); while (o.length < 3) o.push(mk(-1, o.some(c => c.ty === 'loin') ? 'route' : 'loin'));
-  const love = pick(o); love.am = 1; for (const c of o) c.x = typo(pick(PORTRAITS[c.ty])(c, h, c.h >= 0 ? house(c.h) : null) + (c.am ? ' ' + pick(AMOURS)(c, h) : ''));
+  const love = pick(o); love.am = 1; for (const c of o) c.x = typo(tour('por' + c.ty, PORTRAITS[c.ty])(c, h, c.h >= 0 ? house(c.h) : null) + (c.am ? ' ' + tour('amour', AMOURS)(c, h) : ''));
   return o;
 }
 function marry(i) {
@@ -344,10 +346,11 @@ function ruptures(E, Fx, y0) {
   else if (chance(r) && ST.fl.signe && ST.year - (ST.fl.crue || -99) >= 14) {
     ST.fl.crue = ST.year; const sev = clamp(1 + (r * 5 | 0), 1, 5), low = shuffle([...Array(NT).keys()].filter(i => DIST[i] === 1 && i >= 12 && [K.CHAMP, K.PRE, K.MAISON, K.CANAL].includes(T(i).k))).slice(0, sev);
     const M = low.filter(i => T(i).k === K.MAISON); const who = F0 && F0.w.length ? P(F0.w[0]).n : '';
+    const old = low.map(i => [i, T(i).k, T(i).a]);
     for (const i of low) { T(i).s = clamp(T(i).s - 22, 5, 100); if (T(i).k === K.MAISON || chance(.6)) { T(i).k = K.LANDE; T(i).a = 0; } }
     ST.res.p = Math.max(0, ST.res.p - sev * 2); tag('eau');
     const v = sev >= 4 && home().filter(p => p !== chef() && p !== spouse(chef())), dead = v && v.length && chance(.35) ? pick(v) : null;
-    const f = Fx('crue', `${tour('crues', CRUES)} Elle a pris ${low.length ? lieux(low.map(i => T(i).n), 3) : 'le pont et la berge'}${M.length ? ', et des murs avec' : ''}.${who ? ` Là-haut, les souches laissées par ${who} en l'an ${F0.y} avaient fini de pourrir : plus rien ne retenait l'eau.` : ''}`, { t: low[0] ?? ix(7, 1), c: src, k: 'crue', m: 3, z: { tiles: low, sev } });
+    const f = Fx('crue', `${tour('crues', CRUES)} Elle a pris ${low.length ? lieux(low.map(i => T(i).n), 3) : 'le pont et la berge'}${M.length ? ', et des murs avec' : ''}.${who ? ` Là-haut, les souches laissées par ${who} en l'an ${F0.y} avaient fini de pourrir : plus rien ne retenait l'eau.` : ''}`, { t: low[0] ?? ix(7, 1), c: src, k: 'crue', m: 3, z: { tiles: low, sev, old: old.filter(([i, k]) => T(i).k !== k) } });
     for (const i of low) T(i).f = f; if (dead) E('mort', '', { f: die(dead, `${dead.n} n'est pas revenu${e(dead)} de la berge.`, [f]), who: dead.i });
   }
   if (ST.year - (ST.fl.ebo || -99) > 20) for (const i of shuffle([...Array(NT).keys()].filter(i => [K.MAISON, K.CHAMP, K.PRE].includes(T(i).k)))) {
@@ -356,6 +359,10 @@ function ruptures(E, Fx, y0) {
   }
   if (cv < .36 && ST.year - (ST.fl.sec || -99) > 40 && chance(.4)) { ST.fl.sec = ST.year; for (const i of tilesOf(K.CHAMP)) if (!wet(i)) T(i).s = clamp(T(i).s - 8, 5, 100); Fx('secheresse', tour('seche', SECHES), { c: src, k: 'secheresse', m: 2 }); }
   if (count(K.FORET) > 34 && count(K.CHAMP) && chance(.22)) { const i = pick(tilesOf(K.CHAMP)); if (near(i, K.FORET) > 1) { ST.res.p = Math.max(0, ST.res.p - 4); Fx('sangliers', `Les sangliers ont retourné ${T(i).n}. La forêt est tout près, et elle a faim aussi.`, { t: i, c: [T(i).f], k: 'terre' }); } }
+}
+/* pendant la crue, on n'a de bras que pour une parcelle */
+function sauve(v, i) {
+  const o = v.old && v.old.find(q => q[0] === i); if (!o) return -1; T(i).k = o[1]; T(i).a = o[2]; v.old = null; tag('eau'); const f = fact(tour('sauve', SAUVES)(T(i).n), { w: [chef()], t: i, c: [v.f], k: 'eau', m: 2 }); T(i).f = f; return f;
 }
 /* ---- naissances, départs, morts */
 function lifeEvents(E, Fx, h, sp) {

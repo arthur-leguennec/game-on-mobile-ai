@@ -35,7 +35,7 @@ function play(str, sd, o = {}) {
     if (st().ph === 'passage') { const L = S.heirs(), h = pk(L.slice(0, 2)), sec = S.secretsOpen().filter(() => str === 'secret' ? 0 : str === 'conciliant' ? 1 : R() < .5).map(s => s.i); const of = st().offre; S.transmit(h.i, sec, pk(of), st().prec.length > 2 ? st().prec[0] : null); continue; }
     log(` -- an ${st().year}, saison ${st().sea} | pain ${st().res.p} bois ${st().res.b} écus ${st().res.e} | bras ${st().arms} | F${S.count(1)} C${S.count(2)} P${S.count(3)} M${S.count(6)} couv ${S.cover().toFixed(2)}`);
     B.g(); let g = 3; while (st().lan.length && st().ec > 0 && g--) card(pk(st().lan));
-    for (const v of S.pass()) log(`   * [${v.t}] ${v.x}`);
+    for (const v of S.pass()) { if (v.t === 'crue' && v.old && v.old.length > 1) S.sauve(v, pk(v.old)[0]); log(`   * [${v.t}] ${v.x}`); }
   }
   return st();
 }
