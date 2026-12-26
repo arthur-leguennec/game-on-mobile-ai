@@ -129,10 +129,10 @@ const Jeu = (() => {
   const volet = $('volet'); let ong = 'signes', cl = 'A';
   function carnet() {
     if (!E) return; volet.hidden = false; volet.classList.add('plein'); $('bCar').classList.remove('neuf'); const el = $('vin'), K = connus(), LS = ['A', 'B', 'C'].filter(l => E.vus.some(v => v.l === l)); if (!LS.includes(cl)) cl = LS[0] || 'A';
-    const T = [['signes', 'Signes'], ['formes', 'Morceaux'], ['dits', 'Tes phrases'], ['etat', 'Où tu en es']]; let h = `<h2>Carnet</h2><div class="ong">${T.map(t => `<button data-o="${t[0]}" class="${t[0] === ong ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
+    const T = [['signes', 'Signes'], ['formes', 'Morceaux'], ['dits', 'Tes phrases'], ['etat', 'Bilan']]; let h = `<h2>Carnet</h2><div class="ong">${T.map(t => `<button data-o="${t[0]}" class="${t[0] === ong ? 'on' : ''}">${t[1]}</button>`).join('')}</div>`;
     if (ong === 'signes') {
       h += LS.length > 1 ? `<div class="ong">${LS.map(l => `<button data-cl="${l}" class="${l === cl ? 'on' : ''}">${{ A: 'Four', B: 'Marais', C: 'Gué' }[l]}</button>`).join('')}</div>` : '';
-      const V = K.filter(g => vuL(g, cl)), nb = V.filter(g => encre(g, cl)).length; h += `<p class="dim">${V.length} signes rencontrés, ${nb} encrés. Touche un signe pour revoir où tu l’as rencontré.</p>`;
+      const V = K.filter(g => vuL(g, cl)), nb = V.filter(g => encre(g, cl)).length; h += `<p class="dim">${V.length} signes rencontrés, ${nb} vérifiés. Touche un signe pour revoir où tu l’as rencontré.</p>`;
       for (const f of RG) { const G_ = V.filter(g => g[0] === f && g.length > 1 && !(cl === 'A' && L.EMPRUNT[g])).sort((a, b) => cleT(a) - cleT(b)); if (G_.length) h += `<div class="fam ${cl}"><div class="g">${part(f + 'e', cl, 'f')}<small>${E.part[cP(f, cl)] ? esc(L.FORMES[E.part[cP(f, cl)]]) : ''}</small></div><div>${G_.map(g => mot({ g, m: [] }, cl)).join('')}</div></div>`; }
       const Em = cl === 'A' ? V.filter(g => L.EMPRUNT[g]) : []; if (Em.length) h += `<p class="dim" style="margin:12px 0 4px">Ceux-là ne pendent pas à la ligne. On retrouve les mêmes au marais.</p><div class="fam ${cl}"><div></div><div>${Em.map(g => mot({ g, m: [] }, cl)).join('')}</div></div>`; const Mk = V.filter(g => g.length < 2); if (Mk.length) h += `<div class="fam ${cl}"><div></div><div>${Mk.map(g => `<button class="g ${encre(g, cl) ? 'enc' : ''}" data-g="${g}" data-l="${cl}">${dess(g, cl)}${etiq({ g, m: [] }, cl)}</button>`).join('')}</div></div>`;
     } else if (ong === 'formes') {
@@ -224,11 +224,11 @@ const Jeu = (() => {
     } return { fautes };
   };
   J.proces = async o => {
-    let sel = [], fautes = 0; bulle.hidden = true; const T = o.dits.map(d => L.gen(d.f, d.l));
+    let sel = [], fautes = 0; bulle.hidden = true; bas.style.height = 'auto'; bas.classList.add('trans'); const T = o.dits.map(d => L.gen(d.f, d.l));
     const des = m => { bas.innerHTML = `<div class="jeu"><div class="cons">${m || 'Deux de ces phrases se contredisent. Lesquelles ?'}</div><div class="defi col" style="gap:5px">${o.dits.map((d, i) => `<button class="dep ${sel.includes(i) ? 'on' : ''} ${fautes > 2 && i === o.paire[0] ? 'aide' : ''}" data-i="${i}"><b>${M.NOM[d.q]}</b><div class="${d.l}">${T[i].map(t => dess(t.g, d.l, t.m)).join('')}</div><span class="fr">${enFr(T[i], d.l)}</span></button>`).join('')}</div></div>`; }; des(); maj = () => des();
     await attend(bas, async b => { const i = +b.dataset.i; if (isNaN(i)) return; sel = sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i].slice(-2); Son.joue('tap', i, .6); des(); if (sel.length === 2) { await dodo(300); if (o.paire.every(p => sel.includes(p))) { Son.joue('encre'); return dodo(500).then(() => 1); } fautes++; sel = []; des('Ces deux-là peuvent être vraies ensemble. Cherche encore.'); rate(bas.querySelector('.defi')); } });
     maj = null; const ob = m => { bas.innerHTML = `<div class="jeu"><div class="cons">${m || 'L’un dit qu’il a crié, l’autre dit que non. Quel objet le prouve ?'}</div><div class="col" style="flex:1;justify-content:center">${o.objets.map(x => `<button class="but" data-o="${x[0]}" data-ic="${x[0]}" style="display:flex;align-items:center;gap:10px;text-align:left;font-weight:500;padding:4px 12px;line-height:1.2">${x[1]}</button>`).join('')}</div></div>`; poseIcones(bas); bas.querySelectorAll('canvas').forEach(c => { c.style.cssText = 'width:52px;height:52px;flex:none'; }); }; ob(); let f2 = 0;
-    await attend(bas, b => { if (b.dataset.o === o.cle) { Son.joue('encre'); return 1; } if (b.dataset.o) { f2++; ob('Ça ne prouve pas que Dovan a aidé. Lequel des trois a été touché par les deux hommes ?'); rate(bas.querySelector('.col')); } }); return { ok: fautes < 4 && f2 < 2 ? 1 : 0, fautes: fautes + f2 };
+    await attend(bas, b => { if (b.dataset.o === o.cle) { Son.joue('encre'); return 1; } if (b.dataset.o) { f2++; ob('Ça ne prouve pas que Dovan a aidé. Lequel des trois a été touché par les deux hommes ?'); rate(bas.querySelector('.col')); } }); bas.style.height = ''; bas.classList.remove('trans'); return { ok: fautes < 4 && f2 < 2 ? 1 : 0, fautes: fautes + f2 };
   };
   J.nuit = async o => {
     let fautes = 0; bulle.hidden = true; bas.style.height = 'auto'; bas.classList.add('trans'); for (let n = 0; n < o.tours.length; n++) {
@@ -267,7 +267,7 @@ const Jeu = (() => {
   };
   const demande = {
     narr: async o => { bulle.hidden = true; der = null; texte(`<p>${esc(o.t)}</p>`); await touche(); },
-    titre: async o => { if (rapide) return; bas.innerHTML = ''; const c = $('cartel'); c.children[0].textContent = o.t; c.children[1].textContent = o.s || ''; c.classList.add('on'); await Promise.race([dodo(2300), touche()]); attente = null; c.classList.remove('on'); },
+    titre: async o => { if (rapide) return; bas.innerHTML = ''; const c = $('cartel'); c.children[0].textContent = o.t; c.children[1].textContent = o.s || ''; c.classList.add('on'); Son.joue('tambour', 2, .35); await Promise.race([dodo(2300), touche()]); attente = null; c.classList.remove('on'); },
     dit: async o => {
       const t = L.gen(o.f, o.l), a = trouve(o.qui); if (a) { pose(o.qui, o.pose || 'repos'); a.dit = .35 * t.length + .3; } if (o.pose === 'colere') Sc.secoue = 3;
       if (!o.flou) note(t, o.l, o.n); else note(t, o.l, `${M.NOM[o.qui]} te l’a dit.`);
@@ -283,7 +283,7 @@ const Jeu = (() => {
   const REP = { geste: 1, choix: 1, touche: 1, compose: 1, jeu: 1, camp: 1 };
   async function ecranFin(o) {
     if (!FINS.includes(o.id)) { FINS.push(o.id); ecrire(CLE + '-fins', FINS); } const K = connus().filter(g => g.length > 1), en = Object.values(E.encre).reduce((s, x) => s + Object.keys(x).length, 0), tr = E.faits.nTrad || 0, fi = E.faits.nFid || 0, men = E.reg.filter(r => r.k === 'doux'); E.fini = 1; bulle.hidden = true; sauve();
-    bas.innerHTML = `<div class="jeu" style="overflow-y:auto"><h2 style="font-size:30px">${esc(o.t)}</h2><div class="cons" style="font-weight:500">${K.length} signes rencontrés, ${en} encrés. ${tr ? `${fi} traduction${fi > 1 ? 's' : ''} fidèle${fi > 1 ? 's' : ''} sur ${tr}. ` : ''}${men.length ? `${men.length} phrase${men.length > 1 ? 's' : ''} adoucie${men.length > 1 ? 's' : ''}, ${men.filter(r => r.su).length} découverte${men.filter(r => r.su).length > 1 ? 's' : ''}.` : 'Tu as tout traduit sans rien changer.'}</div><div class="cons">Fins vues : ${FINS.length} sur 7</div><div class="col" style="margin-top:auto"><button class="but plein" data-a="jours">Revenir à un matin précédent</button><button class="but" data-a="titre">Accueil</button></div></div>`;
+    bas.innerHTML = `<div class="jeu" style="overflow-y:auto"><h2 style="font-size:30px">${esc(o.t)}</h2><div class="cons" style="font-weight:500">${K.length} signes rencontrés, ${en} vérifiés. ${tr ? `${fi} traduction${fi > 1 ? 's' : ''} fidèle${fi > 1 ? 's' : ''} sur ${tr}. ` : ''}${men.length ? `${men.length} phrase${men.length > 1 ? 's' : ''} adoucie${men.length > 1 ? 's' : ''}, ${men.filter(r => r.su).length} découverte${men.filter(r => r.su).length > 1 ? 's' : ''}.` : 'Tu as tout traduit sans rien changer.'}</div><div class="cons">Fins vues : ${FINS.length} sur 7</div><div class="col" style="margin-top:auto"><button class="but plein" data-a="jours">Revenir à un matin précédent</button><button class="but" data-a="titre">Accueil</button></div></div>`;
     const a = await attend(bas, b => b.dataset.a); titre(); if (a === 'jours') jours(); await new Promise(() => { });
   }
 

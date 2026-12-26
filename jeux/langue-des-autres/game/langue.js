@@ -53,7 +53,7 @@ const Langue = (() => {
   // les deux peuples decodent un compose inconnu par ses racines : seul « pardon » passe ainsi la frontiere
   LEX.A.Kef = LEX.B.Kef = 'pardon'; LEX.A.Pef = LEX.B.Pef = 'milieu';
   const INV = {}; for (const l in LEX) { INV[l] = {}; for (const g in LEX[l]) INV[l][LEX[l][g]] = g; }
-  const FORMES = { P: 'quelqu’un', C: 'une chose', A: 'un geste', K: 'un cœur', L: 'un lieu' };
+  const FORMES = { P: 'quelqu’un', C: 'une chose', A: 'un geste', K: 'un sentiment', L: 'un lieu' };
   const RACINES = { e: 'eau', f: 'feu', m: 'main', b: 'bouche', o: 'œil', c: 'chemin', g: 'graine', p: 'pierre', n: 'nuit' };
   const MARQ = ['!', '-', '+', '?', '~'];
   const hull = g => g[0], isPred = g => g[0] === 'A' || g[0] === 'K', isMark = g => !!LEX.A[g] && g.length === 1;

@@ -32,7 +32,7 @@ import java.util.Map;
 public final class MainActivity extends Activity {
     private static final String HOST = "languedesautres.local";
     private static final String HOME = "https://" + HOST + "/index.html";
-    private static final int NIGHT = 0xFF241526;
+    private static final int NIGHT = 0xFF0B0806;
 
     private WebView web;
 

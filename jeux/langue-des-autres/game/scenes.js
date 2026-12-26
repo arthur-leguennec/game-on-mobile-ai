@@ -309,7 +309,7 @@ const Scenes = (() => {
     yield dit('nahe', F('colere', 'moi', null, { t: -1 }), 'colere', 'Encore la main par-dessus l’épaule, et cette fois le poing.', ['colere', 'moi', 'hier']);
     yield dit('nahe', F('pardon', 'moi', 'passeur'), 'moi', 'Elle ouvre le poing, trempe la main dans la source chaude et la pose à plat sur le sac de Pell.', ['pardon', 'moi', 'passeur']);
     yield dit('nahe', F('pardon', 'milieu', 'passeur'), 'repos', 'Les autres font pareil, chacun son tour. Le sac est trempé.', ['pardon', 'milieu', 'passeur']);
-    yield nar('Un cœur, avec l’eau et le feu à côté. Tu n’as vu ce signe ni au four ni au marais.');
+    yield nar('L’eau et le feu côte à côte, avec la petite coupe des sentiments en dessous. Tu n’as vu ce signe ni au four ni au marais.');
     yield note('Kef', 'C', 'Comment le traduirais-tu ?');
     const f = yield* parler('nahe', 'Réponds à Nahé. Ici, on met les mots dans le même ordre que toi.', { ex: F('confiance', 'moi', 'toi') });
     if (f) { const v = M.valeur(f, 'C', 'passeur'); yield po('nahe', M.pose(v)); yield nar(f.p === 'pardon' && !f.neg ? 'Elle fait non de la tête, en souriant, et montre la vallée. C’est plutôt en bas que ça servirait.' : v > 1 ? 'Elle rit et te ressert de la soupe.' : v < -1 ? 'Elle fait la grimace, puis te ressert quand même.' : 'Elle t’écoute jusqu’au bout, corrige un signe et te ressert de la soupe.'); if (f.p === 'pardon') E.faits.pardonDit = 1; }
@@ -368,7 +368,7 @@ const Scenes = (() => {
       const f = yield* parler('kesh', ['Il n’a encore rien allumé. Parle-lui.', 'Il écoute encore.', 'Son bras fatigue.', 'Une dernière phrase.'][e], { ex: F('peine', 'toi', null, { q: 1 }) });
       if (!f) { res += .4; yield nar('La torche crépite. Il renifle.'); continue; }
       let v = M.valeur(f, 'A', 'passeur'), t = null; const cle = JSON.stringify([f.p, f.s, f.o, f.neg]);
-      if (f.p === 'pardon' && !f.neg) { v = 3.5; t = 'Il te fait répéter. Il dessine le signe dans sa paume : le cœur, l’eau, le feu. Il recommence.'; }
+      if (f.p === 'pardon' && !f.neg) { v = 3.5; t = 'Il te fait répéter. Il dessine le signe dans sa paume : l’eau, le feu, la coupe en dessous. Il recommence.'; }
       else if (f.p === 'peine' && !f.neg) { v = f.s === 'toi' || f.s === 'ancien' ? 2.6 : 2; t = f.s === 'toi' ? 'Il répond non, très vite, puis il ne dit plus rien.' : 'Il se tourne enfin vers toi.'; }
       else if (M.parle(f, 'ancien') && (f.neg || ['voir', 'proteger', 'vouloir', 'espoir', 'confiance'].includes(f.p))) { v = 2; t = 'Il était en train de reculer. Il s’arrête.'; }
       else if (f.p === 'bruler' && f.neg) { v = f.soft ? 1.2 : .5; t = f.soft ? 'Il regarde sa torche comme si quelqu’un la lui avait mise dans la main.' : 'On lui donne des ordres toute la journée. Il hausse les épaules.'; }
@@ -445,7 +445,7 @@ const Scenes = (() => {
     const c = yield { k: 'choix', t: 'Dans quelle langue ?', o: [['A', 'Celle du four'], ['B', 'Celle du marais']] };
     const der = yield* parler(c === 'A' ? 'orda' : 'ilve', 'Ta dernière phrase.', { l: c, ex: E.faits.pardon ? F('pardon', 'moi', null) : F('espoir', 'moi', null) });
     const pard = der && der.p === 'pardon' && !der.neg ? 1 : 0, dv = der ? M.valeur(der, c, 'passeur') : 0; E.faits.motFin = pard;
-    if (pard) yield nar('Personne ici n’a jamais vu ce signe. Quelqu’un le dessine dans la poussière et on s’attroupe : le cœur, l’eau, le feu. Orda demande à Ilvé si c’est elle qui a inventé ça. Ilvé allait lui demander la même chose.');
+    if (pard) yield nar('Personne ici n’a jamais vu ce signe. Quelqu’un le dessine dans la poussière et on s’attroupe : l’eau, le feu, une petite coupe en dessous. Orda demande à Ilvé si c’est elle qui a inventé ça. Ilvé allait lui demander la même chose.');
     if (E.faits.lettre === 'garder') { yield obj('parole', .5, .02); yield nar('Tu sors la lettre de ta chemise et tu la poses sur la rainure. Orda la lit. Ilvé la lit. Elles posent le doigt sur le même signe.'); E.faits.verite = E.A + E.B > 80 ? 1 : 0; if (E.faits.verite) { M.adj(E, 6, 6, -10); yield nar('Ilvé ferme les yeux et penche la tête. Orda touche sa coiffe. Elles refont chacune leur geste, plusieurs fois. Kesh a compris avant elles et s’est assis par terre.'); } else yield nar('Orda regarde le dos de la feuille, puis toi, puis Ilvé. Elle pense que vous l’avez fabriquée cette nuit. Ilvé pense la même chose.'); }
     const note = l => (E[l] - 45) / 12 + (acc['v' + l] === undefined ? -3 : Math.min(3, acc['v' + l])) - (E.tension - 45) / 20 + (E.faits.verite ? 1 : 0) + pard * 1.5 + dv * .2 + (E.faits.pont === 0 ? -1 : E.faits.pont ? .5 : 0);
     const oA = note('A') > 2.2, oB = note('B') > 2.2, ident = acc.A && acc.B && L.eq(M.norme(acc.A, 'passeur', 'X'), M.norme(acc.B, 'passeur', 'X')) ? 1 : 0;
