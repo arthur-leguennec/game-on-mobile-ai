@@ -22,7 +22,7 @@ const Sim = (() => {
 
   /* ------------------------------------------------------------ depart */
   function start(q, seed, up, o = {}) {
-    S.q = q; S.up = up; rnd = City.RNG(seed * 7 + 5 | 0); S.m = City.make(seed, q);
+    S.q = q; S.up = up; rnd = City.RNG(seed * 7 + 5 | 0); S.m = City.make(q.plans[o.plan || 0], q, seed);
     for (const r of S.roots) r.on = false; S.links.length = 0; S.mob.length = 0; S.cuts.length = 0; S.cross.length = 0; S.wild.length = 0; S.ani = [];
     S.life.fill(0); S.goal.fill(0); S.tox.fill(0); S.dons.fill(0);
     S.hard = o.hard || 1; S.mods = o.mods || 0;
@@ -31,7 +31,7 @@ const Sim = (() => {
     const mo = S.mo = S.N[0]; mo.hp = mo.mhp = 100 + 30 * LV(2); mo.age = 99;
     for (const n of S.N) {
       if (n.k === 'eau') { n.res = n.w === 0 ? 70 : n.w === 4 ? 90 : 1e9; n.rate = [1.0, .75, .95, .8, 2.6][n.w]; }
-      if (n.k === 'coeur') { n.hp = n.mhp = q.hp * (n.big ? 1.7 : 1) * S.hard; n.t = n.big ? 14 : 9 + rnd() * 6; n.on = 1; n.rip = 0; }
+      if (n.k === 'coeur') { n.hp = n.mhp = q.hp * (n.big ? 1.7 : 1) * S.hard; n.t = n.big ? 14 : 9 + rnd() * 6 + (o.calm ? 24 : 0); n.on = 1; n.rip = 0; }
     }
     if (q.sc === 'usine') for (const n of S.N) if (n.k === 'coeur') spill(n.x, n.y, n.big ? 3.6 : 2.4, .52);
     // evenements : deux ou trois par partie, jamais deux fois le meme

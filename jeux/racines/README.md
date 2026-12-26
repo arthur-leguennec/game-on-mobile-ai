@@ -9,25 +9,35 @@ Jeu mobile de stratégie en temps réel, en français, en portrait, à un doigt.
 - **Planter** : ronce (défend), saule (abreuve), champignon (vieillit les racines, digère les épaves).
 - **Tenir** : quatre saisons à heure fixe, puis l'hiver, où l'eau manque et où les machines marchent sur l'arbre-mère.
 - **Varier** : quartiers générés, six décors, neuf événements, seize dons à choisir, quatre machines, cinq règles pour les « Saisons sans fin ».
-- **Faire grandir** : arbre-mère, espèces et animaux s'améliorent dans la clairière et changent d'aspect.
+- **Faire grandir** : arbre-mère, espèces et animaux s'améliorent sous l'arbre, dans neuf chambres reliées par ses racines, et changent d'aspect.
 
 La dernière machine ne cède pas à la force : il faut lever le doigt et attendre.
+
+## Direction artistique
+
+« Là où tu vis, il fait jour. » La ville morte est bleue et froide, avec quelques lampes. La forêt apporte un soleil bas et doré. L'interface est faite de terre sombre, et l'ambre y désigne toujours la sève et ce qui est actif.
+
+Chaque quartier est rendu en entier sous Blender, trois fois : mort, repris, effondré. Une quatrième image donne la hauteur de ce que montre chaque pixel. Le jeu passe d'une image à l'autre pixel par pixel, selon la vie du sol. Tout le décor tient donc en un seul appel de dessin.
 
 ## Dossiers
 
 | Dossier | Contenu |
 | --- | --- |
-| `game/` | Le jeu, sans dépendance. Ouvrir `game/index.html`. Réglages dans `data.js`, simulation sans affichage dans `sim.js`. |
-| `art/` | Scènes Blender 4.5 et fabrication de l'atlas |
+| `game/` | Le jeu, sans dépendance. Ouvrir `game/index.html`. Réglages dans `data.js`, simulation sans affichage dans `sim.js`, quartiers rendus dans `maps/`. |
+| `art/` | Scènes Blender 4.5 et fabrication des images |
 | `android/` | APK sans gradle, paquet `fr.racines.jeu` |
 | `test/` | Robot, équilibrage, captures, essais tactiles, performances |
 
 ## Refaire les images
 
 ```
-art/all.sh <blender> <dossier>
-<blender> -b -P art/render.py -- <dossier> cadres
-python3 art/pack.py <dossier> game/atlas.js
+node art/plans.js <dossier>                                  # plans des douze quartiers
+art/villes.sh <blender> <dossier> 1 20 q0a_a q0a_b q0a_c q0a_x
+python3 art/cartes.py <dossier> game/maps q0a
+art/all.sh <blender> <sprites> && python3 art/pack.py <sprites> game/atlas.js
+<blender> -b -P art/accueil.py -- <accueil> sol              # puis haut_a, haut_b, arbre0..4, fin, titre
+python3 art/emballe.py <accueil> <dossier> game/accueil.js
+python3 android/tools/make_icons.py <accueil> android/res
 ```
 
 ## Vérifier
@@ -52,4 +62,4 @@ La clé de signature ne va jamais dans le dépôt. Il faut garder la même pour 
 
 ## Polices
 
-Barlow et Barlow Condensed, licence SIL Open Font License 1.1.
+Bricolage Grotesque, licence SIL Open Font License 1.1.

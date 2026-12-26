@@ -10,11 +10,12 @@ const City = (() => {
   const RNG = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const Q_ = { YARD: 0, STREET: 1, BLD: 2, CANAL: 3, RAIL: 4, OUT: 5 };
 
-  function make(seed, q) {
-    for (let k = 0; k < 40; k++) { const m = attempt(seed + k * 101, q); if (m) return m; }
+  /* plan : graine du plan (les images sont rendues d'avance) ; seed : graine de la partie (eau, terre, decor) */
+  function make(plan, q, seed = plan) {
+    for (let k = 0; k < 60; k++) { const m = attempt(plan, q, seed + k * 101); if (m) return m; }
     throw Error('quartier impossible');
   }
-  function attempt(seed, q) {
+  function attempt(seed, q, ns) {
     const rnd = RNG(seed), sc = q.sc, m = Object.assign(Object.create(proto), { seed, sc, bld: [], nodes: [], edges: [], P: [], deco: [] });
     const line = (a, b) => { const o = []; for (let v = a + rnd() * 2; v < b; v += 3.5 + rnd() * 1.1) o.push(v); return o; };
     const X = line(-11, 22), Y = line(-13, 30), nx = X.length, ny = Y.length;
@@ -70,38 +71,34 @@ const City = (() => {
     };
     for (const b of blocks) if (!b.use) split(b.x0 + .14, b.y0 + .14, b.x1 - .14, b.y1 - .14, b);
     m.blocks = blocks;
-    // terre et eau : assez pres au depart, puis espacees
-    const dist = (l, n) => Math.hypot(l.cx - n.x, l.cy - n.y);
+    // parcelles libres : fixees par le plan. L'eau, la terre et le decor y changent a chaque partie.
+    const dist = (l, n) => Math.hypot(l.cx - n.x, l.cy - n.y), hub = m.nodes.slice();
+    const free = []; for (let t = 0; t < 1500 && free.length < 30; t++) { const l = lots[rnd() * lots.length | 0]; if (l.use || !inside(l.cx, l.cy, .7)) continue; const dm = dist(l, hub[0]); if (free.length < 8 && (dm > 4.7 || dm < 1.9)) continue; if (hub.some(n => dist(l, n) < (n.k === 'coeur' ? 1.9 : 1.5)) || free.some(f => Math.hypot(f.cx - l.cx, f.cy - l.cy) < 1.5)) continue; l.use = 'libre'; free.push(l); }
+    if (free.length < 22) return null;
+    const TY = { faub: [['maison', 'maison', 'immeuble', 'boutique', 'maison'], ['immeuble', 'atelier', 'immeuble', 'maison']], canal: [['maison', 'maison', 'immeuble', 'boutique'], ['immeuble', 'atelier', 'immeuble']], gare: [['maison', 'atelier', 'maison', 'boutique'], ['atelier', 'immeuble', 'hangar']], tours: [['tour', 'boutique', 'maison', 'tour'], ['tour', 'tour', 'immeuble']], usine: [['cuve', 'atelier'], ['hangar', 'atelier', 'cuve']], large: [['maison', 'boutique', 'cuve'], ['immeuble', 'atelier', 'hangar', 'tour']] }[sc];
+    for (const l of lots) {
+      if (l.use) continue; if (rnd() < .06) { l.use = 'cour'; continue; } l.use = 'bat';
+      const big = l.w * l.h > 2.5, ty = TY[+big][rnd() * TY[+big].length | 0], hx = l.w / 2 - .05, hy = l.h / 2 - .05, v = rnd();
+      m.bld.push({ i: m.bld.length, ty, x: l.cx, y: l.cy, hx, hy, crack: 0, dead: 0, hard: (.7 + .28 * l.w * l.h) * (ty === 'tour' ? 1.3 : 1), in: inside(l.cx, l.cy, -.3), v, sh: 0 });
+    }
+    // placement de la partie
+    const r2 = RNG(ns * 31 + 7);
     const place = (k, want, gap, near0) => {
       let c = 0;
       for (let t = 0; t < 900 && c < want; t++) {
-        const l = lots[rnd() * lots.length | 0]; if (l.use || !inside(l.cx, l.cy, .75)) continue;
-        const dm = dist(l, m.nodes[0]); if (c < near0 ? (dm > 4.6 || dm < 1.9) : false) continue;
-        let ok = true; for (const n of m.nodes) { const g = n.k === k ? gap : n.k === 'coeur' ? 1.9 : 1.35; if (dist(l, n) < g) { ok = false; break; } } if (!ok) continue;
+        const l = free[r2() * free.length | 0]; if (l.use !== 'libre') continue;
+        const dm = dist(l, m.nodes[0]); if (c < near0 && dm > 4.7) continue;
+        let ok = true; for (const n of m.nodes) if (dist(l, n) < (n.k === k ? gap : 1.35)) { ok = false; break; } if (!ok) continue;
         l.use = k; c++; m.nodes.push({ k, x: l.cx, y: l.cy, r: .55, lot: l });
       }
       return c;
     };
-    const wn = kind === 'canal' ? 5 : 8, sn = sc === 'tours' ? 10 : 13;
-    if (place('eau', wn, 3.1, 2) < wn - 2 || place('terre', sn, 2.1, 3) < sn - 4) return null;
-    const ws = m.nodes.filter(n => n.k === 'eau'); ws.forEach((n, i) => { n.w = i === 0 ? 0 : i === 1 ? 1 : (rnd() * 3 | 0); });     // 0 flaque, 1 fontaine, 2 citerne
+    const wn = kind === 'canal' ? 5 : 8, sn = sc === 'tours' ? 11 : 13;
+    if (place('eau', wn, 2.7, 2) < wn - 2 || place('terre', sn, 1.9, 3) < sn - 4) return null;
+    const ws = m.nodes.filter(n => n.k === 'eau'); ws.forEach((n, i) => { n.w = i === 0 ? 0 : i === 1 ? 1 : (r2() * 3 | 0); });     // 0 flaque, 1 fontaine, 2 citerne
     if (kind === 'canal') for (let i = 0; i < 4; i++) { const a = -4.2 + i * 2.8, y = Y[sp], x = (a + y * S) / C; if (inside(x, y, .3)) m.nodes.push({ k: 'eau', x, y, r: .8, w: 3 }); }
-    // batiments
-    const T = { faub: [['mais0', 'mais1', 'mais2'], ['imm0', 'atel'], ['imm1', 'hang']], canal: [['mais0', 'mais1', 'mais2'], ['imm0', 'atel'], ['hang', 'imm1']], gare: [['mais1', 'mais2'], ['atel', 'imm0'], ['hang', 'imm1']], tours: [['tour0', 'mais2'], ['imm0', 'imm0'], ['tour1', 'imm1']], usine: [['cuve', 'mais2'], ['atel', 'imm0'], ['hang', 'cuve2']], large: [['mais0', 'mais1', 'mais2', 'tour0', 'cuve'], ['imm0', 'atel'], ['imm1', 'hang', 'tour1']] }[sc];
-    for (const l of lots) {
-      if (l.use) continue;
-      const r = rnd();
-      if (r < .2) { l.use = 'cour'; m.deco.push({ k: r < .07 ? 'car' : r < .15 ? 'mort' : 'banc', x: l.cx + (rnd() - .5) * .5, y: l.cy + (rnd() - .5) * .5, v: rnd() }); continue; }
-      l.use = 'bat';
-      let ty, z, rot = 0;
-      if (l.w > 1.75 && l.h > 1.75) { ty = T[2][rnd() * T[2].length | 0]; z = Math.min(l.w, l.h) / 2.12; }
-      else if (Math.max(l.w, l.h) > 1.75) { ty = T[1][rnd() * T[1].length | 0]; rot = l.h > l.w ? 1 : 0; z = Math.min(Math.max(l.w, l.h) / 2.12, Math.min(l.w, l.h) / 1.22); }
-      else { ty = T[0][rnd() * T[0].length | 0]; z = Math.min(l.w, l.h) / 1.22; }
-      z = Math.min(1.12, Math.max(.72, z));
-      const big = ty === 'imm1' || ty === 'hang' || ty === 'tour1' || ty === 'cuve2', mid = ty === 'imm0' || ty === 'atel';
-      const hx = (big ? .95 : mid ? (rot ? .52 : .95) : .52) * z, hy = (big ? .95 : mid ? (rot ? .95 : .52) : .52) * z;
-      m.bld.push({ i: m.bld.length, ty, rot, z, x: l.cx, y: l.cy, hx, hy, crack: 0, dead: 0, g: 0, hard: (big ? 1.5 : mid ? 1.2 : .9) * (ty.startsWith('tour') ? 1.35 : 1), in: inside(l.cx, l.cy, -.3), v: rnd(), roots: 0, sh: 0 });
-    }
+    for (const l of free) if (l.use === 'libre') { l.use = 'cour'; const r = r2(); m.deco.push({ k: r < .4 ? 'car' : r < .75 ? 'mort' : 'banc', x: l.cx + (r2() - .5) * .3, y: l.cy + (r2() - .5) * .3, v: r2() }); }
+    m.free = free;
     m.lots = lots;
     // trame du terrain
     const ter = m.ter = new Uint8Array(RW * RH), ref = m.ref = new Int16Array(RW * RH).fill(-1);

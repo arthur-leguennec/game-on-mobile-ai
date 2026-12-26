@@ -12,12 +12,12 @@ const ANI = [                                   // les allies : un geste, un del
 ];
 /* dur : durees printemps, ete, automne, hiver ; mix : poids bulldozer, bucheron, toupie, drone */
 const QRT = [
-  { n: 'Square des Oubliés', r: 'Une cour, un vieil arbre, un seul moteur qui tourne encore.', dur: [75, 75, 70, 40], hearts: 1, hp: 165, every: 25, k: .9, mix: [1, 0, 0, 0], seed: 11, sc: 'faub' },
-  { n: 'Rue des Jardiniers', r: 'Des bûcherons visent tes arbres. Les sangliers se réveillent.', dur: [95, 105, 105, 55], hearts: 2, hp: 320, every: 20, k: 1.05, mix: [3, 2, 0, 0], seed: 23, sc: 'faub' },
-  { n: 'Quai des Noyés', r: 'Le canal abreuve tout. Les machines n’ont que deux ponts.', dur: [100, 110, 110, 60], hearts: 2, hp: 370, every: 18, k: 1.2, mix: [3, 2, 0, 1.4], seed: 37, sc: 'canal' },
-  { n: 'Gare du Silence', r: 'Un train coupe tout, sauf une racine assez vieille pour l’arrêter.', dur: [100, 110, 110, 60], hearts: 2, hp: 400, every: 16, k: 1.45, mix: [3, 2, 1.2, 1], seed: 41, sc: 'gare' },
-  { n: 'Cité des Tours', r: 'Du béton partout. Fends les tours, elles deviendront des jardins.', dur: [105, 120, 120, 65], hearts: 3, hp: 375, every: 17, k: 1.75, mix: [2.5, 2, 1.6, 1.8], seed: 59, sc: 'tours' },
-  { n: 'La Centrale', r: 'La dernière machine. On dit que la force n’y peut rien.', dur: [110, 125, 125, 65], hearts: 2, hp: 420, every: 15, k: 1.95, mix: [2.5, 2, 1.8, 1.8], seed: 71, sc: 'usine' },
+  { n: 'Square des Oubliés', r: 'Une cour, un vieil arbre, un seul moteur qui tourne encore.', dur: [75, 75, 70, 40], hearts: 1, hp: 165, every: 25, k: .9, mix: [1, 0, 0, 0], plans: [15, 21], sc: 'faub' },
+  { n: 'Rue des Jardiniers', r: 'Des bûcherons visent tes arbres. Les sangliers se réveillent.', dur: [95, 105, 105, 55], hearts: 2, hp: 320, every: 20, k: 1.05, mix: [3, 2, 0, 0], plans: [14, 27], sc: 'faub' },
+  { n: 'Quai des Noyés', r: 'Le canal abreuve tout. Les machines n’ont que deux ponts.', dur: [100, 110, 110, 60], hearts: 2, hp: 370, every: 18, k: 1.2, mix: [3, 2, 0, 1.4], plans: [36, 54], sc: 'canal' },
+  { n: 'Gare du Silence', r: 'Un train coupe tout, sauf une racine assez vieille pour l’arrêter.', dur: [100, 110, 110, 60], hearts: 2, hp: 400, every: 16, k: 1.45, mix: [3, 2, 1.2, 1], plans: [22, 63], sc: 'gare' },
+  { n: 'Cité des Tours', r: 'Du béton partout. Fends les tours, elles deviendront des jardins.', dur: [105, 120, 120, 65], hearts: 3, hp: 375, every: 17, k: 1.75, mix: [2.5, 2, 1.6, 1.8], plans: [107, 68], sc: 'tours' },
+  { n: 'La Centrale', r: 'La dernière machine. On dit que la force n’y peut rien.', dur: [110, 125, 125, 65], hearts: 2, hp: 420, every: 15, k: 1.95, mix: [2.5, 2, 1.8, 1.8], plans: [103, 67], sc: 'usine' },
 ];
 const SEASON = ['Printemps', 'Été', 'Automne', 'Hiver'];
 const UPC = [30, 60, 110, 180, 280];
@@ -46,10 +46,10 @@ const DONS = [
   { i: 'arbre0', n: 'Grande poussée', d: 'Toutes tes racines prennent 35 secondes d’âge' },
   { i: 'sang70', n: 'Meute', d: 'Tes animaux reviennent deux fois plus vite' },
   { i: 'arbre2', n: 'Graines au vent', d: 'Chaque immeuble fendu fait naître un arbre' },
-  { i: 'ruine0', n: 'Fissures', d: 'Traverser le béton ne coûte presque plus rien' },
+  { i: 'dalle', n: 'Fissures', d: 'Traverser le béton ne coûte presque plus rien' },
   { i: 'mort', n: 'Sommeil', d: 'En hiver, la forêt consomme moitié moins' },
   { i: 'ep2', n: 'Terreau d’épaves', d: 'Chaque machine arrêtée donne 14 de sève' },
-  { i: 'coeur_b', n: 'Coin de bois', d: 'Tes racines fendent les moteurs moitié plus vite' },
+  { i: 'engin', n: 'Coin de bois', d: 'Tes racines fendent les moteurs moitié plus vite' },
   { i: 'citerne', n: 'Grande pluie', d: 'Ta réserve se remplit d’un coup' },
 ];
 const EVT = [

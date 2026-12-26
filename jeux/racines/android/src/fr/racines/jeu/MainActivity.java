@@ -32,7 +32,7 @@ import java.util.Map;
 public final class MainActivity extends Activity {
     private static final String HOST = "racines.local";
     private static final String HOME = "https://" + HOST + "/index.html";
-    private static final int FOND = 0xFF24304F;
+    private static final int FOND = 0xFF120D0B;
 
     private WebView web;
 

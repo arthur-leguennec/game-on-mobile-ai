@@ -5,7 +5,7 @@ if (only < 0) { const { spawn } = require('child_process'); for (let q = 0; q < 
 for (let q = only; q === only && q >= 0; q++) {
   const o = [];
   for (let k = 0; k < n; k++) {
-    const Q = QRT[q]; S.nAni = ANI.filter(a => a.at <= q).length; S.fx = () => { }; S.start(Q, Q.seed + k * 997, UPS.map(() => up)); const b = Bot.make({ rea, skill, ani: S.nAni }); let t = 0, idle = 0, mx = 0; const c0 = process.hrtime.bigint();
+    const Q = QRT[q]; S.nAni = ANI.filter(a => a.at <= q).length; S.fx = () => { }; S.start(Q, 7 + q + k * 997, UPS.map(() => up), { plan: k % 2 }); const b = Bot.make({ rea, skill, ani: S.nAni }); let t = 0, idle = 0, mx = 0; const c0 = process.hrtime.bigint();
     while (!S.over && t < 60 * 600) { Bot.tick(b, S); S.step(false); t++; if (S.sap > 60) idle++; if (S.mob.length > mx) mx = S.mob.length; if (!isFinite(S.sap + S.mo.hp)) { console.log('NaN'); break; } }
     o.push({ victoire: S.win, feuilles: S.leaf, coeurs: S.heartsDead / Q.hearts, duree: S.t, vert: S.green * 100, coupes: S.lost, epaves: S.kill, plantes: S.planted, traces: S.drawn, fendus: S.crackN, pv: S.mo.hp / S.mo.mhp * 100, seve: S.sap, oisif: idle / t * 100, foule: mx, ms: Number(process.hrtime.bigint() - c0) / 1e6 / t });
   }
