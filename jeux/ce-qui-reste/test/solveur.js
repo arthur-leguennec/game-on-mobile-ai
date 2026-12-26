@@ -63,4 +63,11 @@ for (let m = 0; m < 64; m++) for (const h of ['S', 'L']) {
 }
 console.log('fins atteintes', vus);
 const long = []; JSON.stringify(D.ROOMS, (k, v) => { if (typeof v === 'string' && v.length > 170) long.push(v); return v; }); if (long.length) console.log('textes longs', long);
+{ // carte de la tournée : aucune rue n'en croise ni n'en frôle une autre, vue à l'écran
+  const st = D.ROOM.tournee.steps[0], N = {}; for (const k in st.noeuds) { const p = st.noeuds[k].p; N[k] = [p[0], p[1] * Math.sin(50 * Math.PI / 180)]; }
+  const cote = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])), dist = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y))); return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); };
+  let ang = 180; st.rues.forEach((r, i) => { for (const n in N) if (!r.includes(n) && dist(N[n], N[r[0]], N[r[1]]) < .6) err('rue', r, 'trop près de', n);
+    st.rues.slice(i + 1).forEach(q => { const c = r.find(x => q.includes(x)); if (c) { const v = [r, q].map(e => { const o = N[e.find(x => x !== c)]; return Math.atan2(o[1] - N[c][1], o[0] - N[c][0]) * 180 / Math.PI; }); let g = Math.abs(v[0] - v[1]); if (g > 180) g = 360 - g; ang = Math.min(ang, g); if (g < 20) err('rues superposées', r, q, g); } else { const [A, B] = r.map(x => N[x]), [E, F] = q.map(x => N[x]); if (cote(A, B, E) !== cote(A, B, F) && cote(E, F, A) !== cote(E, F, B)) err('rues croisées', r, q); } }); });
+  console.log('carte : plus petit angle entre deux rues', Math.round(ang), 'degrés');
+}
 console.log(bad ? bad + ' ERREURS' : 'TOUT EST BON'); process.exit(bad ? 1 : 0);

@@ -15,7 +15,7 @@ section,main,header,aside{position:fixed;left:0;right:0;visibility:hidden;opacit
 /* maison */
 #maison{inset:0;color:var(--clair);text-align:center;padding:calc(26px + var(--h)) 18px calc(18px + var(--b));display:flex;flex-direction:column}
 h1{font:400 min(48px,13vw)/1 Titre,serif;letter-spacing:-.015em;text-shadow:0 2px 24px rgba(0,0,0,.6)}h1 span{transition:opacity 2s}
-#mS{margin-top:10px;font-size:15px;color:#dcdde2;min-height:21px;text-wrap:balance;text-shadow:0 1px 8px #000}
+#mS{margin-top:10px;font-size:15px;color:#dcdde2;min-height:21px;text-wrap:balance;text-shadow:0 1px 8px #000}#mS.q{font:400 21px/1.2 Titre,serif;color:#ffe9b8}
 #maison nav{margin-top:auto;display:grid;gap:10px}#maison nav div{display:grid;grid-template-columns:repeat(3,1fr)}
 #maison .fort{background:#f1f2f1;color:var(--encre);border-color:#f1f2f1;font-size:17px;min-height:54px}#maison nav div button{border:0;background:none;text-shadow:0 1px 6px #000;color:#eceef2;padding:0 6px;font-weight:400}#maison nav div button+button{border-left:1px solid rgba(240,244,255,.28)}
 /* pièce */
@@ -34,7 +34,7 @@ h2{font:400 21px/1.1 Titre,serif}#tR{font-size:14px;line-height:1.32;margin-top:
 #bas footer{display:grid;grid-template-columns:92px 1fr;gap:10px;flex:none}#ok:disabled{opacity:.30}
 #bas footer:has(#aide[hidden]){grid-template-columns:1fr}[hidden]{display:none!important}
 #marques{position:fixed;inset:0;pointer-events:none;overflow:hidden}#marques>span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font:700 13px/1.05 Texte,sans-serif;background:#f1f2f1;color:var(--encre);padding:3px 6px 4px;box-shadow:0 1px 0 #8b8fa0;white-space:nowrap;text-align:center}
-#marques .on{background:var(--or)}#marques .an{font:400 24px/1 Titre,serif;background:none;box-shadow:none;color:#fff;text-shadow:0 1px 10px #000}
+#marques>span[data-k]{font-size:12px;padding:2px 5px 3px}#marques .on{background:var(--or)}#marques .an{font:400 24px/1 Titre,serif;background:none;box-shadow:none;color:#fff;text-shadow:0 1px 10px #000}
 #marques .bulle{font:700 21px/1 Main,cursive;background:var(--papier);color:var(--encre);padding:9px 13px;box-shadow:none}#marques .bulle::after{content:"";position:absolute;left:50%;bottom:-7px;border:7px solid transparent;border-top-color:var(--papier);border-bottom:0}
 /* zones propres aux énigmes */
 #zone:empty{display:none}#zone{flex:none;min-height:0;display:flex;flex-direction:column}#consigne{flex:none}#zone>*{flex:0 1 auto;min-height:0}#zone .duo,#zone .prises,#zone .file,#zone .dest,#zone .gens{flex:none}#zone p{font-size:15px}
