@@ -6,6 +6,9 @@ const Bot = {
     if (S.pick) { b.pt = (b.pt || 0) + 1; if (b.pt > 60) { b.pt = 0; const pref = [1, 8, 0, 3, 12, 6, 14, 4, 15, 2, 7, 11, 13, 5, 9, 10]; let k = 0, v = 99; S.pick.forEach((d, i) => { const p = b.skill > .5 ? pref.indexOf(d) : Math.random() * 16; if (p < v) { v = p; k = i; } }); S.choose(k); } return; }
     b.t -= S.DT; if (b.t > 0 || S.over || S.zen) return; b.t = b.rea * (.6 + Math.random() * .8); b.n++;
     const hy = Math.hypot, R = Math.random;
+    // 0. le feu : trancher devant ; les vannes : ouvrir quand ca vaut le coup
+    const fe = S.fires.find(f => !f.bas && !f.coupe && f.t > (b.skill > .5 ? .9 : 2.5)); if (fe) { const i = Math.max(1, Math.floor(fe.p) - 5 - (R() * 4 | 0)); if (S.tranche(fe.r.x[i], fe.r.y[i], .8)) { b.t = .8 * b.rea; return; } }
+    for (const n of S.N) if (n.k === 'vanne' && n.lnk && n.cd <= 0) { const c = S.mob.filter(m => !m.wreck && m.ty !== 3 && hy(m.x - n.x, m.y - n.y) < S.FR - .4).length; if (c > (b.skill > .5 ? 0 : 1) || S.fires.some(f => !f.bas && hy(f.x - n.x, f.y - n.y) < S.FR - .5) || (S.q.fioul && R() < .1)) { S.ouvre(n); return; } }
     // 1. recoudre
     for (const c of S.cuts) if (c.t > .7 && S.sap >= 4 && !S.mob.some(m => !m.wreck && m.ty !== 3 && hy(m.x - c.x, m.y - c.y) < .5)) { S.mend(c); return; }
     // 2. animaux
@@ -21,11 +24,17 @@ const Bot = {
       if (S.sap >= S.plantCost(s) + res * .5) { S.plant(n, s); return; } if (R() < .6) return;
     }
     if (S.season < 3 && S.sap > S.cap * .6) { const n = S.N.find(n => n.sp >= 0 && n.lnk && n.age < 50); if (n && S.feed(n)) return; }
+    // 3 bis. les anneaux : une boucle autour du moteur mure, qui se referme sur la racine d'approche
+    if (S.q.ann && S.t > 40 && S.sap > S.cap * .55) for (const n of S.N) if (n.k === 'coeur' && !n.dead && n.arm && S.seen(n.x, n.y, -.6) && !(b.no.get(n) > S.t)) {
+      let o = null, od = 1e9; for (const r of S.roots) if (r.on && r.alive) for (let i = 0; i <= r.g; i += 2) { const d = Math.abs(hy(r.x[i] - n.x, r.y[i] - n.y) - 2.15); if (d < od) { od = d; o = { x: r.x[i], y: r.y[i] }; } }
+      if (!o || od > 1.2) continue; if (!S.begin(o.x, o.y)) continue; const a0 = Math.atan2(o.y - n.y, o.x - n.x), d0 = hy(o.x - n.x, o.y - n.y), sg = R() < .5 ? 1 : -1; for (let i = 1; i <= 40; i++) { const a = a0 + sg * i / 40 * 6.283, d = i < 5 || i > 36 ? d0 : 2.15 + (R() - .5) * .15; S.drag(n.x + Math.cos(a) * d, n.y + Math.sin(a) * d); } S.drag(o.x, o.y);
+      if (S.P.end && S.P.ok && S.P.cost < S.sap && S.commit()) { b.t += 2.2; b.no.set(n, S.t + 12); return; } S.cancel(); b.no.set(n, S.t + 7);
+    }
     // 4. tracer : meilleur rapport valeur / cout
     if (S.sap < res + 6) return; let best = null, bv = 0;
     for (const n of S.N) {
       if (n.lnk || n.k === 'mere' || !S.seen(n.x, n.y, -.1) || S.roots.some(r => r.on && r.end && r.end.n === n)) { if (n.k !== 'coeur' || n.dead || !n.lnk) continue; const c = S.links.filter(l => l.n === n).length; if (c > 2) continue; }
-      let v = n.k === 'eau' ? (n.res > 20 ? 5.5 : 0) : n.k === 'terre' ? 4 : n.dead ? 0 : S.t > 45 ? 7 : 1.5; if (S.season > 2) v = n.k === 'coeur' ? 7 : v * .3; if (!v || b.no.get(n) > S.t) continue;
+      let v = n.k === 'eau' ? (n.res > 20 ? 5.5 : 0) : n.k === 'terre' ? 4 : n.dead ? 0 : n.k === 'vanne' ? 4 : n.k === 'lampe' ? 3.5 : S.t > 45 ? 7 : 1.5; if (S.season > 2) v = n.k === 'coeur' ? 7 : v * .3; if (!v || b.no.get(n) > S.t) continue;
       let o = null, od = 1e9; for (const q of S.N) if (q.lnk && q !== n && (q.k !== 'coeur' || q.dead)) { const d = hy(q.x - n.x, q.y - n.y); if (d < od) { od = d; o = { x: q.x, y: q.y }; } } for (const r of S.roots) if (r.on && r.alive) for (let i = 0; i <= r.g; i += 3) { const d = hy(r.x[i] - n.x, r.y[i] - n.y); if (d < od) { od = d; o = { x: r.x[i], y: r.y[i] }; } }
       if (!o || od > 11) continue; const s = v / (od + 1.5) * (.75 + R() * .5); if (s > bv) { bv = s; best = { n, o }; }
     }

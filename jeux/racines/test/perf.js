@@ -3,8 +3,8 @@
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), BOT = fs.readFileSync(path.join(__dirname, 'bot.js'), 'utf8').replace(/if \(typeof module[^\n]*/, '');
 (async () => {
   const b = await chromium.launch({ args: ['--enable-precise-memory-info'] });
-  for (const [q, av] of (process.argv.length > 2 ? process.argv.slice(2).map(Number) : [1, 5]).flatMap(q => [[q, 0], [q, 230]])) {
-    const p = await b.newPage({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2 }); await p.addInitScript(() => { const g = WebGLRenderingContext.prototype; g.drawArrays = g.drawElements = () => { }; localStorage.racines1 = JSON.stringify({ runs: 3, q: 5, up: Array(9).fill(3) }); });
+  for (const [q, av] of (process.argv.length > 2 ? process.argv.slice(2).map(Number) : [7, 9, 15, 19]).flatMap(q => [[q, 0], [q, 230]])) {
+    const p = await b.newPage({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2 }); await p.addInitScript(() => { const g = WebGLRenderingContext.prototype; g.drawArrays = g.drawElements = () => { }; localStorage.racines1 = JSON.stringify({ v: 3, runs: 3, q: 19, up: Array(9).fill(3) }); });
     await p.goto('file://' + path.resolve(__dirname, '../game/index.html')); await p.waitForFunction(() => window.M && M.mode === 'home' && document.body.classList.contains('ready')); await p.evaluate(BOT + ';window.Bot=Bot'); await p.evaluate(q => M.start(q, 0, 7 + q, 0), q); await p.waitForFunction(() => M.mode === 'play');
     await p.evaluate(s => { const S = M.S, bt = Bot.make({ ani: S.nAni }), f = S.fx; S.fx = () => { }; for (let i = 0; i < s * 60 && !S.over; i++) { for (const n of S.N) if (n.k === 'coeur') n.hp = n.mhp; Bot.tick(bt, S); S.step(false); } S.fx = f; S.pick = null; M.setLast(); M.bot = () => { for (const n of S.N) if (n.k === 'coeur') n.hp = n.mhp; S.mo.hp = S.mo.mhp; if (!S.pick) { const t = performance.now(); Bot.tick(bt, S); M.perf.cpu -= performance.now() - t; } }; }, av);
     const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: 6 }); await p.waitForTimeout(2500);

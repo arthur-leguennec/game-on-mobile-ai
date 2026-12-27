@@ -6,8 +6,16 @@ const Draw = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* feuillage par saison : teinte (a multiplier par la clarte) et force */
   const SE = [[1.10, 1.36, .58, .14], [.94, 1.22, .56, .34], [1.52, 1.04, .48, .66], [1.02, 1.02, .90, .72]];
-  const env = { t: 0, T: [1.06, 1.52, .46, .16], snow: 0, rain: 0 }, cam = { x0: 0, y0: 0, w: 8, h: 14, sh: 0 };
-  let items = [], T = 0;
+  const env = { t: 0, T: [1.06, 1.52, .46, .16], snow: 0, rain: 0, nu: 0, F: [0, 0, 0, 0], K: [0, 0] }, cam = { x0: 0, y0: 0, w: 8, h: 14, sh: 0 };
+  /* la vue du joueur : on = il a bouge la carte ; k : 1 sous son doigt, 0 dans le cadrage du jeu ; vx, vy : elan */
+  const vue = { on: false, k: 1, x: 0, y: 0, z: 1, tz: 0, vx: 0, vy: 0, back: false, tenu: false };
+  const prendre = () => { if (!vue.on) { vue.on = true; vue.k = 1; vue.z = V.s / V.f; vue.x = V.x; vue.y = V.y - (V.top - V.bot) / 2 / V.s; } vue.back = false; vue.tz = 0; vue.vx = vue.vy = 0; };
+  const glisse = (dx, dy) => { vue.x -= dx / V.s; vue.y += dy / V.s; };
+  /* grossit de k en gardant sous le doigt le point (cx, cy) */
+  const loupe = (k, cx, cy) => { const s0 = V.f * vue.z, mi = min(1, V.cw / (City.PX * 2 + .5) / V.f), z = clamp(vue.z * k, mi, 3), s1 = V.f * z, a = cx - V.cw / 2, b = cy - (V.top + (V.ch - V.top - V.bot) / 2); vue.x += a / s0 - a / s1; vue.y -= b / s0 - b / s1; vue.z = z; };
+  const recadre = () => { if (vue.on) { vue.back = true; vue.vx = vue.vy = 0; } };
+  function vueStep(dt) { if (!vue.on) return; if (vue.back) { vue.k -= dt * 4; if (vue.k <= 0) { vue.on = false; vue.back = false; } } else if (!vue.tenu) { if (vue.tz) { loupe(1 + (vue.tz / vue.z - 1) * min(1, dt * 9), vue.zx, vue.zy); if (abs(vue.tz / vue.z - 1) < .01) vue.tz = 0; } vue.x += vue.vx * dt; vue.y += vue.vy * dt; const d = exp(-dt * 5); vue.vx *= d; vue.vy *= d; } }
+  let items = [], T = 0, lumV = -1;
   /* ------------------------------------------------------------ le quartier : ruines et fissures, sur la meme trame que la vie */
   const NC = City.GW * City.GH, ruin = new Float32Array(NC), fis = new Float32Array(NC), rc = [];
   const zone = (x, y, hx, hy) => { const o = []; for (let j = 0; j < City.GH; j++) for (let i = 0; i < City.GW; i++) { const a = City.LX0 + (i + .5) / City.GW * City.LW, b = City.LY0 + (j + .5) / City.GH * City.LH; if (abs(City.wx(a, b) - x) < hx && abs(City.wy(a, b) - y) < hy) o.push(j * City.GW + i); } return o; };
@@ -69,6 +77,11 @@ const Draw = (() => {
     if (k === 'digest') { burst(x, y, 8, A.feuille, COL.leaf, 1, 1.8, 1.1, .14, leafs); }
     if (k === 'old') { ring(x, y, .1, .7, COL.wh, .6, .8); }
     if (k === 'age') burst(x, y, 4, A.feuille, COL.leaf, .8, 1.4, .8, .13, leafs);
+    if (k === 'couche') { cam.sh = max(cam.sh, .08); burst(x, y, 10, A.puff, COL.dust, 1.4, .8, .9, .35, { a: .7 }); burst(x + .3, y, 8, A.dot, COL.gold, 2.2, 2, .5, .05, { g: 7, add: 1 }); }
+    if (k === 'demure') { cam.sh = .3; burst(x, y, 34, A.puff, COL.dust, 3, 1.4, 1.5, .6, { a: .8 }); burst(x, y, 26, A.px, [[.62, .61, .58], [.5, .49, .46]], 3.6, 4, 1, .12, { g: 9, r: 9 }); }
+    if (k === 'anneau') burst(x, y, 16, A.feuille, COL.leaf, 2.4, 2.6, 1.4, .17, leafs);
+    if (k === 'eteint') burst(x, y, 9, A.puff, [.6, .6, .6], .7, 1.4, 1.3, .3, { a: .7 });
+    if (k === 'tranche') burst(x, y, 7, A.px, [[.55, .36, .2], [.8, .7, .5]], 1.8, 2.4, .6, .06, { g: 8, r: 9 });
     if (k === 'ram') { cam.sh = max(cam.sh, .14); burst(x, y, 10, A.puff, COL.dust, 1.6, 1.4, .7, .32, { a: .8 });  }
     if (k === 'pave') burst(x, y, 14, A.puff, [.80, .80, .80], 1.3, .6, 1.2, .5, { a: .8 });
     if (k === 'fell') { cam.sh = max(cam.sh, .1); burst(x, y, 22, A.feuille, [COL.leaf, [.5, .33, .18]], 1.8, 2.4, 1.4, .2, leafs); }
@@ -93,7 +106,7 @@ const Draw = (() => {
     still = []; nN = 0; quartier();
     for (const d of S.m.deco) { const x = vx(d.x, d.y), y = vy(d.x, d.y) * KY; if (abs(x) < 8.5 && y > -4 && y < 26) still.push({ y, k: 'd', o: d, x }); }
     if (S.m.kind === 'rail') for (const x of S.m.X) { const y = S.m.Y[S.m.sp]; still.push({ y: vy(x + .62, y - .75) * KY, k: 's', o: null, x: vx(x + .62, y - .75) }); }
-    nodes(); rootKey = -1; for (const p of pp) p.t = 0; cam.sh = 0; epi = null; env.snow = env.rain = 0; for (let i = 0; i < 4; i++) env.T[i] = SE[S.season][i]; Object.assign(cam, { x0: S.view.x0, y0: S.view.y0, w: S.view.w, h: S.view.h });
+    nodes(); rootKey = -1; for (const p of pp) p.t = 0; cam.sh = 0; epi = null; vue.on = vue.back = false; lumV = -1; env.snow = env.rain = 0; for (let i = 0; i < 4; i++) env.T[i] = SE[S.season][i]; Object.assign(cam, { x0: S.view.x0, y0: S.view.y0, w: S.view.w, h: S.view.h });
   }
   let nN = 0, still = []; function nodes() { if (nN === S.N.length) return; for (; nN < S.N.length; nN++) { const n = S.N[nN]; n.sx = vx(n.x, n.y); n.sy = vy(n.x, n.y) * KY; still.push({ y: n.sy - (n.k === 'coeur' ? .5 : n.k === 'mere' ? .2 : 0), k: 'n', o: n, x: n.sx }); } still.sort((a, b) => b.y - a.y); }
   const put = (k, o, x, y) => { if (np >= pool.length) return; const p = pool[np++]; p.k = k; p.o = o; p.x = x; p.y = y; items.push(p); };
@@ -106,14 +119,16 @@ const Draw = (() => {
   function frame(dt, al, P) {
     T += dt; env.t = T % 4000; const se = S.season, q = 1 - exp(-dt * 1.2), sc = SE[se]; for (let i = 0; i < 4; i++) env.T[i] += (sc[i] - env.T[i]) * q;
     env.snow += ((se === 3 ? min(1, .25 + S.ts / 14) : 0) - env.snow) * (1 - exp(-dt * (se === 3 ? .8 : 1.6))); env.rain += ((S.ev && S.ev.k === 0 ? 1 : 0) - env.rain) * q;
-    const v = S.view, cq = 1 - exp(-dt * 2.2); cam.x0 += (v.x0 - cam.x0) * cq; cam.y0 += (v.y0 - cam.y0) * cq; cam.w += (v.w - cam.w) * cq; cam.h += (v.h - cam.h) * cq; cam.sh *= exp(-dt * 5); const sk = calm ? 0 : cam.sh * .5; G.frame(cam, sin(T * 61) * sk, cos(T * 53) * sk);
+    const v = S.view, cq = 1 - exp(-dt * 2.2); cam.x0 += (v.x0 - cam.x0) * cq; cam.y0 += (v.y0 - cam.y0) * cq; cam.w += (v.w - cam.w) * cq; cam.h += (v.h - cam.h) * cq; cam.sh *= exp(-dt * 5); vueStep(dt); const sk = calm ? 0 : cam.sh * .5; G.frame(cam, sin(T * 61) * sk, cos(T * 53) * sk, vue);
+    env.nu = S.nuit || 0; const fl = S.flood, F = env.F; if (fl) { F[0] = vx(fl.x, fl.y); F[1] = vy(fl.x, fl.y); F[2] = S.FR; F[3] = max(0, fl.k); } else F[3] = 0; env.K[0] = S.m.sp >= 0 ? S.m.Y[S.m.sp] : 0; env.K[1] = S.crue ? max(0, S.crue.k || 0) : 0; if (lumV !== S.lumV) { lumV = S.lumV; G.lum(S.lum); }
     nodes(); abime(dt); G.life(S.life, S.tox, ruin, fis); G.ground(env); roots(dt);
     // a plat : potagers, flaques, ombres, halos
     for (const n of S.N) { const c = lit(n.x, n.y); if (n.k === 'terre') { G.prof(n.sy / KY - .5); G.spr(A.terre, n.sx, n.sy, 1, 1, 0, c, 0); } else if (n.k === 'eau' && (n.w === 0 || n.w === 4)) { G.prof(n.sy / KY - .5); G.spr(A.flaque, n.sx, n.sy, 1, 1, 0, c, n.res <= 0 ? 1 : 0); } }
     for (const s of still) if (s.k === 'd') sh(s.o.k === 'car' ? 'car_a' : s.o.k, s.x, s.y, 1);
     for (const n of S.N) {
       if (n.k === 'coeur') { if (!n.dead) { const p = .5 + .5 * sin(T * 3); G.prof(-99); G.spr(A.glow, n.sx, n.sy + .2, 1.7, 1.4, 0, G.rgba(.16 + .05 * p, .06, .02, 0), -1); } }
-      else if (n.k === 'mere') sh('mere' + mstage(up3()), n.sx, n.sy, MZ); else if (n.sp >= 0) sh(ESP[n.sp] + tier(S.up[3 + n.sp]), n.sx, n.sy, treeZ(n)); else if (n.k === 'eau' && (n.w === 1 || n.w === 2)) sh(['', 'fontaine', 'citerne'][n.w], n.sx, n.sy, 1);
+      else if (n.k === 'mere') sh('mere' + mstage(up3()), n.sx, n.sy, MZ); else if (n.sp >= 0) sh(ESP[n.sp] + tier(S.up[3 + n.sp]), n.sx, n.sy, treeZ(n)); else if (n.k === 'eau' && (n.w === 1 || n.w === 2)) sh(['', 'fontaine', 'citerne'][n.w], n.sx, n.sy, 1); else if (n.k === 'vanne') sh('vanne', n.sx, n.sy, 1.4); else if (n.k === 'lampe') sh(n.dead ? 'lampe_c' : 'lampe', n.sx, n.sy, 1);
+      if (n.k === 'coeur' && S.q.ann && !n.dead) sh(n.arm ? 'mur' : 'mur_c', n.sx, n.sy, 1);
     }
     for (const m of S.mob) if (m.ty !== 3 && !m.wreck) sh(MS[m.ty] + dir4(m.dx, m.dy), sxm(m, al), sym(m, al), ZM[m.ty]);
     G.prof(-99); parts(dt, 0); G.flush(env); G.roots(env, 0); G.roots(env, 1);
@@ -125,7 +140,7 @@ const Draw = (() => {
     if (epi) for (const e of epi) put('g', e, e.x, e.y);
     for (let i = 1; i < items.length; i++) { const t = items[i], y = t.y; let j = i - 1; while (j >= 0 && items[j].y < y) { items[j + 1] = items[j]; j--; } items[j + 1] = t; }
     for (const s of items) { G.prof(s.k === 'dr' || s.k === 'a' && s.o.k === 1 ? -99 : s.y / KY - .15); one(s, dt); }
-    G.prof(-99); over(dt); parts(dt, 1); weather(dt); G.flush(env);
+    G.prof(-99); limite(); feux(dt); over(dt); parts(dt, 1); bords(); weather(dt); G.flush(env);
   }
   let epi = null; const hint = { r: 0, x: 0, y: 0 };
   const sxm = (m, al) => vx(lerp(m.px, m.x, al), lerp(m.py, m.y, al)), sym = (m, al) => vy(lerp(m.px, m.x, al), lerp(m.py, m.y, al)) * KY;
@@ -156,7 +171,7 @@ const Draw = (() => {
   function node(n, dt) {
     const x = n.sx, y = n.sy;
     if (n.k === 'coeur') {
-      if (n.dead) return; const w = 1 - n.hp / n.mhp, p = .5 + .5 * sin(T * 5); if (rnd() < dt * (4 + w * 9)) part(A.puff, x + (n.big ? -.5 + (rnd() < .5 ? 1.0 : 0) : .35), y + (n.big ? 1.6 : .9), .3, .25, .1, .7, 2, .16, .6, w > .5 ? [.30, .29, .30] : [.46, .48, .53], { a: .5 }); if (n.att > 0 && rnd() < dt * 10) part(A.dot, x + (rnd() - .5) * 1.4, y + rnd() * .5, .2, (rnd() - .5) * 1.4, (rnd() - .5) * .6, 1.8, .7, .05, .03, COL.fire, { g: 5, add: 1 });
+      if (n.dead) { if (S.q.ann) { G.prof(-99); G.spr(A.mur_c, x, y, 1, 1, 0, lit(n.x, n.y, .84), -1); } return; } if (S.q.ann) { G.prof(y / KY - 1.9); G.spr(n.arm ? A.mur : A.mur_c, x, y, 1, 1, 0, lit(n.x, n.y, .84), -1); } const w = 1 - n.hp / n.mhp, p = .5 + .5 * sin(T * 5); if (rnd() < dt * (4 + w * 9)) part(A.puff, x + (n.big ? -.5 + (rnd() < .5 ? 1.0 : 0) : .35), y + (n.big ? 1.6 : .9), .3, .25, .1, .7, 2, .16, .6, w > .5 ? [.30, .29, .30] : [.46, .48, .53], { a: .5 }); if (n.att > 0 && rnd() < dt * 10) part(A.dot, x + (rnd() - .5) * 1.4, y + rnd() * .5, .2, (rnd() - .5) * 1.4, (rnd() - .5) * .6, 1.8, .7, .05, .03, COL.fire, { g: 5, add: 1 });
       G.prof(-99); G.spr(A.glow, x - .1, y + (n.big ? .3 : .55), .95, .85, 0, G.rgba(.22 * p + .12, .08 * p + .03, .02, 0), -1); if (n.hp < n.mhp - .5 && !S.zen) bar(x, y + (n.big ? 2.7 : 1.75), 1.5, n.hp / n.mhp, COL.fire); return;
     }
     if (n.k === 'mere') { const s = n.shake > 0 ? sin(T * 50) * .04 : 0, z = MZ * (1 + .006 * sin(T * 1.3)); G.spr(A['mere' + mstage(up3())], x + s, y, z, z, sin(T * .9) * .006, W, n.hp < n.mhp * .4 ? .3 : 0); if (n.hp < n.mhp * .98) bar(x, y + 2.7, 1.4, n.hp / n.mhp, n.hp < n.mhp * .35 ? COL.red : COL.leaf); return; }
@@ -164,7 +179,26 @@ const Draw = (() => {
       const c = lit(n.x, n.y), dry = n.res <= 0; if (n.w === 1 || n.w === 2) G.spr(A[['', 'fontaine', 'citerne'][n.w]], x, y, 1, 1, 0, c, dry ? .5 : -1);
       if (!dry && (n.w === 4 ? rnd() < dt * 40 : n.w === 1 ? rnd() < dt * 9 : rnd() < dt * 1.2)) part(A.goutte, x + (rnd() - .5) * (n.w === 4 ? .15 : .4), y + (n.w === 1 ? .15 : 0), n.w === 1 ? .3 : 0, (rnd() - .5) * (n.w === 4 ? 1.6 : .5), (rnd() - .5) * .8, n.w === 4 ? 4.4 : 1.6, .8, n.w === 4 ? .09 : .05, .04, COL.sap, { g: 7 }); return;
     }
-    if (n.sp >= 0) { const z = treeZ(n), s = n.shake > 0 ? sin(T * 55) * .05 : 0, w = n.lnk ? 0 : clamp(n.wi / 20, 0, .9), nm = ESP[n.sp] + tier(S.up[3 + n.sp]); G.spr(A[nm], x + s, y, z, z, sin(T * 1.4 + n.i) * .02, W, w || -.3); if (n.age > 62 && rnd() < dt * 1.2) part(n.sp === 1 ? A.feuille : n.sp === 2 ? A.dot : A.petale, x + (rnd() - .5) * .8, y + .5, .3, 0, 0, .5, 1.4, .09, .05, n.sp === 1 ? COL.leaf : COL.pink, { a: .8 }); if (n.hp < n.mhp * .95) bar(x, y + .95 * z, .6, n.hp / n.mhp, COL.leaf); }
+    if (n.k === 'vanne') { const c = lit(n.x, n.y), o = S.flood && S.flood.x === n.x && S.flood.y === n.y; G.spr(A.vanne, x, y, 1.4, 1.4, 0, c, -1); if (o && rnd() < dt * 60) part(A.goutte, x + (rnd() - .5) * .4, y, .1, (rnd() - .5) * 2.4, (rnd() - .5) * 1.6, 2.6 * min(1, S.flood.k + .3), .8, .08, .04, COL.sap, { g: 7 }); return; }
+    if (n.k === 'lampe') { const c = lit(n.x, n.y); if (n.dead) { G.spr(A.lampe_c, x, y, 1, 1, 0, c, -1); return; } const q = n.lnk ? 1 - n.hp : 0, s = q ? sin(T * 40) * .01 - q * q * .5 : 0; G.spr(A.lampe, x, y, 1, 1, s, c, -1); if (env.nu > .05 && !q) { G.prof(-99); const v = env.nu * (.92 + .08 * sin(T * 31 + n.i)); G.spr(A.glow, x + .60, y + 1.86 * KZ - .24, .42, .34, 0, G.rgba(v, v * .76, v * .38, 0), -1); } return; }
+    if (n.sp >= 0) { const z = treeZ(n), s = n.shake > 0 ? sin(T * 55) * .05 : 0, w = n.lnk ? 0 : clamp(n.wi / 20, 0, .9), nm = ESP[n.sp] + tier(S.up[3 + n.sp]); G.spr(A[nm], x + s, y, z, z, sin(T * 1.4 + n.i) * .02, W, w || -.3); if (n.feu > 0) for (let i = 0; i < 3; i++) flam(x + (i - 1) * .3, y + .1 + (i & 1) * .3, .8, n.i + i, dt); if (n.age > 62 && rnd() < dt * 1.2) part(n.sp === 1 ? A.feuille : n.sp === 2 ? A.dot : A.petale, x + (rnd() - .5) * .8, y + .5, .3, 0, 0, .5, 1.4, .09, .05, n.sp === 1 ? COL.leaf : COL.pink, { a: .8 }); if (n.hp < n.mhp * .95) bar(x, y + .95 * z, .6, n.hp / n.mhp, COL.leaf); }
+  }
+  function flam(x, y, z, k, dt) { const f = floor(T * 11 + k * 1.7) % 3, m = (floor(T * 5 + k) & 1) ? 1 : -1; G.spr(A['feu' + f], x, y - .06, z * m * (.9 + .1 * sin(T * 13 + k)), z * (.88 + .16 * sin(T * 17 + k * 2)), 0, W, -1); if (rnd() < dt * 7) part(A.puff, x, y + .35, .3, .3, .05, .9, 1.9, .16, .5, [.22, .21, .21], { a: .55 }); if (rnd() < dt * 5) part(A.dot, x, y + .2, .2, (rnd() - .5) * .8, 0, 1.4, .8, .035, .02, COL.fire, {}); }
+  /* le feu : flammes au front, braises et fumee derriere ; devant, l'endroit ou trancher */
+  function feux(dt) {
+    for (const f of S.fires) { if (!f.r.on) continue; const x = vx(f.x, f.y), y = vy(f.x, f.y) * KY, r = f.r; G.prof(-99); flam(x, y, .95, f.id, dt); const i = floor(f.p), d = f.bas ? -2 : -1; for (let k = 1; k < 3; k++) { const j = i + d * k * (f.bas ? 1 : .8) | 0; if (j > 0 && j < r.n) flam(vx(r.x[j], r.y[j]), vy(r.x[j], r.y[j]) * KY, .62 - k * .12, f.id + k, 0); }
+      if (!f.bas && !f.coupe && f.p > 5) { const j = max(1, i - 7), b = 1 + .1 * sin(T * 8), X = vx(r.x[j], r.y[j]), Y = vy(r.x[j], r.y[j]) * KY, a = atan2(vy(r.x[j - 1], r.y[j - 1]) * KY - Y, vx(r.x[j - 1], r.y[j - 1]) - X); G.spr(A.tranche, X, Y, .5 * b, .5 * b, a, W, -1); } }
+  }
+  /* ce qui brule ou attaque hors de la fenetre : une fleche au bord */
+  function bords() {
+    if (!vue.on) return; const w = V.w / 2 - .5, y0 = V.y - V.h / 2 + V.bot / V.s + .5, y1 = V.y + V.h / 2 - V.top / V.s - .5; let n = 0;
+    const m = (x, y, c) => { const X = vx(x, y), Y = vy(x, y) * KY; if (n > 5 || (abs(X - V.x) < w + .3 && Y > y0 - .3 && Y < y1 + .3)) return; const a = clamp(X, V.x - w, V.x + w), b = clamp(Y, y0, y1), z = (15 + 2 * sin(T * 7)) / V.s; n++; G.spr(A.fleche, a, b, z, z, atan2(Y - b, X - a), c, -1); };
+    for (const f of S.fires) if (!f.bas && !f.coupe) m(f.x, f.y, G.rgba(.93, .42, .2, 1)); if (S.mo.hit > 0) m(S.mo.x, S.mo.y, G.rgba(.93, .30, .2, 1)); for (const c of S.cuts) if (c.t > .5) m(c.x, c.y, W);
+  }
+  /* limite de la zone ouverte, a la craie, quand on regarde plus loin */
+  function limite() {
+    const v = S.view; if (!vue.on || S.season > 1 || S.zen) return; const c = G.rgba(.62, .61, .57, .7), e = .035, Y0 = v.y0 * KY, Y1 = v.y1 * KY; const h = (x0, x1, y) => G.quad(x0, y - e, x1, y - e, x0, y + e, x1, y + e, c), l = (y0, y1, x) => G.quad(x - e, y0, x + e, y0, x - e, y1, x + e, y1, c);
+    for (let x = v.x0; x < v.x1 - .1; x += .6) { h(x, min(v.x1, x + .34), Y0); h(x, min(v.x1, x + .34), Y1); } for (let y = Y0; y < Y1 - .1; y += .6) { l(y, min(Y1, y + .34), v.x0); l(y, min(Y1, y + .34), v.x1); }
   }
   function preview(P) {
     let px = 0, py = 0; const ph = (T * 2.2) % 1;
@@ -175,6 +209,7 @@ const Draw = (() => {
     const b = 1 + .08 * sin(T * 6);
     for (const n of S.N) if (n.k === 'terre' && n.sp < 0 && n.lnk && !S.over && !S.zen) { const z = .42 * (S.sap > S.plantCost(2) ? b : .82), a = S.sap > S.plantCost(2) ? 1 : .55; G.spr(A.pousse, n.sx, n.sy + .28 + .05 * sin(T * 4 + n.i), z, z, 0, G.rgba(a, a, a, a), -1); }
       else if (n.k === 'eau' && !n.lnk && n.res > 0 && S.seen(n.x, n.y)) { const y = n.sy + (n.w === 2 ? 1.25 : n.w === 1 ? .8 : .42) + .05 * sin(T * 3 + n.i); G.spr(A.goutte, n.sx, y - .02, .29, .29, 0, G.rgba(.05, .05, .05, .8), -1); G.spr(A.goutte, n.sx, y, .22, .22, 0, G.rgba(.36, .60, .86, 1), -1); }
+    for (const n of S.N) if (n.k === 'vanne') { if (n.lnk ? n.cd > 0 : false) bar(n.sx, n.sy + .95, .7, 1 - n.cd / 27, COL.sap); else if (S.seen(n.x, n.y)) { const y = n.sy + 1.0 + .05 * sin(T * (n.lnk ? 5 : 3) + n.i), z = n.lnk ? .30 : .24; G.spr(A.goutte, n.sx, y - .02, z * 1.3, z * 1.3, 0, G.rgba(.05, .05, .05, .8), -1); G.spr(A.goutte, n.sx, y, z, z, 0, n.lnk ? W : G.rgba(.62, .60, .55, 1), -1); } }
     for (const c of S.cuts) { const z = .42 * b * min(1, c.t * 5); G.spr(A.coupe, vx(c.x, c.y), vy(c.x, c.y) * KY + .12, z, z, 0, W, -1); }
     if (S.ev && S.ev.k === 8) for (const n of S.N) if (n.k === 'coeur' && !n.dead) G.spr(A.eclair, n.sx, n.sy + 1.7, .5, .5, 0, W, -1);
     if (ghost.on) { const u = (T * .45) % 1, e = u < .75 ? u / .75 : 1, q = e * e * (3 - 2 * e), x = lerp(vx(ghost.a.x, ghost.a.y), vx(ghost.b.x, ghost.b.y), q), y = lerp(vy(ghost.a.x, ghost.a.y), vy(ghost.b.x, ghost.b.y), q) * KY, a = u > .85 ? (1 - u) / .15 : 1; if (ghost.tap) { const p = (T * 1.2) % 1; G.spr(A.ring, x, y, .3 + p * .6, .3 + p * .6, 0, G.rgba(1 - p, 1 - p, 1 - p, 1 - p), -1); } else { for (let i = 0; i < 12; i++) { const t = i / 12 * q; G.spr(A.dot, lerp(vx(ghost.a.x, ghost.a.y), vx(ghost.b.x, ghost.b.y), t), lerp(vy(ghost.a.x, ghost.a.y), vy(ghost.b.x, ghost.b.y), t) * KY, .06, .06, 0, G.rgba(a, a, a, a), -1); } G.spr(A.dot, x, y, .28, .28, 0, G.rgba(a * .85, a * .85, a * .85, a * .85), -1); G.spr(A.ring, x, y, .42, .42, 0, G.rgba(a, a, a, a), -1); } }
@@ -191,5 +226,5 @@ const Draw = (() => {
   /* doigt -> monde */
   function world(cx, cy, o) { const a = V.x + (cx - V.cw / 2) / V.s, b = (V.y - (cy - V.ch / 2) / V.s) / KY; o.x = City.wx(a, b); o.y = City.wy(a, b); return o; }
   const screen = (x, y, z = 0) => [(vx(x, y) - V.x) * V.s + V.cw / 2, V.ch / 2 - (vy(x, y) * KY + z * KZ - V.y) * V.s];
-  return { env, cam, hint, ghost, build, frame, fx, world, screen, mstage, tier, up3, ESP, setEpi: e => { epi = e; }, burst, COL, snap: () => { Object.assign(cam, S.view); } };
+  return { vue, prendre, glisse, loupe, recadre, env, cam, hint, ghost, build, frame, fx, world, screen, mstage, tier, up3, ESP, setEpi: e => { epi = e; }, burst, COL, snap: () => { Object.assign(cam, S.view); } };
 })();

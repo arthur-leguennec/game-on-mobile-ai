@@ -216,6 +216,36 @@ def ecorce():
     """plaque d'ecorce de platane, comme on en ramasse au pied de l'arbre en juillet"""
     cadre(1.5, 1.6, .05, 0); base.RNG = np.random.default_rng(12); n = 46; m = 60; u = np.linspace(-1, 1, n); v = np.linspace(-1, 1, m); X, Y = np.meshgrid(u, v); bx = .42 * (1 + .10 * np.sin(Y * 5 + 1) + .07 * np.sin(Y * 11)); by = .60 * (1 + .06 * np.sin(X * 6)); Z = .22 * (1 - X ** 2) + .02 * vnoise(np.stack([X.ravel(), Y.ravel()], 1) * 3 + 9, 1.2, 4).reshape(X.shape); P = np.stack([X * bx + .10 * Y, Y * by, Z], 2).reshape(-1, 3); I = (np.arange(m - 1)[:, None] * n + np.arange(n - 1)).ravel(); q = vnoise(np.stack([X.ravel() * 1.6 + 4, Y.ravel() * 2.2], 1), 1.0, 4)[I]; pal = np.array([hx(c) for c in ("4a4a38", "66654a", "857f64", "a69f82", "6e5a3e")]); lv = np.clip(((q - q.min()) / np.ptp(q) * 5.4).astype(int), 0, 4); G.add("ecorce", P, np.stack([I, I + 1, I + n + 1, I + n], 1), pal[lv]); G.add("ecorce", P - [0, 0, .03], np.stack([I + n, I + n + 1, I + 1, I], 1), hx("5a4630"))
 
+def vanne():
+    """vanne de rue : deux brides, un corps en fonte, un volant rouge ecaille, sur son regard ouvert"""
+    cadre(1.7, 1.9, .28, YAW); f_, r_ = hx("4d5a5e"), hx("9c3a2a"); G.box("beton", 0, 0, 0, 1.02, .78, .05, hx("8b877c")); G.box("metal", .30, -.18, .05, .32, .30, .014, hx("3a3d3e"), rz=.2)
+    G.tube("metal", [(-.62, 0, .02), (-.52, 0, .16), (-.38, 0, .20), (.38, 0, .20), (.52, 0, .16), (.62, 0, .02)], .085, f_, 16); [G.cyl("metal", x, 0, .20, .15, .035, f_ * .85, n=20, ax=0) for x in (-.27, -.225, .19, .235)]
+    [G.box("metal", x, .13 * math.cos(a), .20 + .13 * math.sin(a) - .012, .13, .026, .026, hx("b5a98e")) for x in (-.23, .23) for a in (.6, 1.9, 3.1, 4.4, 5.6)]
+    G.ball("metal", 0, 0, .22, .17, .15, .17, f_ * 1.1, 20, 12); G.cyl("metal", 0, 0, .33, .105, .05, f_ * .8, n=18); G.cyl("metal", 0, 0, .38, .032, .24, hx("a7a294"), n=10); th = np.linspace(0, 6.283, 33); G.tube("metal", np.stack([np.cos(th) * .25, np.sin(th) * .25, 0 * th + .60], 1), .030, r_, 10)
+    [G.tube("metal", [(0, 0, .61), (math.cos(a) * .12, math.sin(a) * .12, .605), (math.cos(a) * .25, math.sin(a) * .25, .60)], .020, r_ * .9, 8) for a in (.3, 1.557, 2.81, 4.07, 5.33)]; G.ball("metal", 0, 0, .62, .045, .045, .035, r_ * .8, 12, 8); pied(.52, 5)
+def lampe(c):
+    """candelabre routier des annees 70 : mat acier galvanise, crosse, tete vapeur de sodium. c : couche au sol, tordu"""
+    g = hx("8d9492"); mv = hx("5f6b52")
+    if not c:
+        cadre(1.7, 2.9, .85, YAW); G.cyl("beton", 0, 0, 0, .14, .06, hx("918d84"), n=16); G.cyl("metal", 0, 0, .05, .075, .30, g * .85, .068, 14); G.box("metal", 0, -.072, .12, .06, .012, .15, g * .6); G.cyl("metal", 0, 0, .35, .045, 1.35, g, .028, 12); G.tube("metal", [(0, 0, 1.68), (.03, -.02, 1.84), (.14, -.10, 1.94), (.34, -.24, 1.97)], .024, g, 10); G.box("metal", .43, -.31, 1.95, .30, .13, .055, g * .75, rz=-.62, taper=.2); G.box("verre", .44, -.315, 1.935, .20, .09, .018, hx("c9b48a"), rz=-.62); herbes(.24, 70, .15)
+    else:
+        cadre(2.4, 1.7, .12, YAW); G.cyl("beton", -.75, 0, 0, .15, .10, hx("918d84"), n=16); G.tube("metal", [(-.75, 0, .08), (-.74, 0, .24), (-.62, -.01, .30), (-.3, -.02, .20), (.2, -.03, .08), (.72, -.04, .05)], [.075, .07, .052, .044, .036, .030], g * .9, 12); G.tube("metal", [(.72, -.04, .05), (.86, -.08, .06), (.94, -.22, .05)], .024, g * .8, 8); G.box("metal", .98, -.31, .02, .13, .26, .06, g * .6, rz=.2)
+        branche([(-1.05, -.35, 0), (-.85, -.18, .12), (-.72, -.02, .30), (-.5, .12, .24), (-.25, .30, 0)], .055, .02); [touffe(x, y, z, r, p) for x, y, z, r, p in ((-.72, 0, .30, .12, VERT), (-.2, -.02, .20, .10, CLAIR), (.35, -.02, .10, .11, VERT), (.8, -.1, .08, .08, CLAIR))]; herbes(.8, 160, .10)
+def mur(c):
+    """murs en T coules autour d'un moteur : huit elements, traces de banches, coulures de rouille. c : fendus par une racine"""
+    cadre(4.4, 3.9, .15, YAW); b = hx("a19d93"); L = 1.32; k = 3
+    for s in range(4):
+        for i in range(k):
+            u = (i - 1) * 2 * L / k; h = .74 * U(.96, 1.04); w = 2 * L / k - .035; x, y = ((u, -L), (L, u), (u, L), (-L, u))[s]; q = s % 2; rz = U(-.02, .02); co = b * U(.84, 1.08)
+            if c and (s, i) in ((0, 1), (1, 0), (2, 2), (3, 1)): h *= .34; rz += U(-.3, .3)
+            if c and (s, i) in ((0, 0), (3, 2)): rz += .16; x *= 1.07; y *= 1.06
+            G.box("beton", x, y, 0, .34 if q else w, w if q else .34, .12, co * .8, rz=rz); G.box("beton", x, y, .12, .13 if q else w, w if q else .13, h, co, rz=rz, top=co * 1.1)
+            if not (c and h < .4): [G.cyl("metal", x + (0 if q else d), y + (d if q else 0), .12 + h - .02, .016, .05, hx("5f3a26"), n=6) for d in (-.22, .22)]
+    if c:
+        n = 70; a = base.RNG.random(n) * 6.283; e = base.RNG.uniform(1.15, 1.62, n); G.box("beton", np.cos(a) * e, np.sin(a) * e, 0, base.RNG.uniform(.04, .16, n), base.RNG.uniform(.04, .14, n), base.RNG.uniform(.03, .11, n), b * base.RNG.uniform(.7, 1.1, (n, 1)), rz=a)
+        for P in ([(-1.7, -1.35, 0), (-.9, -1.36, .30), (-.2, -1.34, .42), (.5, -1.42, .16), (1.3, -1.45, .10), (1.55, -.9, .22), (1.42, -.2, .10)], [(1.5, .5, 0), (1.36, 1.0, .5), (1.05, 1.42, .30), (.3, 1.5, .1), (-.6, 1.45, .3), (-1.4, 1.35, .15), (-1.5, .4, .32), (-1.45, -.4, .1)]): branche(P, .085, .05, hx("6b5a48"), 10)
+        [touffe(x, y, z, r, p) for x, y, z, r, p in ((-.2, -1.34, .45, .16, VERT), (.8, -1.42, .16, .15, CLAIR), (1.5, -.7, .22, .14, VERT), (1.1, 1.3, .40, .17, VERT), (-1.4, 1.2, .3, .17, CLAIR), (-1.48, .3, .32, .14, VERT))]
+
 S = {}
 for i in range(5): S["mere%d" % i] = lambda i=i: mere(i)
 for i in range(3): S["ronce%d" % i] = lambda i=i: ronce(i); S["saule%d" % i] = lambda i=i: saule(i); S["champi%d" % i] = lambda i=i: champi(i); S["arbre%d" % i] = lambda i=i: sauvage(i); S["fleurs%d" % i] = lambda i=i: fleurs(i)
@@ -223,7 +253,7 @@ for d in range(4): S["doz%d" % d] = lambda d=d: dozer(d); S["buc%d" % d] = lambd
 for d in range(8):
     for f in range(2): S["sang%d%d" % (d, f)] = lambda d=d, f=f: bete(d, f, "sang"); S["cerf%d%d" % (d, f)] = lambda d=d, f=f: bete(d, f, "cerf")
 for i in range(2): S["corb%d" % i] = lambda i=i: corb(i)
-S.update(drone=drone, ep0=lambda: epave(dozer, 0), ep1=lambda: epave(buche, 1), ep2=lambda: epave(toupie, 2), ep3=lambda: epave(drone, 3), car_a=lambda: voiture(0), car_b=lambda: voiture(1), mort=mort, banc=banc, fontaine=fontaine, citerne=citerne, flaque=flaque, terre=terre, loco=loco, wagon=wagon, signal=signal, dalle=dalle, engin=engin, seve=seve, radicelle=radicelle, ecorce=ecorce)
+S.update(vanne=vanne, lampe=lambda: lampe(0), lampe_c=lambda: lampe(1), mur=lambda: mur(0), mur_c=lambda: mur(1), drone=drone, ep0=lambda: epave(dozer, 0), ep1=lambda: epave(buche, 1), ep2=lambda: epave(toupie, 2), ep3=lambda: epave(drone, 3), car_a=lambda: voiture(0), car_b=lambda: voiture(1), mort=mort, banc=banc, fontaine=fontaine, citerne=citerne, flaque=flaque, terre=terre, loco=loco, wagon=wagon, signal=signal, dalle=dalle, engin=engin, seve=seve, radicelle=radicelle, ecorce=ecorce)
 SANS = ("corb", "fleurs", "drone", "terre", "flaque", "car_b", "ep"); C = {}
 def go(n):
     global G; base.RNG = np.random.default_rng(sum(map(ord, n[:4])) * 7 + 3); s = scene(40, 1, 5.4, (1, .90, .74), (.62, .68, .76), .78, .05, True, .55); G = Geo(); S[n](); w, h, cy, rz, px, om = CAD[0]

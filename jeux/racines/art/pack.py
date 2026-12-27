@@ -4,7 +4,7 @@ import sys, json, base64, io, math, glob, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 src, out = sys.argv[1:3]; W = 2048; ims = {}
-SC = {"loco": .85, "wagon": .85, "mere0": .9, "mere3": .92, "mere4": .86}
+SC = {"mur": .78, "mur_c": .78, "lampe_c": .85, "loco": .85, "wagon": .85, "mere0": .9, "mere3": .92, "mere4": .86}
 def sc(im, k): return im if k == 1 else im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
 def eclat(im):                                                  # meme etalonnage que les quartiers repris (cartes.py)
     a = np.asarray(im).astype(np.float32) / 255; c, al = a[..., :3], a[..., 3:]; l = (c @ np.array([.3, .55, .15], np.float32))[..., None]; c = l + (c - l) * .84; v = np.clip((c[..., 1:2] - np.maximum(c[..., :1], c[..., 2:])) * 5, 0, 1); c = c * (1 - v * np.array([-.06, .06, -.06])) * 1.06; c = c + .14 * (c - .5) * (1 - np.abs(c - .5) * 1.2); return Image.fromarray((np.concatenate([c, al], 2).clip(0, 1) * 255).astype("uint8"))
@@ -43,6 +43,16 @@ def pousse(d, P, s):                                            # un trou de pla
     trait(d, P, s, [((-.72, .40), (-.72, .72), (-.40, .72)), ((.40, .72), (.72, .72), (.72, .40)), ((-.72, -.40), (-.72, -.72), (-.40, -.72)), ((.40, -.72), (.72, -.72), (.72, -.40)), ((0, .42), (0, -.34)), ((-.28, -.04), (0, -.36), (.28, -.04))], .15)
 draw("pousse", 38, pousse)
 draw("eclair", 34, lambda d, P, s: trait(d, P, s, [((.18, .74), (-.30, .02), (.22, .02), (-.18, -.74))], .19))
+draw("tranche", 40, lambda d, P, s: trait(d, P, s, [((-.70, 0), (-.26, 0)), ((.26, 0), (.70, 0)), ((-.26, .58), (-.26, -.58)), ((.26, .58), (.26, -.58))], .17))      # couper ici
+draw("fleche", 34, lambda d, P, s: (d.polygon(P((-.62, .66), (.80, 0), (-.62, -.66), (-.34, 0)), fill=NO), d.polygon(P((-.44, .46), (.60, 0), (-.44, -.46), (-.20, 0)), fill=(255,) * 4)))
+def flamme(k, w=84, h=112):
+    """feu de bois sec : langues etirees par le tirage, base rouge sombre, coeur jaune pale, bord dechire"""
+    r = np.random.default_rng(11 + k); y, x = np.mgrid[0:h, 0:w]; v = 1 - y / (h - 1); u = x / (w - 1) * 2 - 1; q = np.zeros((h, w))
+    def br(a, b, s): g = np.random.default_rng(s).random((b, a)); return np.asarray(Image.fromarray((g * 255).astype("uint8")).resize((w, h), Image.BICUBIC)).astype(float) / 255
+    dx = (br(4, 6, 31 + k) - .5) * .55 * v + (br(9, 13, 61 + k) - .5) * .22 * v; n = br(8, 7, 91 + k) * .6 + br(17, 12, 121 + k) * .4
+    for c, l, ht in ((r.uniform(-.12, .12), .52, 1.0), (r.uniform(-.55, -.32), .30, r.uniform(.42, .66)), (r.uniform(.30, .52), .32, r.uniform(.40, .70))): t = np.clip(v / ht, 0, 1); q = np.maximum(q, (1 - np.abs(u + dx - c) / (l * (1 - t) ** .75 * (.35 + 1.3 * np.minimum(t * 3.2, 1)) + 1e-3)) * (v < ht))
+    q = np.clip(q * 1.5 + (n - .5) * 1.1 * (.25 + v), 0, 1) * np.clip(v * 14, 0, 1); K = [(0, (96, 22, 8)), (.35, (205, 74, 18)), (.65, (242, 142, 44)), (1, (255, 226, 158))]; o = np.zeros((h, w, 4), "uint8"); [o.__setitem__((..., i), np.interp(q, [a for a, _ in K], [b[i] for _, b in K])) for i in range(3)]; o[..., 3] = np.clip(q * 3.2, 0, 1) * 245; return Image.fromarray(o)
+for k in range(3): ims["feu%d" % k] = (flamme(k), 0, .46, 100)
 rects = []
 for n, (im, cx, cz, px) in ims.items():
     w, h = im.size; bb = im.getchannel("A").point(lambda v: 255 if v > 4 else 0).getbbox(); x0, y0, x1, y1 = bb; c = im.crop(bb)

@@ -4,7 +4,7 @@ import sys, os, base64, io, json, math
 import numpy as np
 from PIL import Image, ImageFilter
 src, out = sys.argv[1:3]; W, H = 1216, 2440; os.makedirs(out, exist_ok=True); rng = np.random.default_rng(5); CO, SI = math.cos(math.radians(26)), math.sin(math.radians(26))
-TON = {'canal': (.96, 1.0, .99), 'gare': (1.0, .98, .96), 'tours': (.97, .99, 1.02), 'usine': (1.04, 1.0, .93), 'faub': (1, 1, 1)}      # poussiere du lieu
+TON = {'canal': (.96, 1.0, .99), 'gare': (1.0, .98, .96), 'tours': (.97, .99, 1.02), 'usine': (1.04, 1.0, .93), 'faub': (1, 1, 1), 'depot': (1.02, 1.0, .95), 'centre': (.98, .99, 1.01)}      # poussiere du lieu
 lire = lambda f, m="RGB": np.asarray(Image.open(f).convert(m).resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
 def flou(a, r): return np.stack([np.asarray(Image.fromarray((a[..., i].clip(0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255 for i in range(a.shape[2])], 2)
 lum = lambda a: (a @ np.array([.3, .55, .15], np.float32))[..., None]

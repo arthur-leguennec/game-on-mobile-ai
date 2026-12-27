@@ -10,7 +10,7 @@ const Snd = (() => {
     if (ac) { if (ac.state !== 'running') ac.resume(); return; } try { ac = new (window.AudioContext || webkitAudioContext)({ latencyHint: 'interactive' }); } catch (e) { return; }
     mst = ac.createGain(); mst.gain.value = on ? .85 : 0; const cp = ac.createDynamicsCompressor(); mst.connect(cp); cp.connect(ac.destination);
     room = ac.createDelay(1); room.delayTime.value = .27; const fb = ac.createGain(), lp = ac.createBiquadFilter(), g = ac.createGain(); fb.gain.value = .34; lp.frequency.value = 1700; g.gain.value = .42; room.connect(lp); lp.connect(fb); fb.connect(room); lp.connect(g); g.connect(mst);
-    const S = Math.sin, T = Math.PI * 2, E = Math.exp, R = () => Math.random() * 2 - 1; let a = 0, b = 0, c = 0, d = 0;
+    const S = Math.sin, T = Math.PI * 2, E = Math.exp, R = () => Math.random() * 2 - 1; let a = 0, b = 0, c = 0, d = 0, e = 0, h = 0;
     const J = [
       ['kal', 1.5, t => (S(T * 261.63 * t) * E(-t * 3.6) + .35 * S(T * 261.63 * 2.76 * t) * E(-t * 14) + .18 * S(T * 261.63 * 5.4 * t) * E(-t * 30)) * .42 * Math.min(1, t * 500)],
       ['bois', .3, t => (S(T * 392 * t) * E(-t * 26) + .5 * S(T * 392 * 2.42 * t) * E(-t * 46)) * .55 * Math.min(1, t * 900)],
@@ -26,6 +26,8 @@ const Snd = (() => {
       ['cloche', .5, t => (S(T * 880 * t) + .6 * S(T * 1318 * t)) * E(-t * 7) * .22], ['train', 3, (t, k) => ((d += (R() - d) * .22) * (.5 + .5 * S(T * 7 * t)) * S(k * 3.14)) * 1.5 + (t < 1 ? (S(T * 311 * t) + S(T * 370 * t)) * .14 * S(t * 3.14) : 0)],
       ['choc', .4, t => (S(T * (120 - 120 * t) * t) * E(-t * 10) + R() * .4 * E(-t * 30)) * .8], ['ailes', .7, (t, k) => R() * .3 * Math.pow(.5 + .5 * S(T * 11 * t), 3) * S(k * 3.14)],
       ['brame', 1.6, (t, k) => { const f = 180 + 70 * S(k * 3.1); return (S(T * f * t * .7) + .5 * S(T * f * 1.41 * t) + .2 * S(T * f * 2.1 * t)) * S(k * 3.14) * .26; }],
+      ['eau', 2.6, (t, k) => ((e += (R() - e) * (.12 + .16 * S(k * 3.14))) * 1.6 + S(T * (300 + 90 * S(T * 9 * t)) * t) * .05) * Math.min(1, t * 5) * Math.pow(1 - k, .8)],
+      ['feu', 1.8, (t, k) => ((h += (R() - h) * .09) * 1.1 + (Math.random() < .006 ? R() * 1.4 : 0)) * Math.min(1, t * 6) * Math.pow(1 - k, .7)],
     ]; (function go() { const j = J.shift(); if (!j) return; buf[j[0]] = make(j[1], j[2]); setTimeout(go, 0); })();
     let l = 0; const nb = make(3, () => (l += (R() - l) * .05) * 2), q = nb.getChannelData(0); for (let i = 0; i < 5000; i++) { const k = i / 5000; q[i] = q[i] * k + q[q.length - 5000 + i] * (1 - k); }
     const w = ac.createBufferSource(); w.buffer = nb; w.loop = true; w.loopEnd = 3 - 5000 / 24000; wind = ac.createBiquadFilter(); wind.type = 'bandpass'; wind.frequency.value = 500; windG = ac.createGain(); windG.gain.value = .12; w.connect(wind); wind.connect(windG); windG.connect(mst); w.start();

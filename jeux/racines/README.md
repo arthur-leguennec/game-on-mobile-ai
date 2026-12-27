@@ -1,6 +1,6 @@
 # Racines
 
-Jeu mobile de stratégie en temps réel, en français, en portrait, à un doigt. On joue un platane qui reprend une ville abandonnée. Une partie dure environ 4 à 7 minutes.
+Jeu mobile de stratégie en temps réel, en français, en portrait. On joue le platane n° 1407, qui reprend Corvelle, une ville évacuée en 2041. L'histoire tient en cinq saisons et vingt quartiers, un par an de 2044 à 2063, racontés par le carnet d'une jardinière municipale. Une partie dure environ 3 à 7 minutes.
 
 ## Principe
 
@@ -8,10 +8,25 @@ Jeu mobile de stratégie en temps réel, en français, en portrait, à un doigt.
 - **Vieillir** : une racine jeune se coupe d'un coup de lame. Une racine ancienne ne se coupe plus, barre la rue et arrête même un train.
 - **Planter** : ronce (défend), saule (abreuve), pleurote (durcit les racines voisines, digère les épaves).
 - **Tenir** : quatre saisons à heure fixe, puis l'hiver, où l'eau manque et où les machines visent le tronc.
-- **Varier** : quartiers générés, six décors, neuf événements, seize bonus à choisir, quatre machines, cinq règles pour les « Saisons sans fin ».
+- **Varier** : vingt quartiers dans sept décors, neuf événements, seize bonus à choisir, quatre machines, un objectif propre à chaque quartier, puis des « Années sans fin » qui mélangent les mécaniques.
 - **Faire grandir** : le platane, les espèces et les animaux s'améliorent sous l'arbre, dans neuf chambres reliées par ses racines, et changent d'aspect.
 
+| Saison | Mécanique |
+| --- | --- |
+| 1. Le platane 1407 | Racines qui durcissent avec l'âge |
+| 2. L'eau de la ville | Vannes à relier puis à toucher : la rue est inondée dix secondes. Crues, fioul à rincer |
+| 3. Pas de pluie | Le feu remonte les racines : on coupe devant les flammes. Vent, épaves qui brûlent |
+| 4. Les lampadaires | La nuit, les machines ne voient que ce qui est éclairé. On couche les lampadaires, elles sortent toutes à l'aube |
+| 5. Le mur | Moteurs derrière un mur de béton : il faut les entourer d'un anneau de racines |
+
 Le gros moteur de la centrale ne se fend pas : il faut lever le doigt pendant l'hiver, jusqu'à ce que son gazole fige.
+
+## Commandes
+
+- Un doigt depuis le platane ou une racine : tracer. Un doigt sur le sol : déplacer la carte.
+- Deux doigts : zoomer et déplacer. Deux appuis sur le sol : zoom, puis retour à la vue entière. Un bouton à côté de la pause recentre.
+- En traçant près d'un bord en vue rapprochée, la carte suit le doigt.
+- Tous les messages s'affichent dans une bande fixe sous le calendrier. Rien ne se pose sur la carte.
 
 ## Direction artistique
 
@@ -33,23 +48,25 @@ Chaque quartier est rendu en entier sous Blender, trois fois : mort, repris, eff
 ## Refaire les images
 
 ```
-node art/plans.js <dossier>                                  # plans des douze quartiers
+node art/plans.js <dossier>                                  # plans des vingt quartiers
 art/villes.sh <blender> <dossier> 1 20 q0a_a q0a_b q0a_c q0a_x
 python3 art/cartes.py <dossier> game/maps q0a
 art/all.sh <blender> <sprites> && python3 art/pack.py <sprites> game/atlas.js
 <blender> -b -P art/accueil.py -- <accueil> sol              # puis haut_a, haut_b, arbre0..4, fin, icone (à renommer icone_sol.png)
-python3 art/emballe.py <accueil> <dossier> game/accueil.js
+<blender> -b -P art/scenes.py -- <dossier> <scenes> 0 .8 24    # une image par saison, de 0 à 4
+python3 art/emballe.py <accueil> <dossier> game/accueil.js <scenes> <sprites>
 python3 android/tools/make_icons.py <accueil> android/res
 ```
 
 ## Vérifier
 
 ```
-node test/balance.js 6 0        # 6 parties par quartier, sans amélioration
+node test/balance.js 6 0        # 6 parties par quartier, sans amélioration (-1 : améliorations au rythme de l'histoire)
 node test/touch.js <dossier>    # première partie au doigt
-node test/divers.js <dossier>   # contexte perdu, saisons sans fin, défaite, retour
+node test/carte.js <dossier>    # déplacer, pincer, recentrer, vannes, feu, messages hors de la carte
+node test/divers.js <dossier>   # contexte perdu, années sans fin, anciennes parties, défaite, retour
 node test/shots.js <dossier>    # captures de chaque écran et mécanique
-node test/perf.js 5             # coût processeur par image, bridé x6
+node test/perf.js 15            # coût processeur par image, bridé x6
 ```
 
 `perf.js` ne mesure que le processeur. La carte graphique d'un vrai téléphone n'a pas été mesurée.

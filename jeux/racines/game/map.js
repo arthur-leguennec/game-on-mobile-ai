@@ -21,10 +21,10 @@ const City = (() => {
     const X = line(-11, 22), Y = line(-13, 30), nx = X.length, ny = Y.length;
     // ligne speciale : canal ou voie ferree, au milieu de la carte
     let sp = -1;
-    if (sc === 'canal' || sc === 'gare' || (sc === 'large' && rnd() < .6)) {
+    if (sc === 'canal' || sc === 'gare') {
       let b = 9; for (let j = 0; j < ny; j++) { const d = Math.abs(Y[j] * C + 0 - 12.3); if (d < b) { b = d; sp = j; } }
     }
-    const kind = sp < 0 ? '' : sc === 'gare' ? 'rail' : sc === 'canal' ? 'canal' : rnd() < .5 ? 'rail' : 'canal';
+    const kind = sp < 0 ? '' : sc === 'gare' ? 'rail' : 'canal';
     const half = j => j === sp ? (kind === 'canal' ? .85 : .62) : .5;
     // carrefours et rues
     const id = (i, j) => i * ny + j;
@@ -75,7 +75,7 @@ const City = (() => {
     const dist = (l, n) => Math.hypot(l.cx - n.x, l.cy - n.y), hub = m.nodes.slice();
     const free = []; for (let t = 0; t < 1500 && free.length < 30; t++) { const l = lots[rnd() * lots.length | 0]; if (l.use || !inside(l.cx, l.cy, .7)) continue; const dm = dist(l, hub[0]); if (free.length < 8 && (dm > 4.7 || dm < 1.9)) continue; if (hub.some(n => dist(l, n) < (n.k === 'coeur' ? 1.9 : 1.5)) || free.some(f => Math.hypot(f.cx - l.cx, f.cy - l.cy) < 1.5)) continue; l.use = 'libre'; free.push(l); }
     if (free.length < 22) return null;
-    const TY = { faub: [['maison', 'maison', 'immeuble', 'boutique', 'maison'], ['immeuble', 'atelier', 'immeuble', 'maison']], canal: [['maison', 'maison', 'immeuble', 'boutique'], ['immeuble', 'atelier', 'immeuble']], gare: [['maison', 'atelier', 'maison', 'boutique'], ['atelier', 'immeuble', 'hangar']], tours: [['tour', 'boutique', 'maison', 'tour'], ['tour', 'tour', 'immeuble']], usine: [['cuve', 'atelier'], ['hangar', 'atelier', 'cuve']], large: [['maison', 'boutique', 'cuve'], ['immeuble', 'atelier', 'hangar', 'tour']] }[sc];
+    const TY = { faub: [['maison', 'maison', 'immeuble', 'boutique', 'maison'], ['immeuble', 'atelier', 'immeuble', 'maison']], canal: [['maison', 'maison', 'immeuble', 'boutique'], ['immeuble', 'atelier', 'immeuble']], gare: [['maison', 'atelier', 'maison', 'boutique'], ['atelier', 'immeuble', 'hangar']], tours: [['tour', 'boutique', 'maison', 'tour'], ['tour', 'tour', 'immeuble']], usine: [['cuve', 'atelier'], ['hangar', 'atelier', 'cuve']], depot: [['atelier', 'cuve', 'hangar', 'boutique'], ['hangar', 'atelier', 'hangar']], centre: [['boutique', 'immeuble', 'tour', 'immeuble'], ['immeuble', 'tour', 'immeuble']] }[sc];
     for (const l of lots) {
       if (l.use) continue; if (rnd() < .06) { l.use = 'cour'; continue; } l.use = 'bat';
       const big = l.w * l.h > 2.5, ty = TY[+big][rnd() * TY[+big].length | 0], hx = l.w / 2 - .05, hy = l.h / 2 - .05, v = rnd();
@@ -98,6 +98,12 @@ const City = (() => {
     const ws = m.nodes.filter(n => n.k === 'eau'); ws.forEach((n, i) => { n.w = i === 0 ? 0 : i === 1 ? 1 : (r2() * 3 | 0); });     // 0 flaque, 1 fontaine, 2 citerne
     if (kind === 'canal') for (let i = 0; i < 4; i++) { const a = -4.2 + i * 2.8, y = Y[sp], x = (a + y * S) / C; if (inside(x, y, .3)) m.nodes.push({ k: 'eau', x, y, r: .8, w: 3 }); }
     for (const l of free) if (l.use === 'libre') { l.use = 'cour'; const r = r2(); m.deco.push({ k: r < .4 ? 'car' : r < .75 ? 'mort' : 'banc', x: l.cx + (r2() - .5) * .3, y: l.cy + (r2() - .5) * .3, v: r2() }); }
+    // vannes : dans des cours, loin les unes des autres ; lampadaires : au coin des carrefours
+    const loin = (x, y, l, d) => l.every(n => Math.hypot(n.x - x, n.y - y) > d), VA = [], LA = [];
+    for (let e = 4.6; VA.length < (q.v || 0) && e > 1.6; e -= .3) for (const l of free) { if (VA.length >= q.v || l.use !== 'cour') continue; const d = dist(l, m.nodes[0]); if (d < 2.6 || (!VA.length && d > 6.5) || !loin(l.cx, l.cy, VA, e) || !loin(l.cx, l.cy, m.nodes, 1.2)) continue; VA.push({ k: 'vanne', x: l.cx, y: l.cy, r: .55, w: 0 }); l.use = 'vanne'; }
+    m.deco = m.deco.filter(d => loin(d.x, d.y, VA, .7));
+    if (q.lamp) { const C2 = m.P.filter(p => p.in && p.e.length > 2 && inside(p.x, p.y, .6)); for (let i = C2.length - 1; i > 0; i--) { const j = r2() * (i + 1) | 0, t = C2[i]; C2[i] = C2[j]; C2[j] = t; } for (let e = 5; LA.length < q.lamp && e > 2.4; e -= .4) for (const p of C2) { const x = p.x + .62, y = p.y - .62; if (LA.length >= q.lamp || !inside(x, y, .5) || dist({ cx: x, cy: y }, m.nodes[0]) < 3 || !loin(x, y, LA, e) || !loin(x, y, m.nodes, .9)) continue; LA.push({ k: 'lampe', x, y, r: .3, w: 0 }); } }
+    m.nodes.push(...VA, ...LA);
     m.free = free;
     m.lots = lots;
     // trame du terrain

@@ -1,4 +1,4 @@
-"""Emballe l'accueil et les vignettes : art/emballe.py <dossier_accueil> <dossier_quartiers> game/accueil.js"""
+"""Emballe l'accueil et les vignettes : art/emballe.py <dossier_accueil> <dossier_quartiers> game/accueil.js <dossier_scenes> <dossier_sprites>"""
 import sys, json, io, base64, os
 import numpy as np
 from PIL import Image, ImageFilter
@@ -28,8 +28,24 @@ if os.path.exists(h + "/fin.png"):
     t = np.asarray(haut("haut_b", ("8fb0c4", "a6c0cc", "c3d0d0", "d6d9d0"), "cfd4cd", .52, 1).convert("RGB")).astype(np.float32) / 255; T = np.concatenate([t[150:], np.repeat(t[-1:], 40, 0)], 0)[:688]; pose(T, "arbre4", -60, -40, 1.0); pose(T, "fin", 0, 212, 1.0)
     R["fin"] = uri(F(T), 84)
 V = {}
-for i in range(6):
+for n in ["q%d%s" % (i, p) for i in range(10) for p in "ab"]:
     for k in "ab":
-        f = next((f"{q}/q{i}{p}_{k}_g.png" for p in "ab" if os.path.exists(f"{q}/q{i}{p}_{k}_g.png")), None)
-        if f: im = Image.open(f).convert("RGB"); w = im.width; z = w / 1216; V[f"q{i}{k}"] = uri(im.crop((int(200 * z), int(900 * z), int(1016 * z), int(1240 * z))).resize((680, 283), Image.LANCZOS), 74)
-open(out, "w").write("/* genere par art/emballe.py */\nconst ACCUEIL=" + json.dumps(R, separators=(",", ":")) + ";\nconst VIG=" + json.dumps(V, separators=(",", ":")) + ";\n"); print("accueil.js", os.path.getsize(out) // 1024, "Ko", {k: len(v) // 1024 for k, v in R.items() if isinstance(v, str)}, len(V))
+        f = f"{q}/{n}_{k}_g.png"
+        if os.path.exists(f): im = Image.open(f).convert("RGB"); z = im.width / 1216; b = (110, 800, 1106, 1630) if k == 'a' else (200, 860, 1016, 1540); V[n + k] = uri(im.crop(tuple(int(v * z) for v in b)).resize((560, 467) if k == 'a' else (228, 190), Image.LANCZOS), 64)
+# les cinq images de saison (art/scenes.py) : la brume vient de la passe d'eloignement, le ciel est couvert ou charge
+SC = []; CIEL = [("8d959a", "b0b6b6", "b9bcb8", .10), ("7f8a92", "a3abab", "a9b0ac", .13), ("9c8f7b", "c7ad85", "c4a981", .20), ("141b2a", "2b3448", "2a3346", .10), ("93897f", "cba98a", "bda58f", .11)]
+def flammes(c, k, sp):
+    for x, y, d, t in json.load(open(f"{sys.argv[4]}/sc{k}.json")):
+        h, w = c.shape[:2]; H_ = int(t * h * .82 / d); a = np.asarray(Image.open(f"{sys.argv[5]}/feu{sp % 3}.png").convert("RGBA") if os.path.exists(f"{sys.argv[5]}/feu{sp % 3}.png") else FLAM(sp % 3)); sp += 1
+        a = np.asarray(Image.fromarray(a).resize((int(H_ * .72), H_), Image.LANCZOS)).astype(np.float32) / 255; x0, y0 = int(x * w - a.shape[1] / 2), int((1 - y) * h - H_ * .94); y1, x1 = min(h, y0 + H_), min(w, x0 + a.shape[1]); a = a[:y1 - y0, :x1 - x0]; b = c[y0:y1, x0:x1]; c[y0:y1, x0:x1] = b * (1 - a[..., 3:] * .86) + a[..., :3] * a[..., 3:] * .90
+def FLAM(k):
+    s = open(os.path.dirname(os.path.abspath(__file__)) + "/pack.py").read(); s = s[s.index("def flamme("):s.index("for k in range(3): ims")]; e = dict(np=np, Image=Image); exec(s, e); return e["flamme"](k, 168, 224)
+for k in range(5):
+    if len(sys.argv) < 5 or not os.path.exists(f"{sys.argv[4]}/sc{k}_d.png"): break
+    a = np.asarray(Image.open(f"{sys.argv[4]}/sc{k}.png").convert("RGB")).astype(np.float32) / 255; d = np.asarray(Image.open(f"{sys.argv[4]}/sc{k}_d.png").convert("RGB")).astype(np.float32)[..., :1] / 255; H, W = a.shape[:2]; h0, h1, br, u = CIEL[k]
+    loin = np.asarray(Image.fromarray((np.clip((d[..., 0] - .93) * 20, 0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(.8))).astype(np.float32)[..., None] / 255; hz = np.argmax(d[:, W // 2, 0] < .97) or H // 4; t = np.clip(np.arange(H) / hz, 0, 1)[:, None, None]; nu = nuages(H, W, 3, 20 + k)[..., None]; ci = hx(h0) * (1 - t) + hx(h1) * t; ci = ci * (1 + (nu - .5) * (.42 if k != 3 else .7) * (1 - t * .6))
+    f = 1 - np.exp(-np.maximum(d * 50 - 5, 0) * u); l = lum = (a @ np.array([.3, .55, .15], np.float32))[..., None]; c = l + (a - l) * (.66, .74, .72, .9, .8)[k]; feu = np.clip((a.max(2, keepdims=True) - .8) * 4, 0, 1) * (k == 3); c = c * (1 - f * (1 - feu * .6)) + hx(br) * f * (1 - feu * .6)
+    if k == 2:                                                       # la fumee penche au vent d'est, puis les flammes
+        c = c.copy(); Y_, X_ = np.mgrid[0:H, 0:W].astype(np.float32); P_ = json.load(open(f"{sys.argv[4]}/sc2.json"))[2]; hh = np.clip((1 - P_[1]) * H - Y_, 0, None) / H; ax = P_[0] * W - hh ** 1.5 * W * .55; la = (.035 + hh * .30) * W; fu = np.exp(-((X_ - ax) / la) ** 2) * np.clip(hh * 9, 0, 1) * np.clip(1.25 - hh * 1.3, 0, 1); fu = np.clip(fu * (.35 + 1.1 * nuages(H, W, 7, 41)), 0, .86)[..., None]; c = c * (1 - fu * (1 - loin)) + hx("4a4038") * fu * (1 - loin); ci = ci * (1 - fu) + hx("5a4d42") * fu; flammes(c, k, 0)
+    c = c * (1 - loin) + ci * loin; c = c + .16 * (c - .5) * (1 - np.abs(c - .5)); SC.append(uri(F(c + rng.normal(0, .012, (H, W, 1))), 76)); F(c).save(f"{sys.argv[4]}/fin{k}.png")
+open(out, "w").write("/* genere par art/emballe.py */\nconst ACCUEIL=" + json.dumps(R, separators=(",", ":")) + ";\nconst VIG=" + json.dumps(V, separators=(",", ":")) + ";\nconst SCE=" + json.dumps(SC, separators=(",", ":")) + ";\n"); print("accueil.js", os.path.getsize(out) // 1024, "Ko", {k: len(v) // 1024 for k, v in R.items() if isinstance(v, str)}, len(V))

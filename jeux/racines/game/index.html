@@ -1,16 +1,17 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Racines</title>
-<meta name="claude:search" content="Racines est un jeu mobile de stratégie en temps réel, en français, à un doigt et en portrait. On joue un platane qui reprend une ville abandonnée : on trace ses racines au doigt pour atteindre l'eau, fendre les immeubles et relier ronces, saules et pleurotes avant l'hiver, pendant que des bulldozers les coupent. Douze plans de quartier, seize bonus de saison, trois animaux, neuf organes à améliorer. Proche de Mini Metro et d'un jeu de conquête de territoire.">
+<meta name="claude:search" content="Racines est un jeu mobile de stratégie en temps réel, en français et en portrait. On joue le platane n° 1407, qui reprend une ville évacuée : on trace ses racines au doigt pour atteindre l’eau, fendre les immeubles et arrêter les moteurs avant l’hiver, pendant que des bulldozers les coupent. Une histoire en cinq saisons et vingt quartiers, avec une mécanique par saison : racines qui durcissent, vannes qui inondent les rues, feu, nuit et lampadaires, anneaux. Carte à déplacer et à zoomer. Proche de Mini Metro et d’un jeu de conquête de territoire.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#15130f">
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
 <body data-m="load"><div id="app">
 <canvas id="c"></canvas><div id="pad"></div>
-<div id="hud"><div class="row1"><div class="sap"><b id="sv">0</b><span>de sève</span><i id="inc"></i><u><s id="svb"></s></u></div><div class="gr"><b id="vt">0 %</b><span>verdi</span></div><button id="pa" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
-<div class="an"><div id="dt"></div><div id="yr"><span></span><span></span><span></span><span></span><em id="now"></em></div></div></div>
-<div id="cost"></div><div id="alli"></div><div id="pop" hidden></div><div id="ban"><h2></h2><p></p></div><div id="zen"><h2></h2><p></p></div>
+<div id="hud"><div class="row1"><div class="sap"><b id="sv">0</b><span>de sève</span><i id="inc"></i><u><s id="svb"></s></u></div><button id="cad" aria-label="Voir tout le quartier"><svg viewBox="0 0 24 24"><path d="M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z"/></svg></button><button id="pa" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+<div class="an"><div id="dt"></div><div id="yr"><span></span><span></span><span></span><span></span><em id="now"></em></div></div><div id="ms"></div></div>
+<div id="cost"></div><div id="alli"></div><div id="pop" hidden></div>
 <main id="home"><div id="coupe"><img id="ciel" alt=""><img id="jour" alt=""><img id="arbre" alt=""><img id="sol" alt=""><canvas id="beteG" width="160" height="150"></canvas><canvas id="beteD" width="170" height="220"></canvas><svg id="fils"></svg><div id="gtt"></div><div id="chb"></div></div>
 <header><h1>Racines</h1><div class="purse"><b class="seeds">0</b> graines</div></header>
-<nav id="nav"><button class="big plaque" id="go"><b id="gq"></b><small id="gs"></small></button><div class="duo"><button class="alt" id="bQ">Quartiers</button><button class="alt" id="bO">Réglages</button></div></nav></main>
+<nav id="nav"><button class="big plaque" id="go"><b id="gq"></b><small id="gs"></small></button><div class="duo"><button class="alt" id="bQ">Histoire</button><button class="alt" id="bO">Réglages</button></div></nav></main>
+<main id="lire"><img id="liI" alt=""><div class="pan"><div id="liP" class="plaque"></div><div id="liC"><p id="liT"></p><div id="liN"></div></div><button class="big" id="liG"><b></b></button><button class="alt" id="liR">Retour au platane</button></div></main>
 <main id="pick"><div class="tt"><h2 id="pT"></h2><p>Prends-en un. Il compte jusqu’à la fin de l’hiver.</p></div><div id="pL"></div></main>
 <main id="pause"><div class="pan"><h2>Pause</h2><ul id="pD"></ul><button class="big" id="re"><b>Reprendre</b></button><button class="alt" id="qu">Quitter le quartier</button></div></main>
 <main id="over"><div class="pan"><img id="fin" alt="" hidden><div><h2 id="oT"></h2><p id="oP"></p></div><div id="oF"></div><dl id="oS"></dl><div class="gain"><b id="oG"></b> graines gagnées</div><button class="big" id="ag"><b></b></button><button class="alt" id="cl"></button></div></main>
