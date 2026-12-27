@@ -1,6 +1,6 @@
 'use strict';
 /* Ce qui reste - récit et énigmes. S = état du joueur : S.l (mensonges : 'r' rendu, 't' tu), S.d (souvenirs réparés), S.h (hypothèse de l'écluse).
-   Caméra des dioramas : projection orthographique, x vers la droite-avant, y vers la droite-arrière, z vers le haut. */
+   Positions en points de dessin (720 x 1563) ; troisième nombre : profondeur. */
 const REGARD = 'vue', NEZ = 'odeur', VOIX = 'voix', LETTRE = 'lettre';
 const LECTURES = {
   vue: { n: 'Regarder', d: "Touche ce qui brille. Chaque chose vue devient un indice." },
@@ -51,7 +51,7 @@ const ROOMS = [
   intro: [["N", "Au bout du jardin, il y a le canal. Suzanne a grandi à l'écluse. Son père, Marcel, était l'éclusier."], ["C", "Lucie, c'est qui ?"], ["S", "Ma petite sœur. Elle est tombée dans l'écluse. J'ai sonné la cloche, papa l'a repêchée."], ["S", "Elle était grande comme un pouce. Papa, comme une maison. Et l'oie me regardait dans les yeux."], ["?", "Qu'est-ce qui te paraît peu probable ?", [["Son père l'a repêchée.", "Marcel était éclusier. L'eau, c'était son métier."], ["Suzanne habitait au bord du canal.", "La maison de l'éclusier est toujours là, au bout du jardin."], ["Une petite fille grande comme un pouce.", 1]]], ["N", "Dans l'album, une photo de cet été-là. Deux filles, une caisse. Et à leurs pieds, un pigeon blanc."], ["C", "Mamie, Général, c'était un pigeon ?"], ["S", "C'était une oie. Enfin, il était très grand."], ["N", "Elle avait onze ans. À cet âge-là, on voit tout trop grand ou trop petit, et le souvenir reste comme ça."], ["N", "Rends à chacun sa vraie taille, avec les photos et les marques sur le mur. Tu sauras alors qui pouvait attraper la corde de la cloche."]],
   steps: [
     { vif: 1, type: 'echelle', pieces: ['marcel', 'suz11', 'luc6', 'oie', 'caisse'], consigne: "Fais glisser quelqu'un vers le haut ou vers le bas pour changer sa taille.",
-      pos: { marcel: [232, 724], suz11: [612, 950], luc6: [450, 950], oie: [84, 950], caisse: [206, 950] }, init: { marcel: 6, suz11: 6, luc6: 1, oie: 5, caisse: 4 }, 
+      pos: { marcel: [232, 724], suz11: [612, 950], luc6: [450, 950], oie: [84, 950], caisse: [232, 950] }, init: { marcel: 6, suz11: 6, luc6: 1, oie: 5, caisse: 4 }, 
       clues: [
         { id: 'e1', k: REGARD, p: [95, 470], d: "Sur place, la porte de la maison", t: "Le haut de la porte est à 6 traits. La casquette de Marcel le touchait.", test: a => a.marcel === 6, why: "Marcel mesure 6 traits, comme la porte.", rep: "« Papa se cognait à cette porte tous les matins. »" },
         { id: 'e2', k: REGARD, p: [174, 610], d: "Au crayon, sur le mur", t: "« Suzanne, août 50 : deux traits de moins que papa. »", test: a => a.suz11 === a.marcel - 2, why: "6 moins 2. Suzanne mesure 4 traits.", rep: "« J'étais grande pour mon âge. »" },

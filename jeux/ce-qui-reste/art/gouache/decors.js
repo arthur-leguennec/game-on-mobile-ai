@@ -168,3 +168,11 @@ function maison(on) {
 DECOR.maison_eteinte = () => maison(0); DECOR.maison_allumee = () => maison(1);
 function decorParole() { C.save(); C.translate(0, 110); C.save(); C.beginPath(); C.rect(-5, -120, 730, 1600); C.clip(); C.save(); C.translate(0, -112); C.scale(1, 1); peint('M-5 0H725V130H-5Z', '#8a3f44', { b: [0, 0, 720, 130], a: 92 }); C.restore(); salon(); C.restore(); aplat(1195, 1470, '#3f1f30'); tapis(); lampe(); cartons(); chat(); C.restore(); vignette(.35); }
 DECOR.parole = decorParole;
+/* l'icône de l'application, 432 x 432 : l'essentiel tient dans le cercle central (288) */
+DECOR.icone = () => {
+  peint('M-5 -5H437V437H-5Z', '#a85a48', { b: [0, 0, 432, 432], a: 2, v: 1.2, f: [() => { for (let j = 0; j < 15; j++) for (let i = -1; i < 8; i++) if ((i * 5 + j * 3) % 4) { const x = i * 62 + (j % 2) * 31, y = j * 30; peint(`M${x} ${y}h56v24h-56Z`, (i + j) % 3 ? '#b9674f' : '#8d4540', { b: [x, y, 56, 24], v: .6 }); } }] });
+  C.save(); C.shadowColor = '#ffc860'; C.shadowBlur = 60 * E; C.fillStyle = '#ffd98a'; C.fillRect(112, 100, 208, 216); C.restore(); rouleau(100, 88, 232, 240, '#f3dcae');
+  C.save(); C.beginPath(); C.rect(116, 104, 200, 208); C.clip(); peint('M116 104H316V312H116Z', '#f0b050', { b: [116, 104, 200, 208], a: 90, o: [[ronds([[216, 190, 90, .9]]), '#fff0b8', .8, 24]] });
+  C.save(); C.translate(214, 318); C.scale(.74, .74); oie(0, 0); C.restore();
+  for (const s of [-1, 1]) { C.save(); C.translate(216, 0); C.scale(s, 1); peint('M104 100H56Q64 190 84 220Q94 236 104 316Z', '#2f6d70', { b: [54, 98, 52, 220], a: 88 }); C.restore(); } C.restore();
+  rouleau(88, 320, 256, 20, '#e8c088'); };

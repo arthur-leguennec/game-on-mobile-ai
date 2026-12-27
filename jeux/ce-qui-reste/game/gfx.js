@@ -3,7 +3,7 @@
 const G = (() => {
   const cv = document.getElementById('c');
   const gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
-  const V = { W: 360, H: 800, s: 1, q: 1, Q: 360, u: 46, x: 180, y: 280, hu: 46, hx: 180, hy: 400, red: 1 };   // tout en px CSS ; u = px par unité de diorama
+  const V = { W: 360, H: 800, s: 1, q: 1, Q: 360, u: 46, x: 180, y: 280, hu: 46, hx: 180, hy: 400, red: 1 };   // tout en px CSS ; u = px pour 100 points de dessin
   const IW = 720, IH = 1563, CYI = 6.6 / 15.2;       // les fonds débordent de l'écran : le milieu de la scène est à 43 % de la hauteur ; 1 unité = 100 points du dessin
   const L0 = 7.2; let lost = false, P, vbQ, vbS, ib, tN, nq = 0, cur = null, lot = null;
   for (const k in ATLAS) for (const n in ATLAS[k]) ATLAS[k][n].t = 's_' + k;
@@ -93,7 +93,7 @@ const G = (() => {
     V.s = Math.min(devicePixelRatio || 1, Math.sqrt(1.16e6 / (W * H))) * V.q; cv.width = Math.max(2, W * V.s | 0); cv.height = Math.max(2, H * V.s | 0); gl.viewport(0, 0, cv.width, cv.height); place(); }
   /* mise en page ; V.red remonte la scène quand le panneau a besoin de place */
   function place() { const W = V.W, H = V.H;
-    V.court = H < 760; V.tete = V.court ? 84 : 104; V.Q = Math.min(W, H * .56, 620); V.u = V.Q / L0; V.x = W / 2; V.y = V.tete + V.Q / 2; V.bas = V.tete + Math.min(V.Q, H * .47) * V.red; V.y = V.tete + (V.bas - V.tete) / 2; V.ix = V.x - V.Q / 2; V.ih = V.Q * IH / IW; V.iy = V.y - V.ih * CYI;
+    V.court = H < 760; V.tete = V.court ? 84 : 104; V.Q = Math.min(W, H * .5626, 620); V.u = V.Q / L0; V.x = W / 2; V.y = V.tete + V.Q / 2; V.bas = V.tete + Math.min(V.Q, H * .47) * V.red; V.y = V.tete + (V.bas - V.tete) / 2; V.ix = V.x - V.Q / 2; V.ih = V.Q * IH / IW; V.iy = V.y - V.ih * CYI;
     V.hy = 128 + (H - 262) / 2; V.hu = Math.max(W / 8.05, Math.min(W / 7.4, 2 * Math.max(V.hy, H - V.hy) / 18, 62)); V.hx = W / 2;
   }
   const attr = n => { for (let i = 0; i < 3; i++) i < n ? gl.enableVertexAttribArray(i) : gl.disableVertexAttribArray(i); };

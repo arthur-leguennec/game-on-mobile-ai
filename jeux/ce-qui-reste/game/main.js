@@ -158,7 +158,7 @@ function etape(i) {
   if (st.lecture && !S.vuL[st.lecture]) { S.vuL[st.lecture] = 1; save(); const L = LECTURES[st.lecture], R = room; setTimeout(() => room === R && mot((si || R.id !== 'cuisine' ? 'Nouveau sens. ' : '') + L.n + ' : ' + L.d, 5200), 900); }
   if (st.nuit) { bougie.x = V.x; bougie.y = V.y; }
 }
-function reduire() { V.court = V.H < 760; V.red = st && !revoir ? st.type === 'boucle' ? (V.court ? .53 : .76) : st.type === 'grenier' ? (V.court ? .66 : .76) : V.court && (st.type === 'garde' || st.type === 'scinde') ? .82 : 1 : 1; G.place(); }
+function reduire() { V.court = V.H < 760; $('tR').hidden = V.court && !!st && st.type === 'boucle' && !revoir; V.red = st && !revoir ? st.type === 'boucle' ? (V.court ? .53 : .76) : st.type === 'grenier' ? (V.court ? .66 : .76) : V.court && (st.type === 'garde' || st.type === 'scinde') ? .82 : 1 : 1; G.place(); }
 function netteté() { const C = clues.filter(c => c.test && c.tour === undefined), n = C.length ? C.filter(c => dec().includes(c.id)).length / C.length : 1; netT = ['paire', 'choix', 'geste'].includes(st.type) ? 1 : st.nuit ? .95 : .52 + .22 * n; }
 /* construit les objets à l'écran pour l'étape en cours */
 function monter() {
@@ -292,7 +292,7 @@ function pointsActifs() { // indices pas encore trouvés : [id, x, y, sens]
   if (revoir) { eclatsIci().forEach(e => { const i = ECLATS.indexOf(e); if (!S.e[i]) L.push({ e: i, x: X(e.p), y: Y(e.p), k: e.k, t: e.t }); }); return L; }
   const D = dec(); let perrin = 0;
   for (const c of clues) { if (D.includes(c.id) || c.tour !== undefined || !c.k || st.type === 'grille') continue; let x, y;
-    if (c.piece) { const q = P.find(o => o.n === c.piece); if (!q) continue; x = q.x; y = q.y - sprite(q.n).h * q.k * V.u * .55; } else if (c.p) { x = X(c.p); y = Y(c.p); } else if (c.slot) { const p = st.slots[c.slot].p; x = X(p); y = Y(p) - (c.slot === 'poche' ? 14 : 30); } else if (c.obj) { const p = OBJ[c.obj]; x = X(p); y = Y(p); } else if (c.perrin) { if (perrin++) continue; const q = P.find(o => o.temoin); x = q.x; y = q.y - V.u * 1.72; } else continue;
+    if (c.piece) { const q = P.find(o => o.n === c.piece); if (!q) continue; const I = sprite(q.n), u = q.k * V.u; x = Math.min(V.W - 14, q.x + Math.min(24, I.x1 * u * .8)); y = q.y - Math.max(18, I.h * u * .9); } else if (c.p) { x = X(c.p); y = Y(c.p); } else if (c.slot) { const p = st.slots[c.slot].p; x = X(p); y = Y(p) - (c.slot === 'poche' ? 14 : 30); } else if (c.obj) { const p = OBJ[c.obj]; x = X(p); y = Y(p); } else if (c.perrin) { if (perrin++) continue; const q = P.find(o => o.temoin); x = q.x; y = q.y - V.u * 1.72; } else continue;
     L.push({ c, x, y, k: c.k, piece: c.piece || (c.perrin && 'temoin') }); }
   return L;
 }
@@ -493,7 +493,7 @@ function dessineScene(dt) {
   tri.length = 0; for (const q of P) if (!(drag && drag.on && drag.q === q && !q.ech)) tri.push(q); for (const o of CACHES[bgN] || []) tri.push(o); tri.sort(parZ);
   for (const q of tri) if (q.occ) G.mem(bgN, net, tm, fA, N, bougie.x, bougie.y, bougie.f, 1, q); else if (!q.tab) objet(q, dt); if (!N) lueurs();
   if (st && st.type === 'temoin' && !P.fige) { const w = P.find(o => o.temoin), po = st.postes[a.temoin]; if (w && po && !(drag && drag.q === w)) for (const z of po.voit) { const p = st.slots[z].p, x = X(p), y = Y(p) - u * .5, g = .10 + .02 * Math.sin(tm * 2); G.poly(w.x - 3, w.y - u * 1.1, w.x + 3, w.y - u * 1.1, x - u * .6, y, x + u * .6, y, G.rgba(.5, .42, .22, 0), G.rgba(g * 1.7, g * 1.5, g * .8, 0)); G.spr(FX.glow, x, y - u * .4, u * 1.15, G.rgba(.34, .28, .13, 0)); } }
-  const T = tri.some(q => q.tab) || drag && drag.on && drag.q.tab; plateau = ease(plateau, T ? 1 : 0, dt, 9); if (plateau > .02) { const y = V.bas + 1, h = (V.haut - y + 14) * plateau, c = G.rgba(.16, .08, .15, .86 * plateau); G.poly(0, y, V.W, y, 0, y + h, V.W, y + h, c); G.line(0, y, V.W, y, 2.5, G.rgba(.79, .56, .28, plateau)); }
+  const T = tri.some(q => q.tab) || drag && drag.on && drag.q.tab; plateau = ease(plateau, T ? 1 : 0, dt, 9); if (plateau > .02) { const y = V.bas + 1, h = (V.H - y) * plateau, c = G.rgba(.16, .08, .15, .86 * plateau); G.poly(0, y, V.W, y, 0, y + h, V.W, y + h, c); G.line(0, y, V.W, y, 2.5, G.rgba(.79, .56, .28, plateau)); }
   for (const q of tri) if (q.tab) objet(q, dt);
   if (st && P.src) { if (P.src.type === 'boucle') quai(); if (P.src.type === 'ordre') octobre(); }
   if (!S.main && room && room.id === 'cuisine' && st && st.vif && !drag && !P.fige && !clues.some(c => !dec().includes(c.id))) { const q = P.find(o => o.n === 'helene'), c = q && corps(q), k = tm % 2.4 / 1.8; if (c && k < 1) { const e = k * k * (3 - 2 * k), o = Math.min(1, (1 - k) * 5, k * 8); G.spr(FX.ring, c[0], c[1] - e * u * 2, 26, G.rgba(1, .92, .6, o)); G.spr(FX.dot, c[0], c[1] - e * u * 2, 13, G.rgba(1, .95, .8, o * .8)); } }
@@ -522,8 +522,8 @@ function octobre() {
 }
 function indicesFx() {
   const L = pointsActifs(), f = tm - flash < 3 && flash ? 1.7 : 1; for (let i = 0; i < L.length; i++) { const h = L[i], b = (.75 + .25 * Math.sin(tm * 3 + i)) * f, z = 15 * (.9 + .12 * Math.sin(tm * 3 + i)) * (f > 1 ? 1.4 : 1); let v = 1; if (nuitOn() && !(drag && drag.on)) v = clamp(lumiere(h.x, h.y) * 1.4, .32, 1);
-    G.spr(FX.dot, h.x, h.y, z * 1.5, G.rgba(.98 * v, .90 * v, .72 * v, v)); G.spr(FX.dot, h.x, h.y, z * 1.28, G.rgba(.25 * v, .11 * v, .20 * v, v)); const e = b * v;
-    if (h.k === 'vue') G.spr(FX.eclat, h.x, h.y, z * 1.1, G.rgba(1 * e, .82 * e, .4 * e, .2), tm * .4); else if (h.k === 'odeur') G.spr(FX.volute, h.x, h.y - Math.sin(tm * 2 + i) * 2, z, G.rgba(.72 * e, 1 * e, .52 * e, .2), Math.sin(tm + i) * .2); else if (h.k === 'voix') G.spr(FX.onde, h.x - 4, h.y, z * 1.1, G.rgba(.6 * e, .85 * e, 1 * e, .2)); else G.spr(FX.dot, h.x, h.y, z * .4, G.rgba(1, .5, .4, .3)); }
+    G.spr(FX.dot, h.x, h.y, z * 1.02, G.rgba(1 * v, .93 * v, .76 * v, v)); G.spr(FX.dot, h.x, h.y, z * .86, G.rgba(.25 * v, .11 * v, .20 * v, v)); const e = Math.min(1.3, b * v * 1.3);
+    if (h.k === 'vue') G.spr(FX.eclat, h.x, h.y, z * .95, G.rgba(1 * e, .82 * e, .4 * e, .2), tm * .4); else if (h.k === 'odeur') G.spr(FX.volute, h.x, h.y - Math.sin(tm * 2 + i), z * .8, G.rgba(.72 * e, 1 * e, .52 * e, .2), Math.sin(tm + i) * .2); else if (h.k === 'voix') G.spr(FX.onde, h.x - 2, h.y, z * .8, G.rgba(.6 * e, .85 * e, 1 * e, .2)); else G.spr(FX.dot, h.x, h.y, z * .4, G.rgba(1, .5, .4, .3)); }
 }
 function dessineMaison(dt) {
   const w = 8.3 * V.hu, h = w * 1976 / 910, x = V.hx - w / 2, y = V.hy - h / 2; if (!G.TEX.maison_eteinte || !G.TEX.maison_allumee) return; const c = W1;
