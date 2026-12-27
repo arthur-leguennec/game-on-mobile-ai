@@ -13,11 +13,11 @@ Document de travail. Toute phrase du jeu doit être compatible avec cette page.
 | Joris | 1941 | ? | matelot belge de la péniche *Zwaluw* (l'hirondelle) ; roux |
 | Claire Morel | 9 avril 1962 | | fille de Lucie et de Joris, élevée par Suzanne et Henri ; rousse |
 | Camille (toi) | 1994 | | enfant de Claire ; genre jamais précisé |
-| Général | 1948 | Noël 1958 | une oie |
+| Général | 1948 | Noël 1958 | le pigeon blanc apprivoisé de Marcel ; dans la tête de Suzanne enfant, une oie énorme |
 
 ## Les faits
 - **20 août 1950.** Suzanne (11 ans) tombe dans l'écluse. Lucie (6 ans) traîne une caisse sous la cloche, monte dessus et sonne. Marcel, réveillé, sort Suzanne de l'eau.
-- **14 juillet 1958.** Premier bal. Suzanne en bleu rencontre Henri, qui danse mal. Lucie, 14 ans, boit de la limonade. L'oie mange un bouton.
+- **14 juillet 1958.** Premier bal. Suzanne en bleu rencontre Henri, qui danse mal. Lucie, 14 ans, boit de la limonade. Le pigeon vole un bouton.
 - **2 mai 1959.** Mariage. Les années passent sans enfant.
 - **14 juillet 1961.** Deuxième bal. Lucie, 17 ans, en rouge (robe cousue par Suzanne Morel), danse avec Joris. Averse. La péniche repart à l'aube.
 - **Hiver 1961-62.** Lucie cache sa grossesse chez sa sœur. Suzanne porte un coussin sous sa robe.
@@ -45,6 +45,9 @@ Deux vérités blessent (atelier, quai), deux consolent (factures, octobre), une
 
 ## Comment ses souvenirs contiennent ce qu'elle ne sait pas
 Elle a *vu* : le ruban sur les factures (elle a vidé la maison en 1983), le coin de papier sous le sucre, les billets rendus par l'hôpital, le collègue qui raconte la tournée à l'enterrement. Elle n'a pas *regardé*. Le jeu ne montre rien qu'elle n'ait eu sous les yeux ou entendu.
+
+## D'où viennent les indices (règle à respecter partout)
+Quand Suzanne raconte toute une histoire, elle mélange. Devant un objet, un détail précis lui revient, et il est juste. Ce qui est écrit, gravé ou photographié ne ment pas. Camille a aussi ses souvenirs d'enfance dans la maison (« Ton souvenir »). Le doute vient du bon sens : une chose peu probable, exagérée ou qui se contredit. Chaque souvenir s'ouvre donc sur une preuve que Camille a sous les yeux, et chaque indice affiche sa source (`d` dans `story.js`, vérifié par `test/solveur.js`).
 
 ## La maladie
 Aucune guérison. Rendre une vérité ne la fait pas aller mieux, elle change ce qu'elle dit et la manière dont elle l'oublie. La dernière scène ne permet de garder que six choses.

@@ -143,7 +143,7 @@ def bebert(v=''):
     s = base_homme(1.66, gros=1.12); n = tissu((.026, .045, .13), bump=.3); s.tete('court', BLOND, bouche=.8, sourcil=.5, chapeau=kepi); s.jambes(n, (.02, .015, .012)); uni(s, n); poser(s, 'long', 'hanche', n, r=.072); sac(s)
 @gens
 def camille(v=''):
-    s = Perso(1.66, .25, assis='a' in v); y = tissu((.66, .40, .07), bump=.6, fils=55, sheen=.6); s.tete('boucles', (.24, .075, .022), bouche=.5, sourcil=.45, incl=5, levres=(.58, .20, .17), parle=.9 if 'p' in v else 0, yeux='ferme' if 'c' in v else 'ouvert', regard=-1); s.jambes(tissu((.055, .10, .21), bump=.3), (.55, .53, .49), ecart=.085, bouffe=.86); torse(s.hz - .02, s.nk - .02, [.178, .172, .176, .188, .160, .075], y); poser(s, 'genou' if s.assis else 'poche', 'genou' if s.assis else 'ventre', y, r=.066); torus((0, 0, s.nk), .078, .030, y)
+    s = Perso(1.66, .25, assis='a' in v); y = tissu((.66, .40, .07), bump=.6, fils=55, sheen=.6); s.tete('boucles', (.24, .075, .022), bouche=.5, sourcil=.45, incl=5, tourne=TETE.get('camille', 0), levres=(.58, .20, .17), parle=.9 if 'p' in v else 0, yeux='ferme' if 'c' in v else 'ouvert', regard=-1); s.jambes(tissu((.055, .10, .21), bump=.3), (.55, .53, .49), ecart=.085, bouffe=.86); torse(s.hz - .02, s.nk - .02, [.178, .172, .176, .188, .160, .075], y); poser(s, 'genou' if s.assis else 'poche', 'genou' if s.assis else 'ventre', y, r=.066); torus((0, 0, s.nk), .078, .030, y)
 @gens
 def claire59(v=''):
     s = Perso(1.63, .25); t = tissu((.045, .15, .16), bump=.35); s.tete('carre', (.42, .15, .055), bouche=.15, sourcil=.8, incl=-4, age=1, lunettes=(.10, .035, .02), levres=(.52, .16, .14), parle=.9 if 'p' in v else 0, yeux='ferme' if 'c' in v else 'ouvert', regard=1); s.jambes(tissu((.05, .05, .065)), (.08, .04, .03), ecart=.085, bouffe=.9); torse(s.hz - .10, s.nk - .02, [.192, .180, .168, .178, .190, .158, .07], t); poser(s, 'coeur', 'ventre', t); echarpe(s, tissu((.62, .33, .10), bump=.5), .30)
@@ -155,7 +155,7 @@ def suz82(v=''):   # dans son fauteuil : origine au sol
     blob([box((0, .02, .44), (.72, .74, .13), f, .06)], f, .012, 5)
     for x in (-.40, .40): lathe((x, -.27, 0), [(.022, 0), (.04, .10), (.05, .20)], wd, 16)
     [ball((d * .475, -.445, .585), .055, f, (1, .35, 1)) for d in (-1, 1)]; [cyl((x, .305, z), .014, .012, wd, rot=(90, 0, 0), seg=10) for x, z in ((-.2, .95), (.2, .95), (0, 1.12), (0, .82))]
-    av = set(bpy.data.objects); s = Perso(1.50, .25, assis=True); r = tissu((.36, .27, .42), bump=.7, fils=50, sheen=.7); tr = 't' in v; s.tete('boucles', BLANC, bouche=0 if 'p' in v else -1.0 if tr else .45, sourcil=2.1 if tr else .6, incl=-6, age=2, col=PALE, parle=(.6 if tr else .85) if 'p' in v else 0, yeux='ferme' if 'c' in v else 'bas' if tr else 'ouvert', lunettes=(.34, .20, .07), regard=1, larme=tr)
+    av = set(bpy.data.objects); s = Perso(1.50, .25, assis=True); r = tissu((.36, .27, .42), bump=.7, fils=50, sheen=.7); tr = 't' in v; s.tete('boucles', BLANC, bouche=0 if 'p' in v else -1.0 if tr else .45, sourcil=2.1 if tr else .6, incl=-6, tourne=TETE.get('suz82', 0), age=2, col=PALE, parle=(.6 if tr else .85) if 'p' in v else 0, yeux='ferme' if 'c' in v else 'bas' if tr else 'ouvert', lunettes=(.34, .20, .07), regard=1, larme=tr)
     s.mollets(mat((.42, .28, .22), .6), (.25, .10, .12), talon=0); robe(s, tissu((.16, .14, .22)), .26, R=[.17, .165, .175, .185, .155, .07]); torse(s.hz + .02, s.nk - .02, [.176, .172, .180, .192, .160, .075], r); poser(s, 'genou', 'genou', r); cardigan(s, r, (.75, .72, .66)); col_claudine(s, tissu(CRE))
     pl = tissu((.50, .10, .07), (.72, .60, .42), 'vichy', 9, bump=.6, sheen=.7); blob([box((0, -.21, .135), (.60, .54, .10), pl, .045), box((0, -.485, -.33), (.58, .09, .54), pl, .04), ball((-.13, -.24, .20), .15, pl, (.9, 1.7, .45)), ball((.13, -.24, .20), .15, pl, (.9, 1.7, .45)), ball((-.13, -.49, -.05), .13, pl, (1, .55, 2.0)), ball((.13, -.49, -.05), .13, pl, (1, .55, 2.0))], pl, .013, 9, .035, .12)
     e = link(bpy.data.objects.new("s", None)); bpy.context.view_layer.update()
@@ -166,6 +166,7 @@ def bebe_(s, p):
     x, y, z = p; w = tissu((.76, .70, .58), bump=.6, sheen=.8); blob([ball((x + .02, y, z - .02), .105, w, (1.75, .85, .85), (0, -16, 0)), torus((x - .125, y - .012, z + .045), .075, .034, w, (68, 0, 24))], w, .009, 4, .012, .05)
     m = peau(PALE, [((x - .15, y - .08, z + .03), .2, (.75, .25, .18))]); ball((x - .125, y - .02, z + .05), .080, m); ball((x - .125, y - .095, z + .047), .013, m); ball((x - .118, y + .01, z + .085), .070, poil(ROUX), (1, .9, .8)); [tube([(x - .125 + d * .044, y - .082, z + .056), (x - .125 + d * .032, y - .092, z + .050), (x - .125 + d * .018, y - .094, z + .056)], .005, mat(INK)) for d in (-1, 1)]
 coudre_differe = []; TOURNE = [0]
+TETE = {}   # tête tournée vers l'interlocuteur (degrés)
 def tourner(a): TOURNE[0] = a
 def batir(nom, v='', pos=(0, 0, 0), az=0, k=1):
     """Construit la personne puis la pose dans la scène."""

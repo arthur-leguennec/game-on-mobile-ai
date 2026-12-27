@@ -38,8 +38,12 @@ for (const R of D.ROOMS) R.steps.forEach((st, i) => {
   if (sol.out.length < 3 && st.type !== 'chemin') console.log('     ', JSON.stringify(sol.out));
 });
 /* récit : chaque souvenir dit son but, ce qu'on y apprend, et chaque choix montre la blessure et ses effets */
-D.ROOMS.forEach(R => { if (!R.but || R.but.length !== 3 || R.but.some(x => !x)) err(R.id, 'sans but'); if (R.id !== 'reste' && !R.steps.slice().reverse().find(s => s.ok).appris) err(R.id, "n'apprend rien");
+D.ROOMS.forEach(R => { if (!R.but || R.but.length !== 4 || R.but.some(x => !x)) err(R.id, 'sans but'); if (R.id !== 'reste' && !R.steps.slice().reverse().find(s => s.ok).appris) err(R.id, "n'apprend rien");
   R.steps.filter(s => s.type === 'choix').forEach(s => { const m = D.MENSONGES[s.lie]; if (!s.avant || !s.avant.some(x => x[2] === 't')) err(R.id, 'blessure invisible'); ['faux', 'vrai', 'mal', 'r', 't', 'rE', 'tE'].forEach(k => m[k] || err(s.lie, 'sans', k)); }); });
+/* chaque indice dit d'où il vient */
+D.ROOMS.forEach(R => R.steps.forEach((s, i) => { const S = S0(0, 'S'); (typeof s.clues === 'function' ? s.clues(S) : s.clues || []).forEach(c => { if (c.tour === undefined && !c.d) err(R.id, i, c.id, 'indice sans source'); }); }));
+/* chaque doute a une seule bonne réponse, et chaque étape vive répond */
+D.ROOMS.forEach(R => { (Array.isArray(R.intro) ? R.intro : []).filter(l => l[0] === '?').forEach(l => { if (l[2].length !== 3 || l[2].filter(o => o[1] === 1).length !== 1) err(R.id, 'doute mal posé'); }); R.steps.filter(s => s.vif).forEach(s => s.clues.forEach(c => c.rep || err(R.id, c.id, 'sans réponse'))); });
 /* grilles : le message lu à travers les trous est bien le message annoncé, et lui seul se lit */
 D.ROOM.lettres.steps.forEach(st => {
   const W = st.texte.map(l => l.split(' ')); W.forEach((w, i) => w.length === 5 || err('lettre', st.an, 'ligne', i, w.length, 'mots'));

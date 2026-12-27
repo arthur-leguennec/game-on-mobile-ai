@@ -57,3 +57,8 @@ Tout est sculpté et éclairé dans Blender 4.5 (Cycles, processeur, sans écran
 La clé de signature n'est pas dans ce dépôt et ne doit jamais y entrer. Il faut garder la même d'une version à l'autre.
 
 Polices : Young Serif, Atkinson Hyperlegible, Caveat (licence OFL).
+
+## Style gouache (en cours)
+
+`art/gouache/` contient le nouveau style peint, pour l'instant deux scènes d'essai (`parole`, `cuisine`), pas encore branchées dans le jeu.
+`node art/gouache/rendu.js sortie.png cuisine` peint une scène ; `pinceau.js` porte la matière, les visages et les cheveux.

@@ -32,10 +32,10 @@ const ecran = (sx, sy) => [V.x + sx * V.u, V.y - (sy - cam.cy) * V.u];
 /* ------------------------------------------------------------------ objets : image, taille d'affichage */
 const SC = { edf: 1.55, impots: 1.55, catalogue: 1.45, dentiste: 1.65, lucie: 1.55, soulier: 1.45, plume: 1.25, ruban: 1.45, robe: 1.45, rond: 1.6, ticket: 1.55, photo: 1.35, medaille: 1.4, carton: 1.15, coussin: 1.1, alliance: 1.5, limonade: 1.2, tarte: 1.15, mot: 1.5, lunettes: 1.4, factures: 1.2, sucre: 1.1, parapluie: .95, valise: 1.1, assiette: .85 };
 const FX = ATLAS.fx, VIDEIMG = { x0: 0, x1: 0, y0: 0, y1: 0, h: 1, u0: 0, u1: 0, v0: 0, v1: 0, t: 's_fx' };
-const vrai = n => n === 'claire' ? (S.l.atelier === 'r' ? 'claire' : 'claireb') : n === 'temoin' ? 'perrin' : n === 'robe' ? 'ruban' : n;
+const vrai = n => n === 'claire' ? (S.l.atelier === 'r' ? 'claire' : 'claireb') : n === 'temoin' ? 'perrin' : n === 'robe' ? 'ruban' : n === 'oie' && (bgN === 'bal' || bgN === 'ecluse' && !(P.src && P.src.type === 'echelle' && (P.sa || a).oie > 2)) ? 'pigeon' : n; // l'oie n'était qu'un pigeon
 const sprite = n => { const A = ATLAS[bgN]; return (A && A[vrai(n)]) || VIDEIMG; };
 /* pose (assis, bras levés...) et côté vers lequel la personne regarde */
-const image1 = (n, v, g) => { const A = ATLAS[bgN], b = vrai(n); if (!A) return VIDEIMG; const k = v && (A[b + ':' + v]) ? b + ':' + v : b; return (g && A[k + '_g']) || A[k] || VIDEIMG; };
+const image1 = (n, v, g, o) => { const A = ATLAS[bgN], b = vrai(n); if (!A) return VIDEIMG; const k = v && (A[b + ':' + v]) ? b + ':' + v : b; return (o && A[k + '_' + o]) || (g && A[k + '_g']) || A[k] || VIDEIMG; };
 const taille = n => n === 'lucrouge' && !S.d.ecluse ? .55 : SC[n] || 1;
 const NOMS = { henri: 'Henri', claire: 'Claire', helene: 'Hélène', tarte: 'La tarte', oie: 'Général', marcel: 'Marcel', suz11: 'Suzanne', luc6: 'Lucie', caisse: 'La caisse', suzbleu: 'La robe bleue', lucrouge: 'La robe rouge', henri23: 'Henri', joris: 'Joris', limonade: 'La limonade', parapluie: 'Le parapluie', disque: 'Le tourne-disque', alliance: "L'alliance", marcel62: 'Marcel', assiette: "L'assiette", tablier: 'La chaise de Suzanne', suz23: 'Suzanne', lucchemise: 'Lucie', coussin: 'Le coussin', berceau: 'Le berceau', temoin: 'Mlle Perrin', edf: 'Enveloppe EDF', impots: 'Impôts', catalogue: 'Catalogue', dentiste: 'Dentiste', lucie: 'Lettre du Canada', soulier: 'Le soulier', plume: 'La plume', ruban: 'Le ruban', rond: 'Le rond de serviette', ticket: 'Le ticket', photo: 'La photo', carton: 'Le carton', medaille: 'La médaille' };
 
@@ -103,11 +103,16 @@ const triste = () => { for (let i = Math.min(dI, dL.length - 1); i >= 0; i--) if
 function avant() { if (dI <= 0 || !dF) return; dI -= 2; dT = -1; suite(); }
 function suite() {
   if (!dF || tm - dT < .22 && dI >= 0) return; dT = tm; dI++; if (dI >= dL.length) { parleur = null; const f = dF; dF = null; f && f(); return; }
-  $('dArr').disabled = !dI; $('dNo').textContent = dI + 1 + ' / ' + dL.length; const [q, t] = dL[dI]; $('dQ').textContent = QUI[q]; $('dQ').hidden = !QUI[q]; $('dT').textContent = typo(t); $('dial').className = q; parleur = { q, t: tm }; if (dI) Snd.play('papier', 5, .16, 0);
+  $('dial').classList.remove('choisir'); $('dO').textContent = ''; $('dArr').disabled = !dI; $('dNo').textContent = dI + 1 + ' / ' + dL.length; const [q, t] = dL[dI]; if (q === '?') return douter(dL[dI]); $('dQ').textContent = QUI[q]; $('dQ').hidden = !QUI[q]; $('dT').textContent = typo(t); $('dial').className = q; parleur = { q, t: tm }; if (dI) Snd.play('papier', 5, .16, 0);
+}
+/* « Ça m'étonnerait » : à toi de repérer ce qui est peu probable dans ce qu'elle raconte */
+function douter(l) {
+  parleur = { q: 'C', t: tm }; $('dQ').hidden = true; $('dT').textContent = typo(l[1]); $('dial').className = 'N choisir'; Snd.play('boite', 3, .3);
+  l[2].forEach(([t, r]) => { const b = el('button', '', t); b.onclick = e => { e.stopPropagation(); if (r === 1) { b.className = 'juste'; Snd.play('lumiere', 5, .5); vib(15); $('dT').textContent = typo("Ça m'étonnerait, en effet."); $('dO').querySelectorAll('button').forEach(x => x.disabled = true); setTimeout(() => { if (dF && dL[dI] === l) { $('dial').classList.remove('choisir'); suite(); } }, 900); } else { b.disabled = true; Snd.play('non', 0, .35); $('dT').textContent = typo(r); } }; $('dO').append(b); });
 }
 let gx = null; // balayer vers la droite revient en arrière, vers la gauche avance
 $('dial').addEventListener('pointerdown', e => { gx = e.clientX; });
-$('dial').addEventListener('click', e => { Snd.init(); const d = gx === null ? 0 : e.clientX - gx; gx = null; if (e.target.closest('#dArr') || d > 40) avant(); else suite(); });
+$('dial').addEventListener('click', e => { Snd.init(); const d = gx === null ? 0 : e.clientX - gx; gx = null; if (e.target.closest('#dArr') || d > 40) avant(); else if (!$('dial').classList.contains('choisir')) suite(); });
 
 /* ------------------------------------------------------------------ entrer dans un souvenir */
 function entrer(R) {
@@ -125,13 +130,13 @@ const blessure = (R, s) => fondu(async () => { await present(); dire(avantDe(s),
 function fiche2(R, neuf) {
   ouvrirFeuille(D => {
     D.append(el('small', '', 'Tu cherches')); D.append(el('h2', '', R.q)); const dl = el('dl');
-    ['Suzanne raconte', 'Ce qui cloche', 'À toi'].forEach((n, i) => dl.append(el('dt', '', n), el('dd', '', R.but[i]))); D.append(dl);
+    ['Suzanne raconte', 'Ce qui cloche', "D'où viennent les indices", 'À toi'].forEach((n, i) => { if (!neuf || i > 1) dl.append(el('dt', '', n), el('dd', '', R.but[i])); }); D.append(dl);
     if (!neuf) paroles(D, R);
   }); $('fX').textContent = neuf ? 'Commencer' : 'Fermer';
 }
 function paroles(D, R) { // tout ce qui a été dit autour d'un souvenir
   const s = R.steps.find(s => s.avant), L = introDe(R).concat(s && (S.l[s.lie] && S.d[R.id] || S.s[R.id] === R.steps.indexOf(s)) ? avantDe(s) : [], S.d[R.id] && R.apres ? R.apres(S) : []);
-  D.append(el('h3', '', 'La conversation')); L.forEach(([q, t]) => { const p = el('p', q === 'N' ? 'recit' : ''); if (q !== 'N') p.append(el('b', '', { S: 'Suzanne', C: 'Camille', K: 'Claire' }[q] + '. ')); p.append(typo(t)); D.append(p); });
+  D.append(el('h3', '', 'La conversation')); L.filter(x => x[0] !== '?').forEach(([q, t]) => { const p = el('p', q === 'N' ? 'recit' : ''); if (q !== 'N') p.append(el('b', '', { S: 'Suzanne', C: 'Camille', K: 'Claire' }[q] + '. ')); p.append(typo(t)); D.append(p); });
 }
 $('info').onclick = () => { if (room && !busy) fiche2(room); };
 async function ouvrir(R) {
@@ -152,12 +157,12 @@ const eclatsIci = () => room ? ECLATS.filter(e => (e.room === room.id || (room.i
 
 /* ------------------------------------------------------------------ une étape */
 function etape(i) {
-  si = i; st = room.steps[i]; S.s[room.id] = i; aideN = 0; dernierAide = null; choisi = []; drag = over = null; tourVu = 0;
+  si = i; st = room.steps[i]; coches = {}; dernierPose = null; taire(); $('ok').classList.remove('pret'); S.s[room.id] = i; aideN = 0; dernierAide = null; choisi = []; drag = over = null; tourVu = 0;
   const init = typeof st.init === 'function' ? st.init(S) : st.init || {}; a = S.p[key()] ? JSON.parse(JSON.stringify(S.p[key()])) : { ...init };
   if (st.type === 'chemin' && !a.path) a = { path: [] }; if (st.type === 'grille' && a.o === undefined) a = { o: [3, 2, 0][i] }; if (st.type === 'ordre' && a.m1 === undefined) st.melange.forEach((m, j) => a[m] = j); if (st.type === 'boucle' && a.heure === undefined) st.traits.forEach(t => a[t.id] = null);
   momVu = st.type === 'ordre' ? st.melange[0] : null;
   clues = typeof st.clues === 'function' ? st.clues(S) : st.clues || []; clues.forEach(c => { if (c.tour !== undefined || st.type === 'garde' || st.type === 'grille') { if (!dec().includes(c.id)) dec().push(c.id); } });
-  reduire(); monter(); panneau(); netteté(); save();
+  reduire(); monter(); panneau(); netteté(); save(); vivre(1);
   if (st.lecture && !S.vuL[st.lecture]) { S.vuL[st.lecture] = 1; save(); const L = LECTURES[st.lecture], R = room; setTimeout(() => room === R && mot((si || R.id !== 'cuisine' ? 'Nouveau sens. ' : '') + L.n + ' : ' + L.d, 5200), 900); }
   if (st.nuit) { bougie.x = V.x; bougie.y = V.y; }
 }
@@ -237,13 +242,13 @@ function panneau() {
 }
 function cadrer() { const b = $('bas'); if (!st && !revoir) return; const nT = st && tab() ? P.filter(o => !o.fixe && !o.temoin && horsJeu(o)).length : 0; let top = V.bas + (st && tab() ? V.court ? (nT > 6 ? 113 : 64) : nT > 6 ? 138 : 74 : 8); rects = {}; b.classList.toggle('perce', !!st && st.type === 'grenier' && !revoir); if (st && st.type === 'paire') top = V.bas - 34; const libre = st && !revoir && (st.type === 'choix' || st.type === 'geste'); b.style.maxHeight = libre ? '' : V.H - top + 'px'; b.classList.toggle('plein', !!revoir); }
 function indices(neuf) {
-  const I = $('indices'); I.textContent = ''; const D = dec(), vis = clues.filter(c => c.tour === undefined), L = D.map(i => vis.find(c => c.id === i)).filter(Boolean).reverse();
-  const reste = vis.length - L.length; if (reste > 0) I.append(el('li', 'vide', L.length ? `Encore ${reste} ${reste > 1 ? 'choses' : 'chose'} à trouver dans la scène.` : 'Touche ce qui brille pour trouver des indices.'));
-  L.forEach(c => { const e = el('li', c.k || 'vue', c.t); e.dataset.c = c.id; if (c.perrin) { const v = st.postes[a.temoin] && st.postes[a.temoin].voit.includes(c.perrin); e.append(el('em', v ? 'vu' : '', v ? 'De là, elle le voit : vrai.' : 'De là, elle ne le voit pas : faux.')); } if (c.id === neuf) e.classList.add('neuf'); if (c.id === dernierAide) e.classList.add('montre'); I.append(e); });
+  const I = $('indices'); I.textContent = ''; const D = dec(), vis = clues.filter(c => c.tour === undefined), L = D.map(i => vis.find(c => c.id === i)).filter(Boolean).reverse(); if (st.vif) L.sort((x, y) => (coches[x.id] ? 1 : 0) - (coches[y.id] ? 1 : 0));
+  const reste = vis.length - L.length; if (reste > 0 && !st.vif) I.append(el('li', 'vide', L.length ? `Encore ${reste} ${reste > 1 ? 'choses' : 'chose'} à trouver dans la scène.` : 'Touche ce qui brille pour trouver des indices.'));
+  L.forEach(c => { const e = el('li', c.k || 'vue'); if (c.d) e.append(el('b', c.d === 'Ton souvenir' ? 'toi' : '', c.d + '. ')); e.append(typo(c.t)); e.dataset.c = c.id; if (c.perrin) { const v = st.postes[a.temoin] && st.postes[a.temoin].voit.includes(c.perrin); e.append(el('em', v ? 'vu' : '', v ? 'De là, elle le voit : vrai.' : 'De là, elle ne le voit pas : faux.')); } if (c.id === neuf) e.classList.add('neuf'); if (coches[c.id]) e.classList.add('bon'); if (c.id === dernierAide) e.classList.add('montre'); I.append(e); });
   if (st.fiches) Object.keys(st.fiches).filter(k => D.includes('f_' + k)).forEach(k => I.append(el('li', 'lettre', st.fiches[k]))); I.scrollTop = 0;
 }
-function pret() { const c = st.type === 'paire' ? choisi.length === 2 : !['choix', 'geste'].includes(st.type) && Logic.complete(st, a); $('ok').disabled = !c; }
-function maj() { S.p[key()] = JSON.parse(JSON.stringify(a)); save(); pret(); marques(); cadrer(); if (st.type === 'garde') gens($('zone')); if (st.type === 'temoin') { const I = $('indices'), y = I.scrollTop; indices(); I.scrollTop = y; } }
+function pret() { if (st.vif) return; const c = st.type === 'paire' ? choisi.length === 2 : !['choix', 'geste'].includes(st.type) && Logic.complete(st, a); $('ok').disabled = !c; }
+function maj() { S.main = 1; requestAnimationFrame(() => vivre()); S.p[key()] = JSON.parse(JSON.stringify(a)); save(); pret(); marques(); cadrer(); if (st.type === 'garde') gens($('zone')); if (st.type === 'temoin') { const I = $('indices'), y = I.scrollTop; indices(); I.scrollTop = y; } }
 /* le quai : une planche de cinq prises, en images */
 const ICO = (() => { const h = (a, b) => `<circle cx="12" cy="12" r="9"/><path d="M12 12 ${a}M12 12 ${b}"/>`, tete = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" class="${c}"/>`; return {
   heure: [h('8.300 14.600', '8.400 7'), h('9 14.300', '17.600 15.400')], temps: ['<path d="M7 13a4 4 0 0 1 .6-8 5 5 0 0 1 9.300 1.400A3.400 3.400 0 0 1 17 13zM8 16l-1.200 4M12.500 16l-1.200 4M17 16l-1.200 4"/>', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M18.400 5.600l-1.800 1.800M7.400 16.600l-1.800 1.800"/>'],
@@ -300,9 +305,35 @@ function pointsActifs() { // indices pas encore trouvés : [id, x, y, sens]
     L.push({ c, x, y, k: c.k, piece: c.piece || (c.perrin && 'temoin') }); }
   return L;
 }
+/* une bulle à l'endroit même : ce que dit l'objet, ou ce que Suzanne répond */
+let ditT = 0; const taire = () => $('dit').classList.remove('vu');
+function dit(x, y, src, t, c) {
+  const b = $('dit'); b.textContent = ''; if (src) b.append(el('b', c || '', src)); b.append(typo(t)); b.classList.add('vu'); const w = b.offsetWidth / 2 + 10, h = b.offsetHeight, haut = y - h - 26 > V.tete + 4, gx_ = clamp(x, w, V.W - w);
+  b.style.transform = `translate(${gx_ - w + 10 | 0}px,${(haut ? y - h - 26 : Math.min(y + 30, V.bas - h - 6)) | 0}px)`; b.className = 'vu' + (haut ? '' : ' bas'); b.style.setProperty('--px', clamp(x - gx_ + w - 10, 18, b.offsetWidth - 18) + 'px'); clearTimeout(ditT); ditT = setTimeout(taire, 1700 + t.length * 48);
+}
+/* étapes « vives » : un indice trouvé se coche dès que la scène lui donne raison, et on y répond */
+let coches = {};
+function tient(c) {
+  if (st.type === 'chemin') { const N = [...c.test.toString().matchAll(/indexOf\('(\w+)'\)/g)].map(m => m[1]); if (N.some(n => !a.path.includes(n))) return false; }
+  let trou = false; const v = new Proxy(a, { get: (o, k) => { if (o[k] === undefined || o[k] === null) trou = true; return o[k]; } }); let ok = false; try { ok = c.test(v); } catch (e) { } return ok && !trou;
+}
+const NON = ["« Non. Pas comme ça. »", "« Ça ne me dit rien. »", "« Là, tu inventes. D'habitude, c'est moi. »", "« Hmm. Je n'en mettrais pas ma main au feu. »"]; let nonI = 0, avantV = {};
+function vivre(muet) {
+  if (!st || !st.vif || revoir || P.fige || drag) return; let neuf = null, faux = null, change = false; const D = dec(), bouge = Object.keys(a).find(k => a[k] !== avantV[k]); avantV = { ...a };
+  for (const c of clues) { if (!D.includes(c.id)) continue; const o = tient(c); if (o !== !!coches[c.id]) change = true; if (o && !coches[c.id]) neuf = c; coches[c.id] = o; if (!o && !muet && bouge && a[bouge] && a[bouge] !== 'hors' && ['place', 'scinde', 'echelle'].includes(st.type) && c.test.toString().includes('a.' + bouge) && plein(c)) faux = faux || c; }
+  if (change) indices(); const p = dernierPose || { x: V.x, y: V.y }, tout = clues.every(c => coches[c.id]) && Logic.complete(st, a);
+  if (neuf && !muet) { Snd.play('boite', 9, .5); vib(10); flash = 0; dernierAide = null; dit(p.x, p.y - 40, '', neuf.rep); }
+  else if (faux) { Snd.play('non', 3, .3); dit(p.x, p.y - 40, '', NON[nonI++ % NON.length]); const e = $('indices').querySelector('[data-c="' + faux.id + '"]'); if (e) { e.classList.add('faux'); $('indices').scrollTop = Math.max(0, e.offsetTop - $('indices').offsetTop - 4); } }
+  $('ok').classList.toggle('pret', tout); $('ok').disabled = !tout; consigne();
+}
+/* tous les objets dont parle l'indice sont-ils placés ? */
+function plein(c) { let t = false; try { c.test(new Proxy(a, { get: (o, k) => { if (o[k] === undefined || o[k] === null) t = true; return o[k]; } })); } catch (e) { } return !t; }
+/* la consigne suit où on en est : chercher, puis faire, puis conclure */
+function consigne() { if (!st || revoir || !st.vif) return; const n = clues.filter(c => !dec().includes(c.id)).length; $('consigne').textContent = typo(n ? (dec().length ? `Touche ce qui brille. Il reste ${n} indice${n > 1 ? 's' : ''}.` : 'Touche ce qui brille pour trouver des indices.') : $('ok').classList.contains('pret') ? 'Tout colle. Le souvenir peut revenir.' : st.faire || st.consigne); }
+let dernierPose = null;
 function trouver(h) {
   if (h.e !== undefined) { S.e[h.e] = 1; save(); mot(h.t, 5200); Snd.play('lumiere', 5, .5); $('indices').prepend(el('li', h.k + ' neuf', h.t)); return; }
-  dec().push(h.c.id); save(); indices(h.c.id); netteté(); Snd.play({ vue: 'boite', odeur: 'souffle', voix: 'siffle', lettre: 'papier' }[h.k] || 'boite', h.k === 'vue' ? 5 : 0, .45, .5); vib(12);
+  dec().push(h.c.id); save(); indices(h.c.id); netteté(); dit(h.x, h.y, h.c.d, h.c.t, h.c.d === 'Ton souvenir' ? 'toi' : ''); vivre(1); Snd.play({ vue: 'boite', odeur: 'souffle', voix: 'siffle', lettre: 'papier' }[h.k] || 'boite', h.k === 'vue' ? 5 : 0, .45, .5); vib(12);
 }
 
 /* ------------------------------------------------------------------ doigt */
@@ -321,15 +352,15 @@ G.cv.addEventListener('pointermove', e => {
   if (!pt || e.pointerId !== pt.id) return; pt.x = e.clientX; pt.y = e.clientY; const loin = dist(pt.x, pt.y, pt.x0, pt.y0) > 9; if (loin) pt.b = 1;
   if (nuitOn()) { bougie.x = pt.x; bougie.y = pt.y - 30; }
   if (st && st.type === 'chemin' && etat === 'piece' && !P.fige) { if (loin) tracer(pt.x, pt.y, 0); return; }
-  if (!drag) return; if (!drag.on && loin) { drag.on = 1; Snd.play('prend', 0, .5); vib(8); }
+  if (!drag) return; if (!drag.on && loin) { drag.on = 1; taire(); Snd.play('prend', 0, .5); vib(8); }
   if (!drag.on) return;
   if (drag.q.ech) { const n = clamp(drag.v0 + Math.round((pt.y0 - pt.y) / 17), 1, 6); if (n !== a[drag.q.n]) { a[drag.q.n] = n; Snd.play('boite', n * 2 - 6, .35); maj(); } return; }
   over = cibleSous(pt.x, pt.y - 26); const nom = over && nomCible(over); if (nom !== drag.nom) { drag.nom = nom; $('consigne').textContent = typo(NOMS[drag.q.n] ? NOMS[drag.q.n] + (nom ? ' : ' + nom : '') : nom || drag.q.info && drag.q.info.n || ''); }
 }, { passive: true });
 function fini(e) {
   if (!pt || e.pointerId !== pt.id) return; const p = pt; pt = null; const D = drag; drag = null; const ov = over; over = null;
-  if (busy) return; if (etat === 'maison') { if (!p.b) toucheMaison(p.x, p.y); return; } if (etat === 'parole') { if (!p.b) suite(); else if (e.clientX - p.x0 > 40) avant(); else if (p.x0 - e.clientX > 40) suite(); return; }
-  if (D && D.on) { if (!D.q.ech) deposer(D.q, ov); else save(); $('consigne').textContent = typo(st.consigne || room.regle); return; }
+  if (busy) return; if (etat === 'maison') { if (!p.b) toucheMaison(p.x, p.y); return; } if (etat === 'parole') { if ($('dial').classList.contains('choisir')) { if (e.clientX - p.x0 > 40) avant(); } else if (!p.b) suite(); else if (e.clientX - p.x0 > 40) avant(); else if (p.x0 - e.clientX > 40) suite(); return; }
+  if (D && D.on) { if (!D.q.ech) deposer(D.q, ov); else save(); $('consigne').textContent = typo(st.consigne || room.regle); if (st.vif) { if (D.q.ech) { dernierPose = { x: D.q.x, y: D.q.y - 40 }; vivre(); } consigne(); } return; }
   if (p.b || !room) return;
   if (st && st.type === 'boucle' && etat === 'piece' && !P.fige) { const T = [['heure', X([1, .3, 2.2]), Y([1, .3, 2.2]), 36], ['bebe', X(SUZ), Y([SUZ[0], SUZ[1], .8]), 0], ['lucie', X(LUC), Y([LUC[0], LUC[1], .9]), 40], ['mots', X(SUZ), Y([SUZ[0], SUZ[1], 1.2]), 40], ['temps', p.x, p.y < V.tete + V.Q * .12 ? p.y : -999, 30]].find(t => dist(p.x, p.y, t[1], t[2]) < t[3]); if (T && !pointsActifs().some(o => dist(p.x, p.y, o.x, o.y) < 34)) { changer(T[0]); return; } }
   const H = pointsActifs(); let h = null, d = 44; for (const o of H) { const k = D && o.piece === D.q.n ? 0 : dist(p.x, p.y, o.x, o.y); if (k < d) { d = k; h = o; } }
@@ -348,7 +379,7 @@ function cibleSous(x, y) {
   return m;
 }
 const nomCible = o => st.type === 'scinde' ? st[o.s] : st.type === 'grenier' ? st.destN[o.s].join(' ') : st.type === 'garde' ? '' : (o.p && drag.q.temoin ? st.postes : st.slots)[o.s].n;
-function deposer(q, ov) {
+function deposer(q, ov) { dernierPose = ov && ov.p ? { x: X(ov.p), y: Y(ov.p) - 30 } : { x: q.x, y: q.y };
   const n = q.n, hors = st.slots && st.slots.hors ? 'hors' : null; Snd.play('pose', q.s < 1 ? 3 : 0, .6); vib(14); q.saut = tm;
   if (q.temoin) { if (ov) a.temoin = ov.s; }
   else if (st.type === 'scinde') a[n] = ov ? ov.s : null;
@@ -400,7 +431,7 @@ function aide() {
 async function reussi() {
   if (busy) return; busy = true; netT = 1; flash = 0; S.p[key()] = JSON.parse(JSON.stringify(a)); if (st.hyp) S.h = st.hyp(a); save(); Snd.play(room.bg === 'ecluse' && st.type === 'place' ? 'cloche' : room.id === 'quai' && st.type === 'boucle' ? 'train' : 'lumiere', 0, .7, .6); vib([15, 60, 30]); P.forEach(q => q.saut = tm + .1 * Math.random());
   if (st.type === 'boucle') { tourVu = -1; quaiScene(); } if (st.type === 'garde') S.garde = st.places.map(p => st.objets(S).find(o => o.id === a[p]).n);
-  const t = typeof st.ok === 'function' ? st.ok(S, a) : st.ok || (st.message && '« ' + st.message + ' »'); $('ok').disabled = true; await pause(500);
+  taire(); $('ok').classList.remove('pret'); const t = typeof st.ok === 'function' ? st.ok(S, a) : st.ok || (st.message && '« ' + st.message + ' »'); $('ok').disabled = true; await pause(500);
   const B = $('zone'), I = $('indices'); B.textContent = ''; I.textContent = ''; I.hidden = false; $('aide').hidden = true; $('consigne').textContent = typo(st.message ? '« ' + st.message + ' »' : ''); if (t && !(st.message && !st.ok)) { const e = el('p', '', t); e.style.cssText = 'font-size:18px;line-height:1.42'; B.append(e); } if (st.appris) { const e = el('div', 'appris'); e.append(el('b', '', 'Tu sais maintenant'), el('p', '', st.appris)); B.append(e); } $('ok').textContent = 'Continuer'; $('bas').style.maxHeight = ''; $('ok').disabled = false; $('ok').hidden = false; busy = false;
   $('ok').addEventListener('click', function f(e) { e.stopImmediatePropagation(); $('ok').removeEventListener('click', f, true); avancer(); }, true);
 }
@@ -424,7 +455,7 @@ const fermer = () => { $('fX').textContent = 'Fermer'; $('feuille').classList.re
 $('bC').onclick = () => { Snd.init(); ouvrirFeuille(D => {
   D.append(el('h2', '', 'Carnet')); const dq = [...new Set(dispo().map(x => x.q))]; if (S.pro && dq.length) { D.append(el('h3', '', 'Ce que tu cherches')); dq.forEach(q => D.append(el('p', '', q))); }
   histoire(D);
-  const g = [['Camille', "Toi, vingt-sept ans, l'enfant de Claire. Tu passais tes mercredis chez Suzanne."], ['Suzanne', "Née en 1939. Ta grand-mère. Couturière. Elle perd la mémoire et déménage lundi."], ['Claire', "Née le 9 avril 1962. Ta mère." + (S.d.atelier ? " Fille de Lucie et de Joris." : '')], ['Henri', "Né en 1935, mort en 1989. Ton grand-père. Facteur."], S.d.cuisine && ['Hélène', "La mère de Suzanne. Aveugle à la fin de sa vie."], S.d.cuisine && ['Général', "Une oie. 1948 - Noël 1958."], S.d.ecluse && ['Marcel', "Le père de Suzanne. Éclusier. Mort en 1972."], S.d.ecluse && ['Lucie', "Née en juin 1944. La petite sœur. Partie au Canada en 1962."], S.d.bal && ['Joris', "Marinier de l'Hirondelle. Roux."]].filter(Boolean);
+  const g = [['Camille', "Toi, vingt-sept ans, l'enfant de Claire. Tu passais tes mercredis chez Suzanne."], ['Suzanne', "Née en 1939. Ta grand-mère. Couturière. Elle perd la mémoire et déménage lundi."], ['Claire', "Née le 9 avril 1962. Ta mère." + (S.d.atelier ? " Fille de Lucie et de Joris." : '')], ['Henri', "Né en 1935, mort en 1989. Ton grand-père. Facteur."], S.d.cuisine && ['Hélène', "La mère de Suzanne. Aveugle à la fin de sa vie."], S.d.cuisine && ['Général', S.d.ecluse ? "Le pigeon de Marcel. Suzanne, enfant, le voyait gros comme une oie. 1948 - Noël 1958." : "Une oie, d'après Suzanne. 1948 - Noël 1958."], S.d.ecluse && ['Marcel', "Le père de Suzanne. Éclusier. Mort en 1971."], S.d.ecluse && ['Lucie', "Née en juin 1944. La petite sœur. Partie au Canada en 1962."], S.d.bal && ['Joris', "Marinier de l'Hirondelle. Roux."]].filter(Boolean);
   D.append(el('h3', '', 'Les gens')); g.forEach(x => { const p = el('p'), b = el('b', '', x[0] + '. '); p.append(b, typo(x[1])); D.append(p); });
   const L = Object.keys(MENSONGES).filter(k => S.l[k]); if (L.length) { D.append(el('h3', '', 'Ce que tu as dit à Suzanne')); L.forEach(k => D.append(el('p', '', MENSONGES[k].n + ' : ' + (S.l[k] === 'r' ? 'tu lui as dit la vérité.' : 'tu lui as laissé sa version.')))); }
   const V = ROOMS.filter(x => S.lu[x.id] || S.d[x.id]); if (S.pro) { D.append(el('h3', '', 'Relire une conversation')); [{ t: 'Le début', intro: PROLOGUE, steps: [] }, ...V].forEach(R => { const b = el('button', 'relire', R.t); b.onclick = () => ouvrirFeuille(D => { D.append(el('h2', '', R.t)); paroles(D, R); }); D.append(b); }); }
@@ -446,9 +477,9 @@ function objet(q, dt) {
   let r = 0, sy = 1, y = q.y; const j = tm - (q.saut || -9); if (j < .45 && j > 0) { const e = Math.sin(j / .45 * Math.PI); y -= e * 7; sy = 1 + .05 * Math.sin(j * 28) * (1 - j / .45); } if (tm - secoue < .4 && !q.fixe) r = Math.sin(tm * 60) * .05 * (1 - (tm - secoue) / .4); if (parleur && q.dq === parleur.q) { const e = tm - parleur.t; if (e < 1.1) { y -= Math.abs(Math.sin(e * 8.5)) * 4 * (1.1 - e); } sy = 1 + .012 * Math.sin(tm * 2.6); }
   let l = 1; if (nuitOn()) l = D || q.tab ? 1 : Math.min(1, lumiere(q.x, q.y - 14)); const dim = parleur && q.dq && parleur.q !== 'N' && q.dq !== parleur.q ? .82 : 1; l *= dim;
   const slot = s && s.slots && (q.slot || a[q.n]), eau = !D && slot && s.slots[slot] && s.slots[slot].eau; if (nuitOn() && l < .1) return;
-  const im = D ? image1(q.n, '', q.g) : image1(q.n, q.v, q.g); G.spr(im, q.x, y + (eau ? Math.sin(tm * 2.2) * 2 : 0), q.k * V.u, G.rgba(l, l * (nuitOn() ? .93 : 1), l * (nuitOn() ? .8 : 1), 1), r, 1, sy, eau ? .46 : 0);
+  const im = D ? image1(q.n, '', q.g) : image1(q.n, q.v, q.g, q.temoin ? 'b' : q.o || slot && s.slots[slot] && s.slots[slot].o); G.spr(im, q.x, y + (eau ? Math.sin(tm * 2.2) * 2 : 0), q.k * V.u, G.rgba(l, l * (nuitOn() ? .93 : 1), l * (nuitOn() ? .8 : 1), 1), r, 1, sy, eau ? .46 : 0);
 }
-function piece(n, p, k = 1, v = '', g = 0) { G.spr(image1(n, v, g), X(p), Y(p), V.u * k * taille(n), W1); }
+function piece(n, p, k = 1, v = '', g = 0, o = '') { G.spr(image1(n, v, g, o), X(p), Y(p), V.u * k * taille(n), W1); }
 function goutte(n, f) { for (let i = 0; i < n; i++) { const z = (i * 73 % 97) / 97, y = ((tm * (.9 + z * .5) + i * .137) % 1) * (V.bas + 60), x = ((i * 61 % 101) / 101) * V.W * 1.1 - y * .06, k = f * (.5 + z * .6); G.line(x, y, x - 1.3 - z, y + 15 + 12 * z, .7 + z * .7, G.rgba(.42 * k, .48 * k, .58 * k, .20 * k)); } }
 const tri = []; const parZ = (p, q) => (p.z || 0) - (q.z || 0);
 for (const k in ATLAS) for (const n in ATLAS[k]) if (n[0] === '@') ATLAS[k][n].occ = 1;
@@ -472,6 +503,7 @@ function dessineScene(dt) {
   for (const q of tri) if (q.occ) G.mem(bgN, net, tm, fA, N, bougie.x, bougie.y, bougie.f, 1, q); else if (!q.tab) objet(q, dt); if (!N) lueurs(); for (const q of tri) if (q.tab) objet(q, dt);
   if (P.src && P.src.miroir) { const [mx, my] = ecran(0, 3.0), g = Math.sin(tm * .5) * 1.2; G.poly(mx + (g - .5) * u, my - 1.95 * u, mx + (g + .2) * u, my - 1.95 * u, mx + (g - 1.1) * u, my - .1 * u, mx + (g - .4) * u, my - .1 * u, G.rgba(.05, .04, .05, 0)); }
   if (st && P.src) { if (P.src.type === 'boucle') quai(); if (P.src.type === 'ordre') octobre(); }
+  if (!S.main && room && room.id === 'cuisine' && st && st.vif && !drag && !P.fige && !clues.some(c => !dec().includes(c.id))) { const q = P.find(o => o.n === 'helene'), c = q && corps(q), k = tm % 2.4 / 1.8; if (c && k < 1) { const e = k * k * (3 - 2 * k), o = Math.min(1, (1 - k) * 5, k * 8); G.spr(FX.ring, c[0], c[1] - e * u * 2, 26, G.rgba(1, .92, .6, o)); G.spr(FX.dot, c[0], c[1] - e * u * 2, 13, G.rgba(1, .95, .8, o * .8)); } }
   if (st && st.type === 'echelle' && drag && drag.q.ech) { const p = drag.q.p, x = X(p) + (p[0] > 1 ? -34 : 34), y = Y(p); for (let i = 1; i <= 6; i++) { const on = i <= a[drag.q.n]; G.line(x - 9, y - i * .29 * .866 * u, x + 9, y - i * .29 * .866 * u, on ? 4 : 2, on ? G.rgba(.78, .25, .18, 1) : G.rgba(.17, .12, .2, .6)); } }
   if (drag && drag.on && !drag.q.ech) objet(drag.q, dt);
 }
@@ -486,15 +518,15 @@ function miroir() {
 function cartons() { for (const e of $('zone').querySelectorAll('[data-d]')) { const v = e.dataset.d, r = rects[v] || (rects[v] = e.getBoundingClientRect()), on = e.className === 'on' ? 1.25 : 1, y = r.top + 14, b = r.bottom; G.poly(r.left + 5, y - 8, r.right - 5, y - 8, r.left, y + 6, r.right, y + 6, G.rgba(.17 * on, .10 * on, .055 * on, 1), G.rgba(.24 * on, .15 * on, .08 * on, 1)); G.poly(r.left, y + 6, r.right, y + 6, r.left, b, r.right, b, G.rgba(.60 * on, .41 * on, .24 * on, 1), G.rgba(.42 * on, .28 * on, .16 * on, 1)); } }
 function quai() {
   const v = etat === 'revoir' || P.fige ? P.sa : quaiV || {}, h = [1.0, .30, 1.72], j = v.bebe !== null && v.bebe !== undefined, bl = j && v.bebe === 0, bs = j && v.bebe === 1, dos = v.lucie === 1;
-  G.spr(image1(v.heure === 1 ? 'h1720' : 'h1740'), X(h), Y(h), V.u * 1.05, W1); piece('valise', [2.0, -.55, 0]); piece(dos ? 'lucdos' : 'lucmanteau', LUC, 1, bl ? 'b' : '', !dos); piece('henri27', [-1.45, -1.05, 0]); piece('suzquai', SUZ, 1, bs ? 'b' : '');
+  G.spr(image1(v.heure === 1 ? 'h1720' : 'h1740'), X(h), Y(h), V.u * 1.05, W1); piece('valise', [2.0, -.55, 0]); piece(dos ? 'lucdos' : 'lucmanteau', LUC, 1, bl ? 'b' : '', !dos, 'k'); piece('henri27', [-1.45, -1.05, 0], 1, '', 0, 'h'); piece('suzquai', SUZ, 1, bs ? 'b' : '', 0, 'h');
   if (v.temps === 0) goutte(54, 1); else if (v.temps === 1) { for (let i = 0; i < 6; i++) { const e = i * .035, k = .25; G.poly(V.W * (.02 + e), 0, V.W * (.36 - e), 0, V.W * (.38 + e * 1.6), V.bas, V.W * (1.0 - e * 1.6), V.bas, G.rgba(.10 * k, .075 * k, .035 * k, 0), G.rgba(.05 * k, .035 * k, .015 * k, 0)); } G.spr(FX.glow, V.W * .12, V.tete * .6, V.Q * .5, G.rgba(.42, .30, .13, 0)); }
 }
 const LUC = [1.15, -.35, 0], SUZ = [-.35, -1.55, 0], MANT = [-2.42, -1.95, .92];
 function octobre() {
   const M = P.src.moments, m = P.fige ? M[6] : M.find(x => x.id === momVu); if (!m) return; if (m.mant === 'clou') piece('manteau', MANT);
-  piece('sucre', m.suc === 'table' ? [.52, .30, .98] : [-.95, 2.1, 1.0]); if (m.mant !== 'parti' && m.mant !== 'dos') piece('henri54', [1.2, .7, .5], 1, 'a', 1);
+  piece('sucre', m.suc === 'table' ? [.52, .30, .98] : [-.95, 2.1, 1.0]); if (m.mant !== 'parti' && m.mant !== 'dos') piece('henri54', [1.2, .7, .5], 1, 'a', 1, 'k');
   const T = CACHES.octobre[0]; if (T) { G.mem(bgN, net, tm, fA, 0, 0, 0, 0, 1, T); if (m.suc === 'table') piece('sucre', [.52, .30, .98]); }
-  if (m.suc === 'buffet' && m.pluie) piece('suz50', [-1.15, .75, 0], 1, '', 1); else piece('suz50', [-1.2, -.7, .5], 1, 'a'); if (m.mant === 'dos') piece('henri54m', [1.15, -1.05, 0], 1, '', 1);
+  if (m.suc === 'buffet' && m.pluie) piece('suz50', [-1.15, .75, 0], 1, '', 1); else piece('suz50', [-1.2, -.7, .5], 1, 'a', 0, 'h'); if (m.mant === 'dos') piece('henri54m', [1.15, -1.05, 0], 1, '', 1);
   piece('caf' + m.caf, [-.12, .12, .98]); piece(m.tasse === 'deux' ? 'deuxtasses' : 'unetasse', [.18, -.42, .98]); if (m.tasse === 'casse') piece('eclats', [.75, -1.35, 0], 1.2); if (m.tasse === 'une' && m.mant === 'dos') piece('mot', [.52, -.1, .98], .55); if (P.fige || m.suc === 'buffet') piece('mot', [-.70, 2.05, 1.0], .42); if (!m.pluie && m.mant === 'parti') piece('telephone', [-2.2, 1.05, .95]);
   if (m.pluie) for (let i = 0; i < 16; i++) { const v = (i * 61 % 97) / 97, z = 1.35 + 1.15 * (1 - (tm * (1.1 + v) + i * .37) % 1), q = [-2.46, -1.16 + 1.02 * v, z]; G.line(X(q), Y(q), X(q) + .6, Y(q) + 5 + 4 * v, 1, G.rgba(.30, .34, .38, .3)); } if (m.caf === 3) for (let i = 0; i < 3; i++) { const f = (tm * .35 + i / 3) % 1; G.spr(FX.volute, X([-.12, .12, 1.7]) + i * 3 - 3, Y([-.12, .12, 1.7]) - f * 22, 12, G.rgba(.5 * (1 - f), .5 * (1 - f), .5 * (1 - f), 0)); }
 }
