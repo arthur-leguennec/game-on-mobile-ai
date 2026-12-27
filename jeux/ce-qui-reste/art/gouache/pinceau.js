@@ -37,12 +37,12 @@ function profil(x, y, k, sens, p) {
   peint(f, p.peau, { b: B, a: 70, v: .55, o: [['M-60 -80H-6Q-22 0 10 84H-60Z', os, .42, 7], ['M-20 62Q20 66 60 50V90H-20Z', os, .6, 4], [ronds([[26, 27, 17]]), '#e2583f', .42, 4], ['M20 -70Q54 -60 58 -10L76 18L56 22L58 70H50Q44 20 42 -20Q38 -52 14 -62Z', '#ffe2b4', .55, 2]] });
   // oreille
   if (p.oreille !== 0) { peint('M-24 -8Q-14 -20 -4 -8Q0 4 -8 14Q-18 24 -24 10Z', mel(p.peau, '#c4503f', .22), { b: B, v: .5 }); trait([[-18, -4], [-8, -8], [-9, 8]], os, 3, .8); }
-  // œil, sourcil, bouche
-  const n = '#2b1a24';
+  // œil, sourcil, bouche ; la graine est rendue ensuite, pour que le reste du dessin ne bouge pas
+  const n = '#2b1a24', g0 = graine;
   if (p.oeil === 'rit') trait([[23, -10], [32, -20], [41, -9]], n, 4.6); else if (p.oeil === 'bas') trait([[23, -11], [32, -4], [41, -11]], n, 4.4); else { peint(ronds([[34, -11, 5, 1.55]]), n, { b: B, v: 0 }); C.fillStyle = '#fff'; C.fill(ronds([[35.6, -14.5, 1.7]])); trait([[25, -17], [33, -23], [41, -17]], n, 2.8); }
   trait([[20, -31 + (p.souci || 0)], [32, -40], [45, -31 - (p.souci || 0)]], p.sourcil, 5.5);
   const s = p.sourire ?? 1; if (p.parle) { peint('M55 33Q44 34 36 35Q42 50 54 45Z', '#7a2436', { b: B, v: 0 }); trait([[36, 34], [46, 36], [56, 33]], p.levre, 3.4); } else trait([[55, 37], [45, 40 + s * 2], [34, 38 - s * 6]], p.levre, 4.4);
-  if (p.age) { trait([[47, 21], [35, 28], [31, 43]], os, 2.4, .75); trait([[19, -9], [13, -8], [9, -13]], os, 2, .7); trait([[19, -4], [13, -1], [9, -3]], os, 2, .7); trait([[24, -50], [34, -53], [41, -47]], os, 2, .45); }
+  graine = g0; if (p.age) { trait([[47, 21], [35, 28], [31, 43]], os, 2.4, .75); trait([[19, -9], [13, -8], [9, -13]], os, 2, .7); trait([[19, -4], [13, -1], [9, -3]], os, 2, .7); trait([[24, -50], [34, -53], [41, -47]], os, 2, .45); }
   p.cheveux(B);
   if (p.lunettes) { C.strokeStyle = p.lunettes; C.lineWidth = 4; C.beginPath(); C.ellipse(35, -9, 15, 17, 0, 0, 7); C.stroke(); C.globalAlpha = .22; C.fillStyle = '#fff'; C.fill(); C.globalAlpha = 1; trait([[21, -12], [-14, -10]], p.lunettes, 4, 1, .2); trait([[27, -17], [30, -22], [36, -22]], '#fff', 2.6, .8); }
   C.restore();
@@ -51,15 +51,15 @@ function profil(x, y, k, sens, p) {
 function face(x, y, k, p) {
   C.save(); C.translate(x, y); C.scale(k, k); C.rotate((p.incl || 0) * Math.PI / 180); const B = [-90, -110, 180, 210], t = (p.t || 0) * 13, os = mel(p.peau, '#b4483c', .36), n = '#2b1a24', l = p.large || 1;
   if (p.arriere) p.arriere(B);
-  peint('M-17 40Q-16 70 -24 86Q0 100 24 86Q16 70 17 40Z', mel(p.peau, '#a5443f', .28), { b: B, o: [['M-30 50Q0 80 30 50V74Q0 84 -30 74Z', '#7a2f45', .3, 4]] });
+  peint(p.cou ? `M-17 40V${p.cou}H17V40Z` : 'M-17 40Q-16 70 -24 86Q0 100 24 86Q16 70 17 40Z', mel(p.peau, '#a5443f', .28), { b: B, o: [['M-30 50Q0 80 30 50V74Q0 84 -30 74Z', '#7a2f45', .3, 4]] });
   for (const s of [-1, 1]) if (s * t <= 6) peint(ronds([[s * 46 * l + t * .1, 4, 9, 1.35]]), mel(p.peau, '#c4503f', .2), { b: B, v: .4 });
   const f = `M${-46 * l} -20Q${-44 * l} -66 0 -68Q${44 * l} -66 ${46 * l} -20Q${48 * l} 22 ${34 * l} 42Q18 60 0 60Q-18 60 ${-34 * l} 42Q${-48 * l} 22 ${-46 * l} -20Z`, d = p.lum ?? -1;
   peint(f, p.peau, { b: B, a: 74, v: .5, o: [[`M${-d * 60} -80H${-d * 20}Q${-d * 40} 0 ${-d * 8} 70H${-d * 60}Z`, os, .5, 8], ['M-50 44Q0 62 50 44V70H-50Z', os, .5, 5], [ronds([[-25 + t, 18, 13], [25 + t, 18, 13]]), '#e2583f', p.joues ?? .4, 4], [`M${d * 26} -70Q${d * 52} -30 ${d * 34} 46L${d * 60} 50V-70Z`, '#ffe2b4', .5, 4]] });
-  for (const s of [-1, 1]) { const X = s * 19 + t; if (p.oeil === 'ferme') trait([[X - 9, -6], [X, 2], [X + 9, -6]], n, 4); else if (p.oeil === 'rit') trait([[X - 8, -2], [X, -12], [X + 8, -2]], n, 4.2); else { C.fillStyle = n; C.fill(ronds([[X, -4, 4.8, 1.5]])); C.fillStyle = '#fff'; C.fill(ronds([[X + 1.6, -7, 1.6]])); } trait([[X - 10, -20 - (s > 0 ? 1 : 0)], [X, -28], [X + 10, -21]], p.sourcil, 5); }
+  const g0 = graine; for (const s of [-1, 1]) { const X = s * 19 + t; if (p.oeil === 'ferme') trait([[X - 9, -6], [X, 2], [X + 9, -6]], n, 4); else if (p.oeil === 'rit') trait([[X - 8, -2], [X, -12], [X + 8, -2]], n, 4.2); else { C.fillStyle = n; C.fill(ronds([[X, -4, 4.8, 1.5]])); C.fillStyle = '#fff'; C.fill(ronds([[X + 1.6, -7, 1.6]])); } trait([[X - 10, -20 - (s > 0 ? 1 : 0)], [X, -28], [X + 10, -21]], p.sourcil, 5); }
   peint(`M${t * 1.25 - 2} -4Q${t * 1.5 + (t < 0 ? -11 : 11)} 12 ${t * 1.25} 17Q${t * 1.25 - 8} 18 ${t * 1.25 - 7} 11Z`, mel(p.peau, '#d0604a', .3), { b: B, v: .2 });
   if (p.must) peint(`M${t} 21Q${t + 20} 20 ${t + 27} 32Q${t + 14} 34 ${t} 29Q${t - 14} 34 ${t - 27} 32Q${t - 20} 20 ${t} 21Z`, p.must, { b: B, a: 10 }); 
   if (p.dents) { C.fillStyle = '#7a2436'; C.fill(chemin(`M${t - 14} 27Q${t} 32 ${t + 14} 27Q${t + 10} 44 ${t} 44Q${t - 10} 44 ${t - 14} 27Z`)); C.fillStyle = '#fff6e6'; C.fill(chemin(`M${t - 12} 28Q${t} 32 ${t + 12} 28L${t + 10} 34Q${t} 37 ${t - 10} 34Z`)); } else trait([[t - 12, p.must ? 36 : 31], [t, (p.must ? 36 : 31) + 9 * (p.sourire ?? 1)], [t + 12, p.must ? 36 : 31]], p.levre || '#b4483c', 4);
-  if (p.age) for (const s of [-1, 1]) { trait([[t + s * 11, 15], [t + s * 21, 21], [t + s * 20, 33]], os, 2.2, .7); trait([[t + s * 31, -4], [t + s * 36, -6], [t + s * 38, -11]], os, 2, .7); trait([[t + s * 31, 0], [t + s * 36, 1], [t + s * 39, -1]], os, 2, .7); }
+  graine = g0; if (p.age) for (const s of [-1, 1]) { trait([[t + s * 11, 15], [t + s * 21, 21], [t + s * 20, 33]], os, 2.2, .7); trait([[t + s * 31, -4], [t + s * 36, -6], [t + s * 38, -11]], os, 2, .7); trait([[t + s * 31, 0], [t + s * 36, 1], [t + s * 39, -1]], os, 2, .7); }
   p.cheveux(B); C.restore();
 }
 /* masse de boucles : ombre, corps, puis mèches enroulées */
@@ -70,4 +70,4 @@ function boucles(L, col, B, n = 1) {
   C.save(); C.clip(H); for (const [x, y, r] of L) for (let i = 0; i < 3 * n; i++) { const a = en(0, 6.3), q = r * en(.35, .85), b = a + en(1.6, 3); const pt = (t, z) => [x + Math.cos(t) * q * z, y + Math.sin(t) * q * z]; const haut = Math.sin((a + b) / 2) < 0; trait([pt(a, 1), pt((a + b) / 2, 1.75), pt(b, 1)], haut ? l : o, en(2, 4.6), haut ? .62 : .5); } C.restore();
 }
 /* voile final : papier et léger tremblé des bords */
-function papier(W, H, f = 1) { const im = C.getImageData(0, 0, W * E, H * E), d = im.data, w = W * E; for (let i = 0; i < d.length; i += 4) { const x = (i / 4) % w, y = (i / 4 / w) | 0; const g = (al() - .5) * 11 * f + (Math.sin(x * .9 + Math.sin(y * .13) * 3) * Math.sin(y * .8 + Math.sin(x * .11) * 3)) * 3.4 * f; d[i] += g; d[i + 1] += g; d[i + 2] += g * .9; } C.putImageData(im, 0, 0); }
+function papier(W, H, f = 1) { const im = C.getImageData(0, 0, W * E | 0, H * E | 0), d = im.data, w = W * E | 0; for (let i = 0; i < d.length; i += 4) { const x = (i / 4) % w, y = (i / 4 / w) | 0; const g = (al() - .5) * 11 * f + (Math.sin(x * .9 + Math.sin(y * .13) * 3) * Math.sin(y * .8 + Math.sin(x * .11) * 3)) * 3.4 * f; d[i] += g; d[i + 1] += g; d[i + 2] += g * .9; } C.putImageData(im, 0, 0); }

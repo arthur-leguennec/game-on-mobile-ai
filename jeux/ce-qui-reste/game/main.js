@@ -1,5 +1,5 @@
 'use strict';
-/* Ce qui reste - déroulement du jeu. Le canvas dessine les dioramas, le HTML porte les textes. */
+/* Ce qui reste - déroulement du jeu. Le canvas dessine les scènes, le HTML porte les textes. */
 const $ = i => document.getElementById(i), V = G.V;
 const typo = s => String(s).replace(/'/g, '’').replace(/ ([?!;:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (\d{3}|h|kWh|francs)/g, '$1\u00a0$2');
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = typo(x); return e; };
@@ -17,26 +17,18 @@ const vib = p => { if (S.vib && navigator.vibrate) try { navigator.vibrate(p); }
 const progres = () => .28 + .72 * ROOMS.filter(x => S.d[x.id]).length / ROOMS.length;
 
 /* ------------------------------------------------------------------ projection */
-const CAM = { iso: [45, 30], face: [0, 30], haut: [0, 50] };
-const LARG = { cuisine: 6.3, octobre: 6.3, ecluse: 6.3, bal: 6.8, noel: 7, atelier: 6.5, quai: 6.3, tournee: 7.4, panne: 6.3, bureau: 6.9, grenier: 6.3, salon: 6.3 };
 const NUIT = { cuisine: [44, 30, 24], octobre: [29, 30, 36], ecluse: [35, 48, 39], bal: [27, 26, 47], noel: [42, 22, 25], atelier: [30, 27, 42], quai: [30, 34, 44], tournee: [35, 48, 33], panne: [27, 26, 34], bureau: [32, 27, 26], grenier: [35, 26, 21], salon: [39, 27, 32], parole: [39, 27, 32] };
 const sombre = n => NUIT[n].map(v => v / 255);
-const CY = { cuisine: 1.3, octobre: 1.3, ecluse: .75, bal: .9, noel: 1.95, atelier: 1.0, quai: 1.1, tournee: .15, panne: 1.3, bureau: .1, grenier: 1.25, salon: 1.3 };
-const cam = { ca: 0, sa: 0, ce: 0, se: 0, cy: 0 };
-function setCam(c, bg) { const [a, e] = CAM[c || 'iso'].map(v => v * Math.PI / 180); cam.ca = Math.cos(a); cam.sa = Math.sin(a); cam.ce = Math.cos(e); cam.se = Math.sin(e); cam.cy = CY[bg]; G.cadre(LARG[bg]); }
-const X = p => V.x + (p[0] * cam.ca + p[1] * cam.sa) * V.u;
-const Y = p => V.y - ((p[1] * cam.ca - p[0] * cam.sa) * cam.se + (p[2] || 0) * cam.ce - cam.cy) * V.u;
-const prof = p => p[0] * cam.sa - p[1] * cam.ca + (p[2] || 0) * .1;
-const ecran = (sx, sy) => [V.x + sx * V.u, V.y - (sy - cam.cy) * V.u];
+/* les places sont en points du dessin (720 x 1563) ; un 3e nombre donne l'ordre avant-arrière, sinon c'est la hauteur */
+const X = p => V.ix + p[0] / 720 * V.Q, Y = p => V.iy + p[1] / 720 * V.Q, prof = p => p[2] || p[1], TRAIT = .44;
 
 /* ------------------------------------------------------------------ objets : image, taille d'affichage */
-const SC = { edf: 1.55, impots: 1.55, catalogue: 1.45, dentiste: 1.65, lucie: 1.55, soulier: 1.45, plume: 1.25, ruban: 1.45, robe: 1.45, rond: 1.6, ticket: 1.55, photo: 1.35, medaille: 1.4, carton: 1.15, coussin: 1.1, alliance: 1.5, limonade: 1.2, tarte: 1.15, mot: 1.5, lunettes: 1.4, factures: 1.2, sucre: 1.1, parapluie: .95, valise: 1.1, assiette: .85 };
 const FX = ATLAS.fx, VIDEIMG = { x0: 0, x1: 0, y0: 0, y1: 0, h: 1, u0: 0, u1: 0, v0: 0, v1: 0, t: 's_fx' };
 const vrai = n => n === 'claire' ? (S.l.atelier === 'r' ? 'claire' : 'claireb') : n === 'temoin' ? 'perrin' : n === 'robe' ? 'ruban' : n === 'oie' && (bgN === 'bal' || bgN === 'ecluse' && !(P.src && P.src.type === 'echelle' && (P.sa || a).oie > 2)) ? 'pigeon' : n; // l'oie n'était qu'un pigeon
 const sprite = n => { const A = ATLAS[bgN]; return (A && A[vrai(n)]) || VIDEIMG; };
 /* pose (assis, bras levés...) et côté vers lequel la personne regarde */
 const image1 = (n, v, g, o) => { const A = ATLAS[bgN], b = vrai(n); if (!A) return VIDEIMG; const k = v && (A[b + ':' + v]) ? b + ':' + v : b; return (o && A[k + '_' + o]) || (g && A[k + '_g']) || A[k] || VIDEIMG; };
-const taille = n => n === 'lucrouge' && !S.d.ecluse ? .55 : SC[n] || 1;
+const taille = n => n === 'lucrouge' && !S.d.ecluse ? .55 : 1;
 const NOMS = { henri: 'Henri', claire: 'Claire', helene: 'Hélène', tarte: 'La tarte', oie: 'Général', marcel: 'Marcel', suz11: 'Suzanne', luc6: 'Lucie', caisse: 'La caisse', suzbleu: 'La robe bleue', lucrouge: 'La robe rouge', henri23: 'Henri', joris: 'Joris', limonade: 'La limonade', parapluie: 'Le parapluie', disque: 'Le tourne-disque', alliance: "L'alliance", marcel62: 'Marcel', assiette: "L'assiette", tablier: 'La chaise de Suzanne', suz23: 'Suzanne', lucchemise: 'Lucie', coussin: 'Le coussin', berceau: 'Le berceau', temoin: 'Mlle Perrin', edf: 'Enveloppe EDF', impots: 'Impôts', catalogue: 'Catalogue', dentiste: 'Dentiste', lucie: 'Lettre du Canada', soulier: 'Le soulier', plume: 'La plume', ruban: 'Le ruban', rond: 'Le rond de serviette', ticket: 'Le ticket', photo: 'La photo', carton: 'Le carton', medaille: 'La médaille' };
 
 /* ------------------------------------------------------------------ état d'affichage */
@@ -86,14 +78,14 @@ const prologue = () => fondu(async () => { await present(); dire(PROLOGUE, () =>
 
 /* ------------------------------------------------------------------ dialogue, dans le salon d'aujourd'hui */
 async function present(claire) {
-  await G.bg('parole'); room = null; st = null; V.red = 1; scene = 'present'; bgN = 'parole'; G.cadre(7, claire ? 1.05 : 1.32); fA = sombre('parole'); tA = fA.slice(); net = netT = .75 + .4 * progres(); document.body.classList.remove('nuit'); Snd.pluie(0);
-  P = []; duo = claire ? ['suz82', 'claire59', 'camille'] : ['suz82', 'camille']; $('marques').textContent = ''; mode('parole');
+  await G.bg('parole'); room = null; st = null; V.red = 1; scene = 'present'; bgN = 'parole'; G.place(); fA = sombre('parole'); tA = fA.slice(); net = netT = .75 + .4 * progres(); document.body.classList.remove('nuit'); Snd.pluie(0);
+  P = []; duo = claire ? ['claire59', 'suz82', 'camille', 'suzmain'] : ['suz82', 'camille', 'suzmain']; $('marques').textContent = ''; mode('parole');
 }
-let duo = [], clin = [2, 4, 3]; const TIMBRE = { suz82: 'S', camille: 'C', claire59: 'K' }, lumP = { suz82: 1, camille: 1, claire59: 1 };
+let duo = [], clin = [2, 4, 3, 9]; const TIMBRE = { suz82: 'S', suzmain: 'S', camille: 'C', claire59: 'K' }, lumP = { suz82: 1, suzmain: 1, camille: 1, claire59: 1 };
 function dessineParole(dt) {
-  const A = ATLAS.parole, q = parleur && parleur.q, tr = triste(); for (let i = 0; i < duo.length; i++) { const n = duo[i], moi = q === TIMBRE[n]; lumP[n] = ease(lumP[n], !q || q === 'N' || q === 'X' || moi ? 1 : .60, dt, 5);
+  const A = ATLAS.parole, q = parleur && parleur.q, tr = triste(); for (let i = 0; i < duo.length; i++) { const n = duo[i], moi = q === TIMBRE[n]; lumP[n] = ease(lumP[n], !q || q === 'N' || q === 'X' || moi ? 1 : .72, dt, 5);
     const l = lumP[n], c = G.rgba(l, l, l, 1), e = tm - (parleur ? parleur.t : 0), parle = moi && e < Math.min(3.4, .5 + dL[dI][1].length * .032) && Math.sin(e * 15) + .5 * Math.sin(e * 23) > -.15; if (tm > clin[i] + .13) clin[i] = tm + 2 + Math.random() * 4;
-    const dx = n === 'claire59' ? .17 : 0; const h = tr && A[n + ':t'] ? 't' : ''; G.pose(A[n], c, dx); if (h) G.pose(A[n + ':t'], c, dx); if (parle) G.pose(A[n + ':' + h + 'p'], c, dx); else if (tm > clin[i]) G.pose(A[n + ':' + h + 'c'], c, dx); }
+    const h = tr && A[n + ':t'] ? 't' : ''; G.pose(A[n], c); if (h) G.pose(A[n + ':t'], c); if (parle) G.pose(A[n + ':' + h + 'p'], c); else if (tm > clin[i]) G.pose(A[n + ':' + h + 'c'], c); }
 }
 const QUI = { S: 'Suzanne, ta grand-mère', C: 'Toi, Camille', K: 'Claire, ta mère', N: '', X: 'La voix' };
 let dL = [], dI = 0, dF = null, dT = 0;
@@ -140,12 +132,12 @@ function paroles(D, R) { // tout ce qui a été dit autour d'un souvenir
 }
 $('info').onclick = () => { if (room && !busy) fiche2(room); };
 async function ouvrir(R) {
-  await G.bg(R.bg); room = R; revoir = false; scene = null; bgN = R.bg; setCam(R.cam, R.bg); fA = sombre(R.bg); tA = fA.slice(); document.body.classList.toggle('nuit', !!(R.sombre || R.nuit)); $('tT').textContent = typo(R.t); $('tR').textContent = typo(R.an + '. ' + R.regle);
+  await G.bg(R.bg); room = R; revoir = false; scene = null; bgN = R.bg; fA = sombre(R.bg); tA = fA.slice(); document.body.classList.toggle('nuit', !!(R.sombre || R.nuit)); $('tT').textContent = typo(R.t); $('tR').textContent = typo(R.an + '. ' + R.regle);
   Snd.lieu(R.id, progres()); net = .1; etape(S.s[R.id] || 0); mode('piece');
 }
 function revoirPiece(R) {
   fondu(async () => {
-    await G.bg(R.bg); room = R; revoir = true; bgN = R.bg; setCam(R.cam, R.bg); fA = sombre(R.bg); tA = fA.slice(); document.body.classList.toggle('nuit', !!R.sombre); $('tT').textContent = typo(R.t); $('tR').textContent = typo(R.an);
+    await G.bg(R.bg); room = R; revoir = true; bgN = R.bg; fA = sombre(R.bg); tA = fA.slice(); document.body.classList.toggle('nuit', !!R.sombre); $('tT').textContent = typo(R.t); $('tR').textContent = typo(R.an);
     si = 0; R.steps.forEach((s, i) => { if (['place', 'temoin', 'scinde', 'chemin', 'boucle', 'ordre', 'grenier', 'garde', 'grille', 'echelle'].includes(s.type)) si = i; }); const s0 = si; si = s0; st = R.steps[si]; a = JSON.parse(JSON.stringify(S.p[key()] || {})); clues = []; tourVu = -1; momVu = null; netT = 1; net = .6; V.red = 1; G.place(); monter(); Snd.lieu(R.id, progres());
     const Z = $('zone'); Z.textContent = ''; const I = $('indices'); I.textContent = ''; $('consigne').textContent = ''; const ec = eclatsIci(), nv = ec.filter(e => !S.e[ECLATS.indexOf(e)]).length;
     $('consigne').textContent = typo(nv ? 'Quelque chose est resté ici. Touche ce qui brille.' : 'Ce souvenir tient.');
@@ -190,40 +182,39 @@ function monter() {
   if (src.type === 'echelle' && !fige) src.pieces.forEach(p => { const s = el('span', '', ''); s.dataset.e = p; M.append(s); });
   if (sp === 'place' && src.slots.L1 && !fige) [1, 2, 3, 4].forEach(i => { const s = el('span', '', i + (i > 1 ? 'e' : 're')); s.dataset.l = 'L' + i; M.append(s); });
   // extras : changements venus d'autres souvenirs
-  if (room.id === 'cuisine' && S.l.tarte === 'r') add('carton', { p: [.75, -1.75, 0], fixe: 1 });
-  if (room.id === 'cuisine') add('suz35', { p: [-1.55, .75, 0], fixe: 1 });
-  if (room.id === 'noel' && S.l.tarte === 'r') add('carton', { p: [-2.6, -1.0, 0], fixe: 1 }); if (room.id === 'noel' && S.d.grenier) add('rond', { p: [1.8, -1.0, 0], fixe: 1 });
-  if (room.id === 'panne') add('helene', { p: [-1.1, -.55, .5], fixe: 1 });
-  if (sp === 'geste') { P = []; P.fige = 1; add('suz82', { p: [-.05, .05, 0], fixe: 1 }); add('camille', { p: [1.5, -.75, 0], fixe: 1 }); add('claire59', { p: [-1.35, -1.25, 0], fixe: 1 }); add('lettres', { p: [.7, -1.6, 0], s: 1.2, fixe: 1 }); P.src = src; P.sa = sa; }
-  if (st.type === 'garde') add('suz82', { p: [-.05, .05, 0], fixe: 1 });
+  if (room.id === 'cuisine' && S.l.tarte === 'r') add('carton', { p: [630, 968], fixe: 1 });
+  if (room.id === 'noel' && S.l.tarte === 'r') add('carton', { p: [40, 974], fixe: 1 }); if (room.id === 'noel' && S.d.grenier) add('rond', { p: [552, 970], fixe: 1 });
+  if (room.id === 'panne') add('helene', { p: [143, 906], fixe: 1 });
+  if (sp === 'geste') { P = []; P.fige = 1; add('suz82', { p: [190, 850], s: 1.35, fixe: 1 }); add('camille', { p: [470, 858], s: 1.02, fixe: 1 }); add('claire59', { p: [622, 780], fixe: 1 }); add('lettres', { p: [334, 884], fixe: 1 }); P.src = src; P.sa = sa; }
+  if (st.type === 'garde') add('suz82', { p: [345, 822], fixe: 1 });
   P.forEach(q => { const c = cible(q); q.x = c[0]; q.y = c[1]; q.k = c[2]; }); marques();
 }
 let rects = {};
-const spots = [[-.8, .75], [-1.7, .35], [-.8, -.15], [-1.7, -.6], [-.8, -1.05], [-2.55, -.1], [-2.55, .75], [-1.65, 1.2], [-3.1, .3]];
+const GENS58 = ['joris', 'henri23', 'lucrouge', 'suzbleu'], debouts = [[96, 806], [262, 806], [180, 822], [324, 826]], poses = [[60, 900], [180, 916], [296, 900], [120, 926, 940], [240, 926, 941]];
 /* où doit se trouver un objet : [x, y, échelle] */
-function cible(q) { const c = cible0(q), s = P.src || st, sa = P.sa || a, sl = q.slot || (s && s.slots && sa[q.n]); q.g = q.regard !== undefined ? q.regard : c[0] > V.W / 2 + 4; q.v = q.tab || !q.w ? '' : q.w[2] > .4 && q.w[2] < .85 ? 'a' : ''; if (!q.tab && !q.ech && bgN === 'ecluse') q.v = sl === 'eau' ? 'e' : sl === 'cloche' ? 'c' : ''; return c; }
+function cible(q) { const c = cible0(q), s = P.src || st, sa = P.sa || a, sl = q.slot || (s && s.slots && sa[q.n]); q.g = q.regard !== undefined ? q.regard : c[0] > V.W / 2 + 4; q.v = !q.tab && sl && s.slots && s.slots[sl] && s.slots[sl].a ? 'a' : ''; if (!q.tab && !q.ech && bgN === 'ecluse') q.v = sl === 'eau' ? 'e' : sl === 'cloche' ? 'c' : ''; return c; }
 function cible0(q) { q.w = null;
   const s = P.src || st, sa = P.sa || a, u = V.u; let pos = q.p, k = q.s * taille(q.n); if (!s) { q.w = pos; q.z = prof(pos); return [X(pos), Y(pos), k]; }
   if (q.temoin) pos = s.postes[sa.temoin || 'marches'].p;
-  else if (q.ech) { const S0 = sprite(q.n); k = (sa[q.n] || 1) * .2512 / S0.h; }
+  else if (q.ech) { const S0 = sprite(q.n); k = (sa[q.n] || 1) * TRAIT / S0.h; }
   else if (q.slot) pos = s.slots[q.slot].p;
-  else if (q.fixe && s.mesures && s.mesures[q.n]) k = s.mesures[q.n] * .2512 / sprite(q.n).h;
+  else if (q.fixe && s.mesures && s.mesures[q.n]) k = s.mesures[q.n] * TRAIT / sprite(q.n).h;
   else if (!q.fixe || s.type === 'scinde') {
-    if (s.type === 'place' || s.type === 'temoin') { const v = sa[q.n]; pos = v && s.slots[v] && !s.slots[v].hors ? s.slots[v].p : null; if (pos && v === 'cloche' && sa.caisse === 'cloche0') pos = [pos[0], pos[1], pos[2] + .29]; }
+    if (s.type === 'place' || s.type === 'temoin') { const v = sa[q.n]; pos = v && s.slots[v] && !s.slots[v].hors ? s.slots[v].p : null; if (pos && v === 'cloche' && sa.caisse === 'cloche0') pos = [pos[0], pos[1] - 44, 951]; }
     else if (s.type === 'grenier') { const v = sa[q.n]; if (v && v !== 'grenier') { const d = $('zone').querySelector('[data-d="' + v + '"]'); if (d) { const r = rects[v] || (rects[v] = d.getBoundingClientRect()); return [r.left + r.width / 2, r.top + 36, Math.min(.8 * k, 32 / (sprite(q.n).h * V.u))]; } } pos = q.p0; }
     else if (s.type === 'garde') { const w = s.places.find(p => sa[p] === q.n); pos = w ? s.slots[w] : null; }
-    else if (s.type === 'scinde') { const v = sa[q.n]; if (v) { const L = s.pieces.filter(p => sa[p] === v), i = L.indexOf(q.n), sp = spots[i], c = ecran(v === 'A' ? sp[0] : -sp[0], sp[1]); q.z = -sp[1]; return [c[0], c[1], k * .92]; } }
-    if (s.mesures && s.mesures[q.n]) k = s.mesures[q.n] * .2512 / sprite(q.n).h * (pos ? 1 : 1.25);
+    else if (s.type === 'scinde') { const v = sa[q.n]; if (v) { const L = s.pieces.filter(p => sa[p] === v), g = GENS58.includes(q.n), i = L.filter(p => GENS58.includes(p) === g).indexOf(q.n), sp = (g ? debouts : poses)[i], c = [v === 'A' ? sp[0] : 720 - sp[0], sp[1]]; q.z = prof(sp); return [X(c), Y(c), k]; } }
+    if (s.mesures && s.mesures[q.n]) k = s.mesures[q.n] * TRAIT / sprite(q.n).h * (pos ? 1 : 1.25);
   }
-  if (q.slot && s.mesures && s.mesures[q.n]) { k = s.mesures[q.n] * .2512 / sprite(q.n).h; if (q.slot === 'cloche' && sa.caisse === 'cloche0') pos = [pos[0], pos[1], pos[2] + .29]; }
+  if (q.slot && s.mesures && s.mesures[q.n]) { k = s.mesures[q.n] * TRAIT / sprite(q.n).h; if (q.slot === 'cloche' && sa.caisse === 'cloche0') pos = [pos[0], pos[1] - 44, 951]; }
   if (!pos) { const L = P.filter(o => !o.fixe && !o.temoin && horsJeu(o)), i0 = L.indexOf(q), R = L.length > 6 ? 2 : 1, m = R > 1 ? Math.ceil(L.length / 2) : L.length, r = i0 / m | 0, i = i0 - r * m, n = r ? L.length - m : m, w = V.W / Math.max(n, 5), f = Math.min(1, w / (u * 1.05)); q.tab = 1; const h = (sprite(q.n).h || 1) * k * u; const lim = Math.min(f, (V.court ? 46 : 60) / h); return [V.W / 2 + (i - (n - 1) / 2) * w, V.bas + (V.court ? 42 + r * 50 : 50 + r * 64), k * lim]; }
-  q.tab = 0; q.w = pos; q.z = prof(pos); if (q.n === 'assiette' && s.miroir) { const c = [pos[0], -.02, .97]; q.z = 1; return [X(c), Y(c), k]; } return [X(pos), Y(pos) - (s.miroir && !q.fixe ? u * .11 : 0), k];
+  q.tab = 0; q.w = pos; q.z = prof(pos); if (q.n === 'assiette' && s.miroir) { q.z = 960; return [X(pos), Y([0, 958]), k]; } return [X(pos), Y(pos), k];
 }
 function horsJeu(o) { const s = P.src || st, sa = P.sa || a; if (s.type === 'place' || s.type === 'temoin') { const v = sa[o.n]; return !v || (s.slots[v] && s.slots[v].hors); } if (s.type === 'garde') return !s.places.some(p => sa[p] === o.n); if (s.type === 'scinde') return !sa[o.n]; return false; }
 function marques() {
   const s = P.src || st; for (const m of $('marques').children) { if (m.id === 'lettre') continue;
-    let x = 0, y = 0; const d = m.dataset; if (m.className === 'bulle') { const l = m.offsetWidth / 2 + 8; x = clamp(X(SUZ) - 12, l, V.W - l); y = Y([SUZ[0], SUZ[1], 1.62]) - 26; } else if (d.k) { const p = s.noeuds[d.k].p; y = Y(p) + 19; const i = (a.path || []).indexOf(d.k); m.classList.toggle('on', i >= 0); m.textContent = typo((i >= 0 ? i + 1 + '. ' : '') + s.noeuds[d.k].n); const l = m.offsetWidth / 2 + 4; x = clamp(X(p), l, V.W - l); if (d.k === 'mairie') y += 9; else if (d.k === 'boulangerie') y -= 6; }
-    else if (d.x) { x = V.W * d.x; y = V.tete + V.Q * .03; } else if (d.e) { const p = s.pos[d.e]; x = X(p); y = Y(p) + 11; m.textContent = typo(NOMS[d.e] + ' ' + a[d.e]); } else if (d.l) { const p = s.slots[d.l].p; x = X(p); y = Y(p) + 21; }
+    let x = 0, y = 0; const d = m.dataset; if (m.className === 'bulle') { const l = m.offsetWidth / 2 + 8; x = clamp(X(SUZ) - 12, l, V.W - l); y = Y([0, SUZ[1] - 268]) - 26; } else if (d.k) { const p = s.noeuds[d.k].p; y = Y(p) + 17; const i = (a.path || []).indexOf(d.k); m.classList.toggle('on', i >= 0); m.textContent = typo((i >= 0 ? i + 1 + '. ' : '') + s.noeuds[d.k].n); const l = m.offsetWidth / 2 + 4; x = clamp(X(p), l, V.W - l); }
+    else if (d.x) { x = V.W * d.x; y = V.tete + (V.court ? 16 : 22); } else if (d.e) { const p = s.pos[d.e]; x = X(p); y = Y(p) + 13; m.textContent = typo(NOMS[d.e].replace('La c', 'C') + ' ' + a[d.e]); } else if (d.l) { const p = s.slots[d.l].p; x = X(p); y = Y(p) + 19; }
     m.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-50%)`;
   }
 }
@@ -240,7 +231,7 @@ function panneau() {
   else if (st.type === 'geste') { I.hidden = true; $('aide').hidden = $('ok').hidden = true; const D = el('div', 'duo'); st.opts.forEach(([k, t, x]) => { const e = el('button', 'rendre', t); e.append(el('small', '', x)); e.onclick = () => geste(k); D.append(e); }); Z.append(D); $('consigne').textContent = typo(st.texte); }
   if (!I.hidden) indices(); pret();
 }
-function cadrer() { const b = $('bas'); if (!st && !revoir) return; const nT = st && tab() ? P.filter(o => !o.fixe && !o.temoin && horsJeu(o)).length : 0; let top = V.bas + (st && tab() ? V.court ? (nT > 6 ? 113 : 64) : nT > 6 ? 138 : 74 : 8); rects = {}; b.classList.toggle('perce', !!st && st.type === 'grenier' && !revoir); if (st && st.type === 'paire') top = V.bas - 34; const libre = st && !revoir && (st.type === 'choix' || st.type === 'geste'); b.style.maxHeight = libre ? '' : V.H - top + 'px'; b.classList.toggle('plein', !!revoir); }
+function cadrer() { const b = $('bas'); if (!st && !revoir) return; const nT = st && tab() ? P.filter(o => !o.fixe && !o.temoin && horsJeu(o)).length : 0; let top = V.bas + (st && tab() ? V.court ? (nT > 6 ? 113 : 64) : nT > 6 ? 138 : 74 : 8); rects = {}; b.classList.toggle('perce', !!st && st.type === 'grenier' && !revoir); if (st && st.type === 'paire') top = V.bas - 34; V.haut = top; const libre = st && !revoir && (st.type === 'choix' || st.type === 'geste'); b.style.maxHeight = libre ? '' : V.H - top + 'px'; b.classList.toggle('plein', !!revoir); }
 function indices(neuf) {
   const I = $('indices'); I.textContent = ''; const D = dec(), vis = clues.filter(c => c.tour === undefined), L = D.map(i => vis.find(c => c.id === i)).filter(Boolean).reverse(); if (st.vif) L.sort((x, y) => (coches[x.id] ? 1 : 0) - (coches[y.id] ? 1 : 0));
   const reste = vis.length - L.length; if (reste > 0 && !st.vif) I.append(el('li', 'vide', L.length ? `Encore ${reste} ${reste > 1 ? 'choses' : 'chose'} à trouver dans la scène.` : 'Touche ce qui brille pour trouver des indices.'));
@@ -295,13 +286,13 @@ function lettre() {
 }
 
 /* ------------------------------------------------------------------ indices dans la scène */
-const OBJ = { caf: [-.15, .15, 1.0], tasse: [.3, -.55, .95], mant: [-2.42, -1.95, 1.2], suc: [.55, .1, .95], pluie: [-2.4, -.65, 1.9] };
+const OBJ = { caf: [345, 880], tasse: [452, 922], mant: [524, 560], suc: [238, 900], pluie: [84, 420] };
 function pointsActifs() { // indices pas encore trouvés : [id, x, y, sens]
   const L = []; if (!room) return L;
   if (revoir) { eclatsIci().forEach(e => { const i = ECLATS.indexOf(e); if (!S.e[i]) L.push({ e: i, x: X(e.p), y: Y(e.p), k: e.k, t: e.t }); }); return L; }
   const D = dec(); let perrin = 0;
   for (const c of clues) { if (D.includes(c.id) || c.tour !== undefined || !c.k || st.type === 'grille') continue; let x, y;
-    if (c.piece) { const q = P.find(o => o.n === c.piece); if (!q) continue; x = q.x; y = q.y - sprite(q.n).h * q.k * V.u * .55; } else if (c.p) { x = X(c.p); y = Y(c.p); } else if (c.m) [x, y] = ecran(...c.m); else if (c.slot) { const p = st.slots[c.slot].p; x = X(p); y = Y(p) - 12; } else if (c.obj) { const p = OBJ[c.obj]; x = X(p); y = Y(p); } else if (c.perrin) { if (perrin++) continue; const q = P.find(o => o.temoin); x = q.x; y = q.y - V.u * 1.1; } else continue;
+    if (c.piece) { const q = P.find(o => o.n === c.piece); if (!q) continue; x = q.x; y = q.y - sprite(q.n).h * q.k * V.u * .55; } else if (c.p) { x = X(c.p); y = Y(c.p); } else if (c.slot) { const p = st.slots[c.slot].p; x = X(p); y = Y(p) - (c.slot === 'poche' ? 14 : 30); } else if (c.obj) { const p = OBJ[c.obj]; x = X(p); y = Y(p); } else if (c.perrin) { if (perrin++) continue; const q = P.find(o => o.temoin); x = q.x; y = q.y - V.u * 1.72; } else continue;
     L.push({ c, x, y, k: c.k, piece: c.piece || (c.perrin && 'temoin') }); }
   return L;
 }
@@ -362,7 +353,7 @@ function fini(e) {
   if (busy) return; if (etat === 'maison') { if (!p.b) toucheMaison(p.x, p.y); return; } if (etat === 'parole') { if ($('dial').classList.contains('choisir')) { if (e.clientX - p.x0 > 40) avant(); } else if (!p.b) suite(); else if (e.clientX - p.x0 > 40) avant(); else if (p.x0 - e.clientX > 40) suite(); return; }
   if (D && D.on) { if (!D.q.ech) deposer(D.q, ov); else save(); $('consigne').textContent = typo(st.consigne || room.regle); if (st.vif) { if (D.q.ech) { dernierPose = { x: D.q.x, y: D.q.y - 40 }; vivre(); } consigne(); } return; }
   if (p.b || !room) return;
-  if (st && st.type === 'boucle' && etat === 'piece' && !P.fige) { const T = [['heure', X([1, .3, 2.2]), Y([1, .3, 2.2]), 36], ['bebe', X(SUZ), Y([SUZ[0], SUZ[1], .8]), 0], ['lucie', X(LUC), Y([LUC[0], LUC[1], .9]), 40], ['mots', X(SUZ), Y([SUZ[0], SUZ[1], 1.2]), 40], ['temps', p.x, p.y < V.tete + V.Q * .12 ? p.y : -999, 30]].find(t => dist(p.x, p.y, t[1], t[2]) < t[3]); if (T && !pointsActifs().some(o => dist(p.x, p.y, o.x, o.y) < 34)) { changer(T[0]); return; } }
+  if (st && st.type === 'boucle' && etat === 'piece' && !P.fige) { const T = [['heure', X(HORL), Y([0, HORL[1] - 157]), 36], ['lucie', X(LUC), Y([0, LUC[1] - 130]), 44], ['mots', X(SUZ), Y([0, SUZ[1] - 130]), 44], ['temps', p.x, p.y < V.tete + V.Q * .12 ? p.y : -999, 30]].find(t => dist(p.x, p.y, t[1], t[2]) < t[3]); if (T && !pointsActifs().some(o => dist(p.x, p.y, o.x, o.y) < 34)) { changer(T[0]); return; } }
   const H = pointsActifs(); let h = null, d = 44; for (const o of H) { const k = D && o.piece === D.q.n ? 0 : dist(p.x, p.y, o.x, o.y); if (k < d) { d = k; h = o; } }
   if (h) { trouver(h); if (st.fiches && D && st.fiches[D.q.n]) fiche(D.q.n); return; }
   if (D) { if (st.fiches && st.fiches[D.q.n]) fiche(D.q.n); else if (D.q.info) mot(D.q.info.n + '. ' + D.q.info.d + ' (' + D.q.info.qui.map(g => st.gens[g]).join(', ') + ')', 4200); else { const c = clues.filter(c => c.piece === D.q.n && dec().includes(c.id))[0]; if (c) montrer(c.id); else if (NOMS[D.q.n]) $('consigne').textContent = typo(NOMS[D.q.n]); D.q.saut = tm; } Snd.play('prend', 3, .3); }
@@ -472,7 +463,7 @@ window.goBack = () => { if ($('feuille').classList.contains('vu')) { fermer(); r
 const W1 = G.rgba(1, 1, 1, 1); const pous = Array.from({ length: 26 }, (_, i) => [Math.random(), Math.random(), .3 + Math.random(), Math.random() * 6]);
 function lumiere(x, y) { const d = dist(x, y, bougie.x, bougie.y) / V.Q; return .24 + bougie.f * .95 * Math.exp(-d * d * 15); }
 function objet(q, dt) {
-  const s = P.src || st, D = drag && drag.on && drag.q === q && !q.ech; let c = D ? [pt.x + drag.dx * .3, pt.y - 34 + drag.q.k * V.u * sprite(q.n).h * .2, taille(q.n) * q.s * (s.mesures && s.mesures[q.n] ? s.mesures[q.n] * .2512 / sprite(q.n).h : 1) * 1.08] : cible(q);
+  const s = P.src || st, D = drag && drag.on && drag.q === q && !q.ech; let c = D ? [pt.x + drag.dx * .3, pt.y - 34 + drag.q.k * V.u * sprite(q.n).h * .2, taille(q.n) * q.s * (s.mesures && s.mesures[q.n] ? s.mesures[q.n] * TRAIT / sprite(q.n).h : 1) * 1.08] : cible(q);
   const k = D ? 28 : 12; q.x = ease(q.x, c[0], dt, k); q.y = ease(q.y, c[1], dt, k); q.k = ease(q.k, c[2], dt, k);
   let r = 0, sy = 1, y = q.y; const j = tm - (q.saut || -9); if (j < .45 && j > 0) { const e = Math.sin(j / .45 * Math.PI); y -= e * 7; sy = 1 + .05 * Math.sin(j * 28) * (1 - j / .45); } if (tm - secoue < .4 && !q.fixe) r = Math.sin(tm * 60) * .05 * (1 - (tm - secoue) / .4); if (parleur && q.dq === parleur.q) { const e = tm - parleur.t; if (e < 1.1) { y -= Math.abs(Math.sin(e * 8.5)) * 4 * (1.1 - e); } sy = 1 + .012 * Math.sin(tm * 2.6); }
   let l = 1; if (nuitOn()) l = D || q.tab ? 1 : Math.min(1, lumiere(q.x, q.y - 14)); const dim = parleur && q.dq && parleur.q !== 'N' && q.dq !== parleur.q ? .82 : 1; l *= dim;
@@ -481,12 +472,12 @@ function objet(q, dt) {
 }
 function piece(n, p, k = 1, v = '', g = 0, o = '') { G.spr(image1(n, v, g, o), X(p), Y(p), V.u * k * taille(n), W1); }
 function goutte(n, f) { for (let i = 0; i < n; i++) { const z = (i * 73 % 97) / 97, y = ((tm * (.9 + z * .5) + i * .137) % 1) * (V.bas + 60), x = ((i * 61 % 101) / 101) * V.W * 1.1 - y * .06, k = f * (.5 + z * .6); G.line(x, y, x - 1.3 - z, y + 15 + 12 * z, .7 + z * .7, G.rgba(.42 * k, .48 * k, .58 * k, .20 * k)); } }
-const tri = []; const parZ = (p, q) => (p.z || 0) - (q.z || 0);
+let plateau = 0; const tri = []; const parZ = (p, q) => (p.z || 0) - (q.z || 0);
 for (const k in ATLAS) for (const n in ATLAS[k]) if (n[0] === '@') ATLAS[k][n].occ = 1;
 const CACHES = Object.fromEntries(Object.keys(ATLAS).map(k => [k, Object.keys(ATLAS[k]).filter(n => n[0] === '@').map(n => ATLAS[k][n])]));
 /* lumières qui vivent : x, y, z, rayon, r, v, b, vitesse */
-const LUEURS = { bal: [...Array(11)].map((_, i) => { const t = (i + 1) / 12; return [-2.35 + 4.7 * t, 2.35 - 4.7 * t, 2.82 - 3.8 * t * (1 - t), .55, .34, .19, .08, 1.3]; }), noel: [-2.4, -1.2, 1.2, 2.4].map(x => [x, .22, 1.46, .8, .40, .22, .07, 7]).concat([[3.05, .9, 1.3, 1.3, .16, .10, .04, 2]]), atelier: [[1.80, 1.8, .52, .9, .42, .15, .03, 6], [-.28, .16, 1.2, .8, .22, .13, .06, .8]], quai: [[-1, .1, 2.28, .9, .30, .19, .09, .6], [2.9, .1, 2.28, .9, .30, .19, .09, .6]], salon: [[-2.25, .95, 1.5, 1.0, .26, .15, .07, .5]], cuisine: [[-2.5, -.65, 2.0, 1.3, .16, .11, .05, .4]], grenier: [[-.1, 2.6, 1.65, 1.1, .24, .15, .06, .4]] };
-function lueurs() { const L = LUEURS[bgN]; if (!L) return; for (let i = 0; i < L.length; i++) { const l = L[i], f = Math.min(1, net * 1.2) * (.82 + .12 * Math.sin(tm * l[7] + i * 2.1) + .06 * Math.sin(tm * l[7] * 2.7 + i)); G.spr(FX.glow, V.x + (l[0] * cam.ca + l[1] * cam.sa) * V.u, V.y - ((l[1] * cam.ca - l[0] * cam.sa) * cam.se + l[2] * cam.ce - cam.cy) * V.u, V.u * l[3], G.rgba(l[4] * f, l[5] * f, l[6] * f, 0)); } }
+const LUEURS = { bal: [[360, 600, 1.7, .30, .17, .07, 1.3], [90, 470, .8, .3, .17, .07, 1.7], [630, 470, .8, .3, .17, .07, 1.5], [200, 480, .8, .3, .17, .07, 1.1], [520, 480, .8, .3, .17, .07, 1.9]], noel: [[60, 546, .8, .40, .22, .07, 7], [660, 546, .8, .40, .22, .07, 6.3], [240, 912, .55, .34, .19, .06, 7.4], [480, 912, .55, .34, .19, .06, 6.8]], atelier: [[650, 610, 1.1, .42, .15, .03, 6]], quai: [], salon: [[360, 470, 1.6, .20, .13, .05, .5]], cuisine: [[125, 430, 1.5, .16, .11, .05, .4]], grenier: [[360, 510, 1.2, .24, .15, .06, .4]] };
+function lueurs() { const L = LUEURS[bgN]; if (!L) return; for (let i = 0; i < L.length; i++) { const l = L[i], f = Math.min(1, net * 1.2) * (.82 + .12 * Math.sin(tm * l[6] + i * 2.1) + .06 * Math.sin(tm * l[6] * 2.7 + i)); G.spr(FX.glow, X(l), Y(l), V.u * l[2], G.rgba(l[3] * f, l[4] * f, l[5] * f, 0)); } }
 function dessineScene(dt) {
   const u = V.u, N = nuitOn(), s = P.src || st; bougie.f = N ? .94 + .06 * Math.sin(tm * 11) * Math.sin(tm * 7.3) : 0;
   G.mem(bgN, net, tm, fA, N, bougie.x, bougie.y, bougie.f, 1); if (scene === 'present') return dessineParole(dt);
@@ -494,45 +485,44 @@ function dessineScene(dt) {
   const actif = st && !P.fige && etat === 'piece';
   // emplacements visibles pendant un déplacement
   if (actif && drag && drag.on && !drag.q.ech && st.type !== 'scinde' && st.type !== 'grenier') { const L = drag.q.temoin ? st.postes : st.slots; const O = st.slotsOf ? st.slotsOf(drag.q.n) : Object.keys(L); for (const k of drag.q.temoin ? Object.keys(L) : O) { const p = L[k].p || L[k]; if (L[k].hors) continue; const on = over && over.s === k, e = on ? 1 : .55; G.spr(FX.disc, X(p), Y(p) - 2, u * (on ? .62 : .46), G.rgba(e, e * .86, e * .55, on ? .5 : .25), 0, 1, .55); } }
-  if (st && st.type === 'temoin' && !P.fige) { const w = P.find(o => o.temoin), po = st.postes[a.temoin]; if (w && po && !(drag && drag.q === w)) for (const z of po.voit) { const p = st.slots[z].p, x = X(p), y = Y([p[0], p[1], 0]), g = .10 + .02 * Math.sin(tm * 2); G.poly(w.x - 3, w.y - u * 1.2, w.x + 3, w.y - u * 1.2, x - u * .75, y, x + u * .75, y, G.rgba(.5, .42, .22, 0), G.rgba(g * 1.5, g * 1.3, g * .7, 0)); G.spr(FX.glow, x, y - 8, u * .95, G.rgba(.42, .35, .18, 0), 0, 1, .6); } }
-  if (st && P.src && P.src.type === 'chemin') { const L = P.sa.path || []; if (!P.fige) { for (const r of s.rues) { const p = s.noeuds[r[0]].p, q = s.noeuds[r[1]].p, b = L.length && L.length < 9 && r.includes(L[L.length - 1]) && !L.includes(r[0] === L[L.length - 1] ? r[1] : r[0]); G.line(X(p), Y(p), X(q), Y(q), b ? 5 : 3, b ? G.rgba(.95, .78, .36, .95) : G.rgba(.50, .46, .36, .55)); } }
-    for (let i = 0; i + 1 < L.length; i++) { const p = s.noeuds[L[i]].p, r = s.noeuds[L[i + 1]].p; G.line(X(p), Y(p), X(r), Y(r), 10, G.rgba(.16, .07, .06, .9)); } for (const k in s.noeuds) { const p = s.noeuds[k].p, v = L.includes(k); G.spr(FX.dot, X(p), Y(p), v ? 10 : 7, v ? G.rgba(.16, .07, .06, 1) : G.rgba(.95, .92, .84, .95)); } for (let i = 0; i + 1 < L.length; i++) { const p = s.noeuds[L[i]].p, r = s.noeuds[L[i + 1]].p, x0 = X(p), y0 = Y(p), x1 = X(r), y1 = Y(r); G.line(x0, y0, x1, y1, 6, G.rgba(.78, .25, .18, 1)); const f = (tm * .7) % 1; G.spr(FX.dot, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 4, W1); } if (L.length) { const p = s.noeuds[L[L.length - 1]].p; G.spr(image1('henri', '', p[0] > 0), X(p) + 3, Y(p) + 2, u * .62, W1, 0, 1, 1 + .03 * Math.sin(tm * 5)); } else { const p = s.noeuds.poste.p; G.spr(FX.ring, X(p), Y(p), u * (.5 + .08 * Math.sin(tm * 4)), G.rgba(.78, .25, .18, .9), 0, 1, .7); } }
+  if (st && P.src && P.src.type === 'chemin') { const L = P.sa.path || []; if (!P.fige) { for (const r of s.rues) { const p = s.noeuds[r[0]].p, q = s.noeuds[r[1]].p, b = L.length && L.length < 9 && r.includes(L[L.length - 1]) && !L.includes(r[0] === L[L.length - 1] ? r[1] : r[0]); G.line(X(p), Y(p) + 1.5, X(q), Y(q) + 1.5, b ? 10 : 8, G.rgba(.45, .32, .22, .5)); G.line(X(p), Y(p), X(q), Y(q), b ? 7 : 5.5, b ? G.rgba(1, .80, .30, 1) : G.rgba(.95, .87, .68, .95)); }
+      for (const k in s.noeuds) { const p = s.noeuds[k].p; G.spr(sprite('v_' + k), X(p), Y(p) - 7, u, W1); } }
+    for (let i = 0; i + 1 < L.length; i++) { const p = s.noeuds[L[i]].p, r = s.noeuds[L[i + 1]].p; G.line(X(p), Y(p), X(r), Y(r), 10, G.rgba(.16, .07, .06, .9)); } for (const k in s.noeuds) { const p = s.noeuds[k].p, v = L.includes(k); G.spr(FX.dot, X(p), Y(p), v ? 10 : 7, v ? G.rgba(.16, .07, .06, 1) : G.rgba(.95, .92, .84, .95)); } for (let i = 0; i + 1 < L.length; i++) { const p = s.noeuds[L[i]].p, r = s.noeuds[L[i + 1]].p, x0 = X(p), y0 = Y(p), x1 = X(r), y1 = Y(r); G.line(x0, y0, x1, y1, 6, G.rgba(.78, .25, .18, 1)); const f = (tm * .7) % 1; G.spr(FX.dot, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 4, W1); } if (L.length) { const p = s.noeuds[L[L.length - 1]].p; G.spr(image1('henri', '', p[0] > 0), X(p) + 3, Y(p) + 3, u, W1, 0, 1, 1 + .03 * Math.sin(tm * 5)); } else { const p = s.noeuds.poste.p; G.spr(FX.ring, X(p), Y(p), u * (.5 + .08 * Math.sin(tm * 4)), G.rgba(.78, .25, .18, .9), 0, 1, .7); } }
   if (st && P.src && P.src.type === 'garde') { const T = {}; P.src.objets(S).forEach(o => T[o.id] = o.qui); P.src.places.forEach((p, i) => { const r = P.src.places[(i + 1) % 6], A = P.sa[p], B = P.sa[r]; const c = A && B && T[A].find(g => T[B].includes(g)), h = c ? hex(COUL[c]) : [1, 1, 1], f = c ? .95 : A && B ? .28 : .16; const a0 = P.src.slots[p], b0 = P.src.slots[r]; G.line(X(a0), Y(a0), X(b0), Y(b0), c ? 6 : 2.5, G.rgba(h[0] * f, h[1] * f, h[2] * f, f)); }); }
   if (actif && st.type === 'grenier') cartons();
   tri.length = 0; for (const q of P) if (!(drag && drag.on && drag.q === q && !q.ech)) tri.push(q); for (const o of CACHES[bgN] || []) tri.push(o); tri.sort(parZ);
-  for (const q of tri) if (q.occ) G.mem(bgN, net, tm, fA, N, bougie.x, bougie.y, bougie.f, 1, q); else if (!q.tab) objet(q, dt); if (!N) lueurs(); for (const q of tri) if (q.tab) objet(q, dt);
-  if (P.src && P.src.miroir) { const [mx, my] = ecran(0, 3.0), g = Math.sin(tm * .5) * 1.2; G.poly(mx + (g - .5) * u, my - 1.95 * u, mx + (g + .2) * u, my - 1.95 * u, mx + (g - 1.1) * u, my - .1 * u, mx + (g - .4) * u, my - .1 * u, G.rgba(.05, .04, .05, 0)); }
+  for (const q of tri) if (q.occ) G.mem(bgN, net, tm, fA, N, bougie.x, bougie.y, bougie.f, 1, q); else if (!q.tab) objet(q, dt); if (!N) lueurs();
+  if (st && st.type === 'temoin' && !P.fige) { const w = P.find(o => o.temoin), po = st.postes[a.temoin]; if (w && po && !(drag && drag.q === w)) for (const z of po.voit) { const p = st.slots[z].p, x = X(p), y = Y(p) - u * .5, g = .10 + .02 * Math.sin(tm * 2); G.poly(w.x - 3, w.y - u * 1.1, w.x + 3, w.y - u * 1.1, x - u * .6, y, x + u * .6, y, G.rgba(.5, .42, .22, 0), G.rgba(g * 1.7, g * 1.5, g * .8, 0)); G.spr(FX.glow, x, y - u * .4, u * 1.15, G.rgba(.34, .28, .13, 0)); } }
+  const T = tri.some(q => q.tab) || drag && drag.on && drag.q.tab; plateau = ease(plateau, T ? 1 : 0, dt, 9); if (plateau > .02) { const y = V.bas + 1, h = (V.haut - y + 14) * plateau, c = G.rgba(.16, .08, .15, .86 * plateau); G.poly(0, y, V.W, y, 0, y + h, V.W, y + h, c); G.line(0, y, V.W, y, 2.5, G.rgba(.79, .56, .28, plateau)); }
+  for (const q of tri) if (q.tab) objet(q, dt);
   if (st && P.src) { if (P.src.type === 'boucle') quai(); if (P.src.type === 'ordre') octobre(); }
   if (!S.main && room && room.id === 'cuisine' && st && st.vif && !drag && !P.fige && !clues.some(c => !dec().includes(c.id))) { const q = P.find(o => o.n === 'helene'), c = q && corps(q), k = tm % 2.4 / 1.8; if (c && k < 1) { const e = k * k * (3 - 2 * k), o = Math.min(1, (1 - k) * 5, k * 8); G.spr(FX.ring, c[0], c[1] - e * u * 2, 26, G.rgba(1, .92, .6, o)); G.spr(FX.dot, c[0], c[1] - e * u * 2, 13, G.rgba(1, .95, .8, o * .8)); } }
-  if (st && st.type === 'echelle' && drag && drag.q.ech) { const p = drag.q.p, x = X(p) + (p[0] > 1 ? -34 : 34), y = Y(p); for (let i = 1; i <= 6; i++) { const on = i <= a[drag.q.n]; G.line(x - 9, y - i * .29 * .866 * u, x + 9, y - i * .29 * .866 * u, on ? 4 : 2, on ? G.rgba(.78, .25, .18, 1) : G.rgba(.17, .12, .2, .6)); } }
+  if (st && st.type === 'echelle' && drag && drag.q.ech) { const p = drag.q.p, x = X(p) + (p[0] > 500 ? -40 : 40), y = Y(p); for (let i = 1; i <= 6; i++) { const on = i <= a[drag.q.n]; G.line(x - 9, y - i * TRAIT * u, x + 9, y - i * TRAIT * u, on ? 4 : 2, on ? G.rgba(.78, .25, .18, 1) : G.rgba(.30, .18, .22, .7)); } }
   if (drag && drag.on && !drag.q.ech) objet(drag.q, dt);
 }
-/* Noël : ce que montre la glace, peint avant le cadre et la table */
+/* Noël : ce que montre la glace, gauche et droite échangées */
 function miroir() {
-  const u = V.u, f = .82, [mx, my] = ecran(0, 3.0), c = G.rgba(.80, .72, .74, 1);
-  for (const q of P) { if (q.tab || q.n === 'assiette' || q.n === 'carton' || q.n === 'rond') continue; const z = P.sa[q.n]; if (!z) continue; const x = -P.src.slots[z].p[0] * .86; G.spr(image1(q.n, 'a', x > 0), mx + x * u, my - .40 * u, u * f, c, 0, 1, 1, .22); }
-  const [ax, ay] = ecran(-3.42, -.4 * .5 + .96 * .866), [, by] = ecran(0, -.4 * .5 + .50 * .866), [, ty] = ecran(0, .5 * .5 + .96 * .866), U = v => (v - V.ix) / V.Q, W = v => (v - V.iy) / V.ih, w = 6.84 * u;
-  G.part('noel', mx - w * .43, my - .62 * u, w * .86, .50 * u, U(ax + w), W(ty), U(ax), W(by), c); const as = P.find(q => q.n === 'assiette'); if (as && P.sa.assiette) G.spr(image1('assiette'), mx - P.src.slots[P.sa.assiette].p[0] * .86 * u, my - .42 * u, u * .5, c);
+  const c = G.rgba(.82, .86, .86, 1); for (const q of P) { if (q.tab || q.fixe && !q.slot) continue; const z = P.sa[q.n]; if (!z) continue; const x = 360 - (P.src.slots[z].p[0] - 360) * .80, as = q.n === 'assiette'; G.spr(image1(q.n, '', x > 360), X([x]), Y([0, as ? 584 : 589]), V.u * (as ? .72 : .84), c, 0, 1, 1, as ? 0 : .045); }
 }
 /* grenier : les cartons de déménagement, sous les étiquettes */
 function cartons() { for (const e of $('zone').querySelectorAll('[data-d]')) { const v = e.dataset.d, r = rects[v] || (rects[v] = e.getBoundingClientRect()), on = e.className === 'on' ? 1.25 : 1, y = r.top + 14, b = r.bottom; G.poly(r.left + 5, y - 8, r.right - 5, y - 8, r.left, y + 6, r.right, y + 6, G.rgba(.17 * on, .10 * on, .055 * on, 1), G.rgba(.24 * on, .15 * on, .08 * on, 1)); G.poly(r.left, y + 6, r.right, y + 6, r.left, b, r.right, b, G.rgba(.60 * on, .41 * on, .24 * on, 1), G.rgba(.42 * on, .28 * on, .16 * on, 1)); } }
 function quai() {
-  const v = etat === 'revoir' || P.fige ? P.sa : quaiV || {}, h = [1.0, .30, 1.72], j = v.bebe !== null && v.bebe !== undefined, bl = j && v.bebe === 0, bs = j && v.bebe === 1, dos = v.lucie === 1;
-  G.spr(image1(v.heure === 1 ? 'h1720' : 'h1740'), X(h), Y(h), V.u * 1.05, W1); piece('valise', [2.0, -.55, 0]); piece(dos ? 'lucdos' : 'lucmanteau', LUC, 1, bl ? 'b' : '', !dos, 'k'); piece('henri27', [-1.45, -1.05, 0], 1, '', 0, 'h'); piece('suzquai', SUZ, 1, bs ? 'b' : '', 0, 'h');
+  const v = etat === 'revoir' || P.fige ? P.sa : quaiV || {}, j = v.bebe !== null && v.bebe !== undefined, bl = j && v.bebe === 0, bs = j && v.bebe === 1, dos = v.lucie === 1;
+  piece(v.heure === 1 ? 'h1720' : 'h1740', HORL); piece('henri27', [104, 824]); piece('valise', [606, 842]); piece(dos ? 'lucdos' : 'lucmanteau', LUC, 1, bl ? 'b' : ''); piece('suzquai', SUZ, 1, bs ? 'b' : '');
   if (v.temps === 0) goutte(54, 1); else if (v.temps === 1) { for (let i = 0; i < 6; i++) { const e = i * .035, k = .25; G.poly(V.W * (.02 + e), 0, V.W * (.36 - e), 0, V.W * (.38 + e * 1.6), V.bas, V.W * (1.0 - e * 1.6), V.bas, G.rgba(.10 * k, .075 * k, .035 * k, 0), G.rgba(.05 * k, .035 * k, .015 * k, 0)); } G.spr(FX.glow, V.W * .12, V.tete * .6, V.Q * .5, G.rgba(.42, .30, .13, 0)); }
 }
-const LUC = [1.15, -.35, 0], SUZ = [-.35, -1.55, 0], MANT = [-2.42, -1.95, .92];
+const LUC = [482, 838], SUZ = [246, 838], HORL = [364, 818];
 function octobre() {
-  const M = P.src.moments, m = P.fige ? M[6] : M.find(x => x.id === momVu); if (!m) return; if (m.mant === 'clou') piece('manteau', MANT);
-  piece('sucre', m.suc === 'table' ? [.52, .30, .98] : [-.95, 2.1, 1.0]); if (m.mant !== 'parti' && m.mant !== 'dos') piece('henri54', [1.2, .7, .5], 1, 'a', 1, 'k');
-  const T = CACHES.octobre[0]; if (T) { G.mem(bgN, net, tm, fA, 0, 0, 0, 0, 1, T); if (m.suc === 'table') piece('sucre', [.52, .30, .98]); }
-  if (m.suc === 'buffet' && m.pluie) piece('suz50', [-1.15, .75, 0], 1, '', 1); else piece('suz50', [-1.2, -.7, .5], 1, 'a', 0, 'h'); if (m.mant === 'dos') piece('henri54m', [1.15, -1.05, 0], 1, '', 1);
-  piece('caf' + m.caf, [-.12, .12, .98]); piece(m.tasse === 'deux' ? 'deuxtasses' : 'unetasse', [.18, -.42, .98]); if (m.tasse === 'casse') piece('eclats', [.75, -1.35, 0], 1.2); if (m.tasse === 'une' && m.mant === 'dos') piece('mot', [.52, -.1, .98], .55); if (P.fige || m.suc === 'buffet') piece('mot', [-.70, 2.05, 1.0], .42); if (!m.pluie && m.mant === 'parti') piece('telephone', [-2.2, 1.05, .95]);
-  if (m.pluie) for (let i = 0; i < 16; i++) { const v = (i * 61 % 97) / 97, z = 1.35 + 1.15 * (1 - (tm * (1.1 + v) + i * .37) % 1), q = [-2.46, -1.16 + 1.02 * v, z]; G.line(X(q), Y(q), X(q) + .6, Y(q) + 5 + 4 * v, 1, G.rgba(.30, .34, .38, .3)); } if (m.caf === 3) for (let i = 0; i < 3; i++) { const f = (tm * .35 + i / 3) % 1; G.spr(FX.volute, X([-.12, .12, 1.7]) + i * 3 - 3, Y([-.12, .12, 1.7]) - f * 22, 12, G.rgba(.5 * (1 - f), .5 * (1 - f), .5 * (1 - f), 0)); }
+  const M = P.src.moments, m = P.fige ? M[6] : M.find(x => x.id === momVu); if (!m) return; if (m.mant === 'clou') piece('manteau', [524, 640]);
+  const T = m.suc === 'table'; if (!T) piece('sucre', [408, 472]); if (P.fige || !T) piece('mot', [330, 472]); if (!m.pluie && m.mant === 'parti') piece('telephone', [412, 612]);
+  if (m.pluie) for (let i = 0; i < 16; i++) { const v = (i * 61 % 97) / 97, q = [46 + 160 * v, 350 + 250 * ((tm * (1.1 + v) + i * .37) % 1)]; G.line(X(q), Y(q), X(q) + .6, Y(q) + 5 + 4 * v, 1.2, G.rgba(.62, .68, .76, .5)); }
+  if (m.mant === 'dos') piece('henri54m', [596, 866]); else if (m.mant !== 'parti') piece('henri54', [588, 892], 1, 'a', 1); if (!T && m.pluie) piece('suz50', [150, 870]); else piece('suz50', [136, 892], 1, 'a');
+  const K = [345, 934]; piece('caf' + m.caf, K); if (T) piece('sucre', [238, 940]); piece(m.tasse === 'deux' ? 'deuxtasses' : 'unetasse', [455, 944]); if (m.tasse === 'casse') piece('eclats', [545, 946]); if (m.tasse === 'une' && m.mant === 'dos') piece('mot', [545, 948]);
+  if (m.caf === 3) for (let i = 0; i < 3; i++) { const f = (tm * .35 + i / 3) % 1; G.spr(FX.volute, X(K) + i * 3 - 3, Y([0, 806]) - f * 22, 12, G.rgba(.6 * (1 - f), .6 * (1 - f), .6 * (1 - f), 0)); }
 }
 function indicesFx() {
   const L = pointsActifs(), f = tm - flash < 3 && flash ? 1.7 : 1; for (let i = 0; i < L.length; i++) { const h = L[i], b = (.75 + .25 * Math.sin(tm * 3 + i)) * f, z = 15 * (.9 + .12 * Math.sin(tm * 3 + i)) * (f > 1 ? 1.4 : 1); let v = 1; if (nuitOn() && !(drag && drag.on)) v = clamp(lumiere(h.x, h.y) * 1.4, .32, 1);
-    G.spr(FX.disc, h.x, h.y, z * 1.12, G.rgba(.17 * .62 * v, .12 * .62 * v, .2 * .62 * v, .62 * v)); const e = b * v;
+    G.spr(FX.dot, h.x, h.y, z * 1.5, G.rgba(.98 * v, .90 * v, .72 * v, v)); G.spr(FX.dot, h.x, h.y, z * 1.28, G.rgba(.25 * v, .11 * v, .20 * v, v)); const e = b * v;
     if (h.k === 'vue') G.spr(FX.eclat, h.x, h.y, z * 1.1, G.rgba(1 * e, .82 * e, .4 * e, .2), tm * .4); else if (h.k === 'odeur') G.spr(FX.volute, h.x, h.y - Math.sin(tm * 2 + i) * 2, z, G.rgba(.72 * e, 1 * e, .52 * e, .2), Math.sin(tm + i) * .2); else if (h.k === 'voix') G.spr(FX.onde, h.x - 4, h.y, z * 1.1, G.rgba(.6 * e, .85 * e, 1 * e, .2)); else G.spr(FX.dot, h.x, h.y, z * .4, G.rgba(1, .5, .4, .3)); }
 }
 function dessineMaison(dt) {

@@ -4,8 +4,8 @@ const G = (() => {
   const cv = document.getElementById('c');
   const gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   const V = { W: 360, H: 800, s: 1, q: 1, Q: 360, u: 46, x: 180, y: 280, hu: 46, hx: 180, hy: 400, red: 1 };   // tout en px CSS ; u = px par unité de diorama
-  const IW = 910, IH = 1976, CYI = 6.6 / 15.2;       // les fonds débordent de l'écran : centre du diorama à 43 % de la hauteur
-  let L0 = 7, lost = false, P, vbQ, vbS, ib, tN, nq = 0, cur = null, lot = null;
+  const IW = 720, IH = 1563, CYI = 6.6 / 15.2;       // les fonds débordent de l'écran : le milieu de la scène est à 43 % de la hauteur ; 1 unité = 100 points du dessin
+  const L0 = 7.2; let lost = false, P, vbQ, vbS, ib, tN, nq = 0, cur = null, lot = null;
   for (const k in ATLAS) for (const n in ATLAS[k]) ATLAS[k][n].t = 's_' + k;
   const TEX = {};                                  // fonds chargés : nom -> texture
   const HP = 'precision mediump float;\n';
@@ -19,7 +19,7 @@ const G = (() => {
     attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p);
     const o = { p }; for (const u of unis.split(' ')) o[u] = gl.getUniformLocation(p, u); return o;
   }
-  /* k : netteté du souvenir. Effacé = dessin à la mine sur nuit ; la couleur revient du centre, bord incandescent. L : bougie (x, y, force) */
+  /* k : netteté du souvenir. Effacé = lavis gris, sans couleur ; la couleur revient du centre. L : bougie (x, y, force) */
   const MEM = `varying vec2 p;uniform sampler2D T,N;uniform float k,t,nuit,al,bord;uniform vec3 A,L;
     #ifdef OCC
     uniform sampler2D M;uniform vec4 Q,U;
@@ -29,7 +29,7 @@ const G = (() => {
     float r=length((p-vec2(.5,${CYI.toFixed(4)}))*vec2(1.,${(IH / IW).toFixed(3)}));
     float m=smoothstep(-.16,.16,k*1.75-n-.42*r);
     if(m<.99){const vec3 l=vec3(.3,.59,.11);float g=dot(texture2D(T,p,2.6).rgb,l),e=clamp((dot(c,l)-g)*2.4,-.22,.34);
-      vec3 o=(vec3(g*.70+.018)+e*(.35+g))*vec3(.80,.86,1.);float f=1.-abs(2.*m-1.);c=mix(o,c,m)+vec3(1.,.62,.26)*f*f*(.05+.35*g);}
+      vec3 o=(vec3(g*.74+.10)+e*(.45+g))*vec3(.98,.90,.92);float f=1.-abs(2.*m-1.);c=mix(o,c,m)+vec3(1.,.74,.40)*f*f*(.03+.12*g);}
     if(nuit>0.){vec2 q=(p-L.xy)*vec2(1.,${(IH / IW).toFixed(3)});float d=dot(q,q);float f=L.z*exp(-d*13.)+.25*L.z*exp(-d*3.);c*=mix(vec3(1.),vec3(.13,.13,.24)+vec3(1.75,1.22,.66)*f,nuit);}
     float a=al*mix(1.,smoothstep(0.,.10,min(p.x,1.-p.x)),bord)*smoothstep(1.,.95,p.y);c=mix(A,c,a);
     #ifdef OCC
@@ -93,10 +93,9 @@ const G = (() => {
     V.s = Math.min(devicePixelRatio || 1, Math.sqrt(1.16e6 / (W * H))) * V.q; cv.width = Math.max(2, W * V.s | 0); cv.height = Math.max(2, H * V.s | 0); gl.viewport(0, 0, cv.width, cv.height); place(); }
   /* mise en page ; V.red remonte la scène quand le panneau a besoin de place */
   function place() { const W = V.W, H = V.H;
-    V.court = H < 760; V.tete = V.court ? 84 : 104; V.Q = Math.min(W, H * .56, 620); V.u = V.Q / L0; V.x = W / 2; V.y = V.tete + V.Q / 2; V.bas = V.tete + Math.min(V.Q, H * .47) * V.red; V.y = V.tete + (V.bas - V.tete) / 2; if (V.zoom > 1) V.Q *= V.zoom; V.ix = V.x - V.Q * (V.zoom > 1 ? .53 : .5); V.ih = V.Q * IH / IW; V.iy = V.y - V.ih * CYI;
+    V.court = H < 760; V.tete = V.court ? 84 : 104; V.Q = Math.min(W, H * .56, 620); V.u = V.Q / L0; V.x = W / 2; V.y = V.tete + V.Q / 2; V.bas = V.tete + Math.min(V.Q, H * .47) * V.red; V.y = V.tete + (V.bas - V.tete) / 2; V.ix = V.x - V.Q / 2; V.ih = V.Q * IH / IW; V.iy = V.y - V.ih * CYI;
     V.hy = 128 + (H - 262) / 2; V.hu = Math.max(W / 8.05, Math.min(W / 7.4, 2 * Math.max(V.hy, H - V.hy) / 18, 62)); V.hx = W / 2;
   }
-  function cadre(l, z = 1) { L0 = l; V.zoom = z; place(); }
   const attr = n => { for (let i = 0; i < 3; i++) i < n ? gl.enableVertexAttribArray(i) : gl.disableVertexAttribArray(i); };
   const c3 = (l, c) => gl.uniform3f(l, c[0], c[1], c[2]);
   function bind(t) { if (cur !== t) { gl.bindTexture(gl.TEXTURE_2D, t); cur = t; } }
@@ -129,5 +128,5 @@ const G = (() => {
   function part(t, x, y, w, h, u0, v0, u1, v1, c) { use(t); const o = nq * 20; vert(o, x, y, u0, v0, c); vert(o + 5, x + w, y, u1, v0, c); vert(o + 10, x, y + h, u0, v1, c); vert(o + 15, x + w, y + h, u1, v1, c); nq++; }
   /* image calée sur le fond (scène de parole) */
   function pose(S, c, dx = 0, dy = 0, sy = 1) { if (!S) return; const h = S.h * V.ih * sy; part(S.t, V.ix + (S.x + dx) * V.Q, V.iy + (S.y + S.h) * V.ih - h + dy, S.w * V.Q, h, S.u0, S.v0, S.u1, S.v1, c); }
-  return { V, cadre, pose, cv, TEX, init, size, place, script, bg, fond, mem, flush, spr, poly, line, part, rgba, get lost() { return lost; } };
+  return { V, pose, cv, TEX, init, size, place, script, bg, fond, mem, flush, spr, poly, line, part, rgba, get lost() { return lost; } };
 })();

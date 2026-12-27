@@ -1,0 +1,21 @@
+'use strict';
+/* Ce que chaque pièce emporte : nom -> [dessin, échelle]. « _g » regarde à gauche, « :a » assis, « :b » avec le bébé, « :c » à la cloche, « :e » dans l'eau. */
+const PLANCHE = {}, vers = (n, s) => { const f = QUI_[n].f; return { t: s * Math.max(.4, Math.abs(f.t || 0)), incl: s * Math.abs(f.incl || 0) }; };
+const pers = (R, k, L) => { for (const n of L) for (const [z, s] of [['', 1], ['_g', -1]]) R[n + z] = [() => debout(0, 0, n, { f: vers(n, s) }), k]; }, bustes = (R, k, L, v = '') => { for (const n of L) for (const [z, s] of [['', 1], ['_g', -1]]) R[n + v + z] = [() => assis(0, 0, n, { f: vers(n, s) }), k]; }, choses = (R, k, L) => { for (const n of L) R[n] = [OBJ_[n], k]; };
+{ let R = PLANCHE.cuisine = {}; bustes(R, .9, ['henri', 'claire', 'claireb', 'helene']); choses(R, 1, ['tarte']); choses(R, .8, ['oie', 'carton']);
+  R = PLANCHE.ecluse = {}; pers(R, .75, ['marcel', 'suz11', 'luc6']); for (const n of ['suz11', 'luc6']) for (const [z, s] of [['', 1], ['_g', -1]]) { R[n + ':e' + z] = [() => EAU(n)(0, 0), .75]; R[n + ':c' + z] = [() => CLOCHE(n)(0, 0), .75]; } choses(R, .9, ['caisse']); choses(R, .75, ['oie', 'pigeon']); choses(R, .55, ['soulier']);
+  R = PLANCHE.bal = {}; pers(R, .7, ['joris', 'henri23', 'lucrouge', 'suzbleu']); choses(R, .72, ['pigeon', 'parapluie', 'disque', 'alliance', 'limonade']);
+  R = PLANCHE.noel = {}; bustes(R, .64, ['marcel62', 'helene', 'henri', 'claire', 'claireb']); choses(R, .8, ['assiette']); choses(R, .55, ['carton', 'rond']); R.tablier = [() => { C.save(); C.beginPath(); C.rect(-90, -200, 180, 202); C.clip(); C.translate(0, 58); OBJ_.tablier(); C.restore(); }, 1.25];
+  R = PLANCHE.atelier = {}; pers(R, .74, ['suz23', 'henri23', 'lucchemise']); bustes(R, .74, ['suz23', 'henri23', 'lucchemise'], ':a'); choses(R, .74, ['coussin', 'berceau']); R.perrin = [() => perrinDos(0, 0), .62];
+  R = PLANCHE.quai = {}; const q = .9; R.suzquai = [() => debout(0, 0, 'suzquai'), q]; R['suzquai:b'] = [() => debout(0, 0, 'suzquai', { bras: ['porte', 'porte'], porte: bebe() }), q]; R.lucmanteau = [() => debout(0, 0, 'lucmanteau'), q]; R['lucmanteau:b'] = [() => debout(0, 0, 'lucmanteau', { bras: ['porte', 'porte'], porte: bebe() }), q]; R.lucdos = [() => lucdos(0)(0, 0), q]; R['lucdos:b'] = [() => lucdos(1)(0, 0), q]; R.henri27 = [() => debout(0, 0, 'henri27'), q]; choses(R, .95, ['valise']); choses(R, 1.35, ['h1720', 'h1740']);
+  R = PLANCHE.panne = {}; R.helene = [() => assis(0, 0, 'helene', { f: { t: .6, incl: 5 } }), .8]; choses(R, .86, ['edf', 'impots', 'dentiste', 'lucie', 'catalogue']);
+  R = PLANCHE.grenier = {}; choses(R, .95, ['soulier', 'ruban', 'rond', 'ticket', 'photo', 'carton', 'medaille']); choses(R, .8, ['plume', 'coussin']);
+  R = PLANCHE.octobre = {}; bustes(R, .95, ['suz50', 'henri54'], ':a'); R.suz50 = [() => debout(0, 0, 'suz50', { f: vers('suz50', -1) }), .95]; R.henri54m = [() => henri54m(0, 0), .95]; choses(R, 1, ['manteau']); choses(R, .9, ['caf1', 'caf2', 'caf3', 'deuxtasses', 'unetasse', 'eclats', 'telephone']); choses(R, .8, ['sucre']); choses(R, .55, ['mot']);
+  R = PLANCHE.salon = {}; choses(R, .84, ['medaille', 'berceau', 'carton', 'photo', 'mot', 'valise', 'soulier', 'coussin', 'bouquet', 'factures', 'ruban', 'tarte', 'lunettes', 'ticket', 'rond', 'lettres']); choses(R, .66, ['plume']); R.suz82 = [() => { C.save(); C.translate(-228, -1020); fauteuil(0); suzanne(); fauteuil(1); C.restore(); }, .37]; R.camille = [() => { C.save(); C.translate(-540, -1046); camille(); mainsC(); C.restore(); }, .5]; R.claire59 = [() => debout(0, 0, 'claire59'), .84];
+  R = PLANCHE.tournee = {}; R.henri = [() => debout(0, 0, 'henri', { bas: '#203a63', ch: '#3a2420', bras: ['bas', 'poche'] }), .36]; for (const n in VILLE) R['v_' + n] = [VILLE[n], 1];
+}
+/* la conversation : calées sur le fond, avec de petits morceaux pour la bouche et les yeux */
+const TRISTE = { oeil: 'bas', souci: 7, sourire: -.8 }, PAROLE = {
+  suz82: [p => { fauteuil(0); suzanne(p); fauteuil(1); }, { t: TRISTE, p: { parle: 1 }, c: { oeil: 'bas' }, tp: { ...TRISTE, parle: 1 }, tc: { ...TRISTE, oeil: 'rit' } }],
+  camille: [p => { camille(p); mainsC(); }, { p: { parle: 1 }, c: { oeil: 'bas' } }], suzmain: [() => mainsS(), {}],
+  claire59: [p => claireDebout(p), { p: { dents: 1 }, c: { oeil: 'ferme' } }] };
