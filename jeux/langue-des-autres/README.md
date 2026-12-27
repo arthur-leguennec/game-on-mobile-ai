@@ -40,6 +40,7 @@ Jeu mobile en portrait, à un doigt, hors ligne. Tu es l'interprète entre deux 
 | `node test/saisie.js` | noter un mot, clavier ouvert, sur trois tailles d'écran, avec une ancienne sauvegarde |
 | `node test/anciennes.js` | les étapes des langues disparues se résolvent toutes, sur trois tailles d'écran |
 | `node test/disparues.js` | choix du début, sauvegarde et objets du sac de Pell, sur trois tailles d'écran |
+| `node test/relire.js` | revenir en arrière dans les dialogues sans rien changer à l'histoire, avec reprise |
 | `node test/perf.js` | coût par image, processeur bridé x6 |
 | `node test/captures.js <dossier>` | captures de chaque écran |
 

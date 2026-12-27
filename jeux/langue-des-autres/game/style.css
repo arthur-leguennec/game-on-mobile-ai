@@ -35,10 +35,10 @@ h1,h2,h3{font-family:Pochoir,serif;font-weight:400;margin:0;line-height:1.02}h3{
 #bas,aside{background:var(--k) var(--i-etabli) top/720px}
 #bas{position:absolute;left:0;right:0;bottom:0;height:var(--hb,330px);padding:24px 16px calc(12px + var(--sb));display:flex;flex-direction:column}
 #bas.haut{height:calc(var(--hb)*1.3)}#bas.trans{min-height:var(--hb)}
-#bas::before,#titre nav::before,#fiche::before{content:'';position:absolute;left:0;right:0;top:-22px;height:44px;background:var(--i-lacet) 50% 0/360px 44px repeat-x;pointer-events:none}
+#bas::before,#revoir>section::before,#titre nav::before,#fiche::before{content:'';position:absolute;left:0;right:0;top:-22px;height:44px;background:var(--i-lacet) 50% 0/360px 44px repeat-x;pointer-events:none}
 .txt{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:20px;line-height:1.34;text-wrap:pretty;animation:pose .22s both}@keyframes pose{from{opacity:0;transform:translateY(5px)}}
 .txt p{margin:0}.fr{font:400 18px/1.55 Ecolier,cursive;color:var(--t)}.fr u{text-decoration:none;color:var(--ici)}.txt .vu{color:var(--t2);font-size:18px}
-.suite{align-self:flex-end;color:var(--t2);font-size:15px;padding:4px 0 2px;animation:clin 2.6s infinite}@keyframes clin{0%,55%,100%{opacity:1}75%{opacity:.35}}
+.suite{margin-left:auto;color:var(--t2);font-size:15px;padding:4px 0 2px;animation:clin 2.6s infinite}@keyframes clin{0%,55%,100%{opacity:1}75%{opacity:.35}}
 .but{min-height:50px;padding:7px 16px;background:var(--i-but) center/100% 100%;font-weight:700;font-size:17px;line-height:1.15;text-align:center;text-wrap:balance}
 .but:active,.gros:active,#haut>button:active{transform:translateY(3px)}.but[disabled]{opacity:.38}.but.plein{background-image:var(--i-but2);color:#22170c}
 .rang{display:flex;gap:8px}.rang>*{flex:1}.col{display:flex;flex-direction:column;gap:8px}.cons{font-weight:700;font-size:17px;line-height:1.22;text-wrap:balance}
@@ -132,3 +132,11 @@ nav button{min-height:52px;background:var(--i-but) center/100% 100%;font-weight:
 .qm{font:400 30px/40px Ecolier,cursive;width:54px;text-align:center}.dico{margin:10px 0 0;font-size:16px;line-height:1.35;color:var(--t2)}.dico b{display:block;color:var(--t)}
 .cordes.mots{display:grid;grid-template-columns:repeat(5,1fr);min-height:0;gap:5px 4px;align-content:center}.cordes.mots button{background:var(--s) center/100% 100%;color:#1b1a0e;flex-direction:column;align-items:center;justify-content:flex-start;padding:3px 0 5px}.cordes.mots svg{background:none;padding:0;width:44px;height:48px}.cordes.mots small{font-size:10.5px;line-height:1.1;min-height:23px;max-height:23px;overflow:hidden}[data-v="1"] #rep svg{width:42px;height:46px}[data-v="1"] #rep{min-height:80px;align-items:center}
 .chx{display:block;width:100%;text-align:left;padding:14px 18px 16px;margin:12px 0;background:var(--i-but) center/100% 100%;line-height:1.35;font-size:16px;color:var(--t2)}.chx b{display:block;font:400 21px/1.3 Ecolier,cursive;color:var(--t);margin:8px 0 3px}.chx>span{display:block}.exs{display:flex!important;gap:6px}.exs>span{padding:3px 9px}.exs svg{width:40px;height:45px}
+
+/* relire ce qui a ete dit */
+.pied{display:flex;align-items:center;min-height:46px;margin:0 0 -4px -6px}.prec,#bRv{height:44px;padding:0 15px;background:var(--i-but) center/100% 100%;font-weight:700;font-size:15.5px}
+#bRv{position:absolute;left:8px;bottom:calc(var(--bh,330px) + 20px);z-index:1;display:none}[data-m=jeu][data-rv="1"] #bRv{display:block}
+#revoir{position:absolute;inset:0;z-index:4;background:rgba(8,5,3,.6)}#revoir>section{position:absolute;left:0;right:0;bottom:0;min-height:max(var(--hb,330px),318px);max-height:84%;padding:22px 16px calc(12px + var(--sb));display:flex;flex-direction:column;gap:8px;background:var(--k) var(--i-etabli) top/720px}
+#rvin{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;font-size:18.5px;line-height:1.32;text-wrap:pretty;scrollbar-width:none}#rvin>*{flex:none}#rvin p{margin:0}#rvin>:nth-child(2){margin-top:auto}#rvin>:last-child{margin-bottom:auto}#rvin .vu{color:var(--t2);font-size:17px}#rvin .fr{font-size:17px;padding-bottom:6px}
+#rvin .sup{flex-wrap:wrap;flex:0 1 auto;margin:0 auto;padding:5px 22px 6px}#rvin .g{width:54px}#rvin .g svg{width:40px;height:45px}#rvin .long .g{width:50px}#rvin .long .g svg{width:34px;height:38px}#revoir .but{padding-inline:6px}
+@media(max-height:700px){#bulle .long .g{width:49px}}

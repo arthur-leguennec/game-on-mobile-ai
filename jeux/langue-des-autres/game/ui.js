@@ -95,10 +95,26 @@ const Jeu = (() => {
   function avance() { if (attente && performance.now() - occupe > 220) { const f = attente; attente = null; f(); } }
   $('tap').addEventListener('pointerdown', avance);
   bas.addEventListener('click', e => { if (!e.target.closest('button')) avance(); });
-  function texte(h, suite = 'Toucher pour continuer') { bas.innerHTML = `<div class="txt">${h}</div>${suite ? `<div class="suite">${suite}</div>` : ''}`; }
+  function texte(h, suite = 'Toucher pour continuer') { bas.innerHTML = `<div class="txt">${h}</div>${suite || relisible() ? `<div class="pied">${relisible() ? '<button class="prec" data-rv="1">Précédent</button>' : ''}${suite ? `<div class="suite">${suite}</div>` : ''}</div>` : ''}`; }
+
+  /* ------------------------------------------------------------------ relire
+     fil : ce qui a ete dit et raconte, dans l'ordre, tes phrases comprises. E.fil0 en garde la fin d'une scene a l'autre ; la scene en cours se reconstitue en la rejouant.
+     vif : 1 quand la derniere ligne du fil est celle qui est a l'ecran. Relire ne change rien a l'histoire. */
+  let fil = [], vif = 0, lieu = '', muet = 0, ou = -1; const rv = $('revoir'), relisible = () => !muet && fil.length > vif;
+  function suit(x) { fil.push({ s: lieu, ...x }); if (fil.length > 160) fil.splice(0, 40); }
+  function relit(i) {
+    if (i < 0) return; if (i >= fil.length - vif) return finRelire(); ou = i; const x = fil[i], P = x.t && x.l; rv.hidden = false;
+    $('rvin').innerHTML = `<div class="dim ou">${esc(x.s)}${x.q ? (x.s ? ' · ' : '') + esc(x.q) : ''}</div>${P ? `<div class="rang"><div class="sup ${x.l} ${x.t.length > 5 ? 'long' : ''}">${x.t.map((t, i) => mot(t, x.l, i) + (t.g === '=' ? '<i class="saut"></i>' : '')).join('')}</div></div>` : ''}${x.n ? `<p class="${P ? 'vu' : ''}">${esc(x.n)}</p>` : ''}${P ? `<p class="fr">« ${enFr(x.t, x.l)} »</p>` : ''}`;
+    $('rvin').scrollTop = 0; rv.querySelectorAll('.g').forEach(g => g.style.animation = 'none'); $('rvP').disabled = !i; $('rvS').disabled = i >= fil.length - 1 - vif;
+  }
+  function relire() { if (!relisible() || rapide) return; Son.joue('tap', -3, .5); relit(fil.length - 1 - vif); }
+  function finRelire() { rv.hidden = true; ou = -1; occupe = performance.now(); }
+  bas.addEventListener('click', e => { if (e.target.closest('[data-rv]')) relire(); }); $('bRv').onclick = relire;
+  rv.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) { if (e.target === rv) finRelire(); return; } if (b.dataset.g) return fiche(b.dataset.g, b.dataset.l); Son.joue('tap', b.id === 'rvP' ? -3 : 3, .5); if (b.id === 'rvP') relit(ou - 1); else if (b.id === 'rvS') relit(ou + 1); else finRelire(); });
+  new ResizeObserver(() => app.style.setProperty('--bh', bas.offsetHeight + 'px')).observe(bas);
   function phrase(toks, l, x = .5, cl = '') { bulle.hidden = false; bulle.innerHTML = `<div class="l ${l} ${toks.length > 5 ? 'long' : ''} ${cl}">${toks.map((t, i) => mot(t, l, i) + (t.g === '=' ? '<i class="saut"></i>' : '')).join('')}</div>${x === null ? '' : `<div class="q" style="margin-left:${Math.max(8, Math.min(mW - 40, x * mW - 16))}px"></div>`}`; }
   bulle.addEventListener('click', e => { const g = e.target.closest('.g'); if (g) fiche(g.dataset.g, g.dataset.l, g.dataset.i); });
-  function rafraichit() { if (der && !bulle.hidden) { phrase(der.t, der.l, der.x); bulle.querySelectorAll('.g').forEach(g => g.style.animation = 'none'); const f = bas.querySelector('.fr.lec'); if (f) f.innerHTML = '« ' + enFr(der.t, der.l) + ' »'; } if (maj) maj(); }
+  function rafraichit() { if (der && !bulle.hidden) { phrase(der.t, der.l, der.x); bulle.querySelectorAll('.g').forEach(g => g.style.animation = 'none'); const f = bas.querySelector('.fr.lec'); if (f) f.innerHTML = '« ' + enFr(der.t, der.l) + ' »'; } if (ou >= 0) relit(ou); if (maj) maj(); }
   let maj = null;
 
   /* ------------------------------------------------------------------ fiche d'un signe
@@ -332,26 +348,29 @@ const Jeu = (() => {
   /* ------------------------------------------------------------------ boucle de l'histoire et sauvegarde */
   const CHAMPS = ['A', 'B', 'tension', 'reg', 'faits', 'i'], photo = () => JSON.parse(JSON.stringify(Object.fromEntries(CHAMPS.map(k => [k, E[k]]))));
   async function lance() {
-    const moi = ++tour; inscrit(); app.dataset.m = 'jeu'; taille(); bas.classList.remove('haut', 'trans'); delete app.dataset.c; bas.style.height = ''; fermeVolet(); attente = null; maj = null; surNote = null; $('sac').innerHTML = '';
+    const moi = ++tour; finRelire(); inscrit(); app.dataset.m = 'jeu'; taille(); bas.classList.remove('haut', 'trans'); delete app.dataset.c; bas.style.height = ''; fermeVolet(); attente = null; maj = null; surNote = null; $('sac').innerHTML = '';
     while (E.i < S.LISTE.length) {
       const [id, fn, jour] = S.LISTE[E.i]; let rejeu = null;
       if (E.base && E.base.i === E.i && E.ans) { const b = JSON.parse(JSON.stringify(E.base)); CHAMPS.forEach(k => E[k] = b[k]); rejeu = E.ans.slice(); }
       else { E.base = photo(); E.ans = []; E.jours = E.jours || {}; if (!E.jours[jour]) E.jours[jour] = photo(); sauve(); }
-      const g = fn(E, id); rapide = !!(rejeu && rejeu.length); let r = g.next(), n = 0;
+      fil = (E.fil0 || []).slice(); vif = 0; lieu = ''; const g = fn(E, id); rapide = !!(rejeu && rejeu.length); let r = g.next(), n = 0;
       while (!r.done) {
         const o = r.value; if (moi !== tour) return; let a;
+        if (o.k === 'titre') lieu = o.t; if (o.k === 'narr') suit({ n: o.t }); else if (o.k === 'dit') suit({ q: M.NOM[o.qui], t: L.gen(o.f, o.l), l: o.l, n: o.n });
+        if (demande[o.k]) { vif = o.k === 'narr' || o.k === 'dit' ? 1 : 0; muet = o.k === 'jeu' && o.type === 'nuit' ? 1 : 0; app.dataset.rv = !rapide && REP[o.k] && o.k !== 'touche' && relisible() ? 1 : 0; }
         if (o.k === 'decor') await decor(o); else if (instant[o.k]) await instant[o.k](o);
         else if (rapide && REP[o.k]) { a = rejeu[n++]; if (n >= rejeu.length) rapide = false; }
         else if (rapide) { if (o.k === 'dit') { pose(o.qui, o.pose || 'repos'); note(L.gen(o.f, o.l), o.l, o.flou ? `${M.NOM[o.qui]} te l’a dit.` : o.n); } }
         else { a = await demande[o.k](o); if (moi !== tour) return; if (REP[o.k]) { E.ans.push(a === undefined ? null : a); sauve(); } }
+        if (o.k === 'compose' && a) suit({ q: `toi, à ${M.NOM[o.a]}`, t: a, l: o.l }); else if (o.k === 'choix') { const c = o.o.find(x => x[0] === a); if (c) suit({ q: 'toi', n: `${o.t} ${c[1]}.` }); }
         Son.etat.a = E.A / 100; Son.etat.b = E.B / 100; Son.etat.t = E.tension / 100; if (moi !== tour) return; r = g.next(a);
       }
-      E.i++; E.base = null; E.ans = null; sauve();
+      E.fil0 = fil.slice(-40); E.i++; E.base = null; E.ans = null; sauve();
     }
   }
-  function titre() { tour++; attente = null; app.dataset.m = 'titre'; taille(); bulle.hidden = true; fermeVolet(); E = lire(CLE); inscrit(); const enc = E && E.v === 1; $('go').textContent = enc && !E.fini ? 'Continuer' : 'Commencer'; $('bJours').hidden = !(enc && E.jours && Object.keys(E.jours).length); rapide = false; const T = tour; decor({ id: 'titre' }); }
+  function titre() { tour++; finRelire(); attente = null; app.dataset.m = 'titre'; taille(); bulle.hidden = true; fermeVolet(); E = lire(CLE); inscrit(); const enc = E && E.v === 1; $('go').textContent = enc && !E.fini ? 'Continuer' : 'Commencer'; $('bJours').hidden = !(enc && E.jours && Object.keys(E.jours).length); rapide = false; const T = tour; decor({ id: 'titre' }); }
   const JN = { 1: 'Premier jour : Orda, le marché', 2: 'Deuxième jour : le bateau, les lanternes', 3: 'Troisième jour : la table, la lettre', 4: 'Quatrième jour : la harpe, le hameau', 5: 'Cinquième jour : l’accusation, la nuit', 6: 'Dernier matin : le milieu du pont' };
-  function jours() { volet.hidden = false; $('vin').innerHTML = `<h2>Revenir à un matin</h2><p>Tu gardes ton carnet. Tout ce qui s’est passé depuis ce matin-là est effacé.</p><div class="col">${Object.keys(E.jours).map(j => `<button class="but" data-j="${j}">${JN[j]}</button>`).join('')}<button class="but" data-j="0">Tout recommencer, avec un carnet vide</button></div><p class="dim">Fins vues : ${FINS.length} sur 7${FINS.length ? ' (' + FINS.map(f => S.FINS[f][0]).join(', ') + ')' : ''}</p>`; $('vin').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const j = +b.dataset.j; if (!j) { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Toucher encore pour tout effacer'; return; } return nouvelle(); } else { const p = JSON.parse(JSON.stringify(E.jours[j])); CHAMPS.forEach(k => E[k] = p[k]); for (const k in E.jours) if (+k > j) delete E.jours[k]; E.base = E.ans = null; E.fini = 0; } sauve(); Son.init(); lance(); }; }
+  function jours() { volet.hidden = false; $('vin').innerHTML = `<h2>Revenir à un matin</h2><p>Tu gardes ton carnet. Tout ce qui s’est passé depuis ce matin-là est effacé.</p><div class="col">${Object.keys(E.jours).map(j => `<button class="but" data-j="${j}">${JN[j]}</button>`).join('')}<button class="but" data-j="0">Tout recommencer, avec un carnet vide</button></div><p class="dim">Fins vues : ${FINS.length} sur 7${FINS.length ? ' (' + FINS.map(f => S.FINS[f][0]).join(', ') + ')' : ''}</p>`; $('vin').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const j = +b.dataset.j; if (!j) { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Toucher encore pour tout effacer'; return; } return nouvelle(); } else { const p = JSON.parse(JSON.stringify(E.jours[j])); CHAMPS.forEach(k => E[k] = p[k]); for (const k in E.jours) if (+k > j) delete E.jours[k]; E.base = E.ans = null; E.fini = 0; E.fil0 = []; } sauve(); Son.init(); lance(); }; }
   function reglages(enJeu) { volet.hidden = false; const d = () => { $('vin').innerHTML = `<h2>${enJeu ? 'Pause' : 'Réglages'}</h2><div class="col"><button class="but" data-r="son">Sons : ${OPT.son ? 'oui' : 'non'}</button><button class="but" data-r="mus">Musique : ${OPT.mus ? 'oui' : 'non'}</button><button class="but" data-r="chrono">Temps limité la nuit : ${OPT.chrono ? 'oui' : 'non'}</button>${enJeu ? '<button class="but" data-r="acc">Accueil (la partie est sauvegardée)</button>' : ''}</div><p>Touche un signe pour noter sa traduction : écris un mot, ou choisis-le dans la liste. Les phrases s’affichent avec tes traductions, même quand elles sont fausses. Quand tu composes, appuie longtemps sur un signe pour revoir où tu l’as rencontré.</p><p class="dim">« Aide » et « Un indice » finissent toujours par donner la réponse.</p>`; }; d(); $('vin').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const r = b.dataset.r; if (r === 'acc') return titre(); OPT[r] = OPT[r] ? 0 : 1; ecrire(CLE + '-opt', OPT); Son.set(OPT.son, OPT.mus); d(); }; }
   $('go').onclick = () => { Son.init(); Son.set(OPT.son, OPT.mus); Son.joue('tap'); if (!E || E.v !== 1 || E.fini) return nouvelle(); lance(); };
   /* une partie neuve : langues inventees ou langues disparues */
@@ -361,7 +380,7 @@ const Jeu = (() => {
     $('vin').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; E = M.neuf(); if (+b.dataset.n) E.vrai = 1; sauve(); Son.joue('tap'); lance(); };
   }
   $('bJours').onclick = () => { Son.init(); jours(); }; $('bAnc').onclick = () => { Son.init(); Son.set(OPT.son, OPT.mus); Son.joue('tap'); volet.hidden = false; volet.classList.add('plein', 'anc'); Anciennes.ouvre($('vin'), ANC); }; $('bReg').onclick = () => { Son.init(); reglages(); }; $('bMenu').onclick = () => { Son.joue('tap'); reglages(1); };
-  window.goBack = () => { if (saisie) { finSaisie(); return true; } if (!$('fiche').hidden) { fermeFiche(); return true; } if (!volet.hidden) { if (volet.classList.contains('anc') && Anciennes.retour()) return true; fermeVolet(); return true; } if (app.dataset.m === 'jeu') { titre(); return true; } return false; };
+  window.goBack = () => { if (saisie) { finSaisie(); return true; } if (!$('fiche').hidden) { fermeFiche(); return true; } if (!rv.hidden && volet.hidden) { finRelire(); return true; } if (!volet.hidden) { if (volet.classList.contains('anc') && Anciennes.retour()) return true; fermeVolet(); return true; } if (app.dataset.m === 'jeu') { titre(); return true; } return false; };
   document.addEventListener('visibilitychange', () => { Son.pause(document.hidden); if (document.hidden) sauve(); }); addEventListener('contextmenu', e => e.preventDefault());
   /* resolution : si l'appareil ne tient pas la cadence, on allege une fois pour toutes */
   let nI = 0, tI = 0; function veille() { const t = performance.now(); if (tI && !document.hidden) { const f = (fIdx - nI) / (t - tI) * 1000; if (f > 5 && f < 42 && G.V.q > .6) { G.V.q -= .15; taille(); } } nI = fIdx; tI = t; } setInterval(veille, 4000);
