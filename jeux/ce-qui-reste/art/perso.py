@@ -138,7 +138,7 @@ def cheveux(c, r, col, style='court', seed=1, chapeau=False):
             for q in (-1, 1): torus(e + V3((q * .034, -.02, .0)), .024, .012, mat((.12, .28, .60), .5), (70, 0, q * 20), (1.2, 1, .7))
 
 
-def tete(c, r, col=SKIN, age=0, homme=False, yeux='ouvert', bouche=.4, sourcil=0, must=None, lunettes=None, levres=None, hairc=BRUN, regard=0, joue=1.0, nez=1.0, incl=0, parle=0, barbe=None, enfant=0):
+def tete(c, r, col=SKIN, age=0, homme=False, yeux='ouvert', bouche=.4, sourcil=0, must=None, lunettes=None, levres=None, hairc=BRUN, regard=0, joue=1.0, nez=1.0, incl=0, parle=0, barbe=None, enfant=0, larme=0):
     """incl : inclinaison de la tête en degrés (repris par l'appelant)."""
     x, y, z = c; S = r / .26; J = [((x + d * r * .52, y - r * .80, z - r * .30), .52, (.72, .20, .14)) for d in (-1, 1)] + [((x, y - r * 1.12, z - r * .14), .30, (.74, .24, .17))]
     m = peau(col, J, r, .55 if not homme else .42)
@@ -159,6 +159,9 @@ def tete(c, r, col=SKIN, age=0, homme=False, yeux='ouvert', bouche=.4, sourcil=0
             if age: tube([(X - r * .12, ey + r * .02, ez - r * .15), (X, ey - r * .03, ez - r * .19), (X + r * .12, ey + r * .02, ez - r * .15)], r * .012, lid)
         else:
             s = 1 if yeux == 'rire' else -1; tube([(X - r * .13, ey + r * .03, ez - s * r * .02), (X, ey - r * .03, ez + s * r * .055), (X + r * .13, ey + r * .03, ez - s * r * .02)], r * .024, cil)
+        if larme:                                                          # une larme sur la joue, l'autre au bord de l'oeil
+            eau = mat((.86, .93, 1), .04, bump=0, coat=1, emit=.35); q = -.44 if d < 0 else -.17
+            ball((X + d * r * .05, y - r * (.90 if d > 0 else .87), z + r * q), r * .034, eau, (.9, .55, 1.35)); tube([(X + d * r * .04, y - r * .915, ez - r * .10), (X + d * r * .05, y - r * .905, z + r * q)], r * .010, eau)
         b0, b1 = (sourcil * r * .10, -sourcil * r * .02) ; zz = z + r * (.33 if not enfant else .30)
         bc = tuple(v * .8 for v in hairc) if sum(hairc) < 1.6 else (.55, .54, .53)
         tube([(X - d * r * .15, y - r * .90, zz + b0), (X, y - r * .915, zz + r * .055), (X + d * r * .18, y - r * .80, zz + b1)], r * (.038 if homme else .024), poil(bc), taper=[.9, 1.1, .3])

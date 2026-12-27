@@ -2,7 +2,9 @@
 
 Jeu mobile d'enquête et de mémoire, en français, vertical, à un doigt, hors ligne.
 
-Suzanne, quatre-vingt-deux ans, déménage lundi et oublie. Tu entres dans ses souvenirs, des pièces miniatures sculptées, et tu retrouves la vraie scène par déduction. Chaque souvenir a sa propre règle. Chaque correction change les autres. Certains souvenirs sont faux parce qu'elle l'a voulu : à toi de rendre la vérité ou de laisser le mensonge.
+Suzanne, quatre-vingt-deux ans, déménage lundi et oublie. Tu entres dans ses souvenirs, des pièces miniatures sculptées, et tu retrouves la vraie scène par déduction. Chaque souvenir a sa propre règle. Chaque correction change les autres. Six souvenirs sont faux parce que la vérité lui faisait trop mal : une scène montre cette blessure, puis tu choisis ce que tu lui répéteras, la vérité ou sa version.
+
+Chaque souvenir s'ouvre sur son but (ce qu'elle raconte, ce qui cloche, quoi faire), à revoir avec le bouton « ? », et se termine par ce qu'on vient d'apprendre. Le carnet remet toute l'histoire dans l'ordre. Les dialogues se remontent avec « Revenir », en balayant vers la droite ou avec le bouton retour du téléphone.
 
 - 13 souvenirs dans 12 fenêtres, 6 choix, 6 fins, 12 éclats cachés.
 - Durée : environ 1 h 15 à 2 h pour une première partie. C'est une estimation, aucun joueur n'a encore été chronométré.

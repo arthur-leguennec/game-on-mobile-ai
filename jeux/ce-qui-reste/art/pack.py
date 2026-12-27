@@ -47,7 +47,7 @@ for r in sorted(os.listdir(O)):
         for n, b in base.items():
             if b not in L: continue
             a = propre(im8(L[b])); H_, W_ = a.shape[:2]; x0, y0, x1, y1 = boite(a); R.append([n, im8(a[y0:y1, x0:x1]), dict(x=x0 / W_, y=y0 / H_, w=(x1 - x0) / W_, h=(y1 - y0) / H_)])
-            for v in 'pc':
+            for v in ('p', 'c', 't', 'tp', 'tc'):
                 k = b + v if '+' in b else b + '+' + v
                 if k not in L: continue
                 d = np.abs(L[k][..., :3] * L[k][..., 3:] - L[b][..., :3] * L[b][..., 3:]).max(-1) * (L[k][..., 3] > .98) * (L[b][..., 3] > .98); d = np.asarray(im8(np.repeat(d[..., None], 3, -1)).filter(ImageFilter.GaussianBlur(2))).astype(np.float32)[..., 0]; t = d > 14; c, w_ = np.flatnonzero(t.any(0)), np.flatnonzero(t.any(1)); X0, X1, Y0, Y1 = max(0, c[0] - 14), c[-1] + 15, max(0, w_[0] - 14), w_[-1] + 15

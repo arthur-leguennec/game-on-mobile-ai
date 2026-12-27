@@ -37,6 +37,9 @@ for (const R of D.ROOMS) R.steps.forEach((st, i) => {
   console.log(tag, ': solutions', sol.out.length, inutiles.length ? '| indices redondants : ' + inutiles : '', '\n     ', st.type === 'chemin' ? sol.out.map(p => p.join('>')).join('\n      ') : deduce(st, S));
   if (sol.out.length < 3 && st.type !== 'chemin') console.log('     ', JSON.stringify(sol.out));
 });
+/* récit : chaque souvenir dit son but, ce qu'on y apprend, et chaque choix montre la blessure et ses effets */
+D.ROOMS.forEach(R => { if (!R.but || R.but.length !== 3 || R.but.some(x => !x)) err(R.id, 'sans but'); if (R.id !== 'reste' && !R.steps.slice().reverse().find(s => s.ok).appris) err(R.id, "n'apprend rien");
+  R.steps.filter(s => s.type === 'choix').forEach(s => { const m = D.MENSONGES[s.lie]; if (!s.avant || !s.avant.some(x => x[2] === 't')) err(R.id, 'blessure invisible'); ['faux', 'vrai', 'mal', 'r', 't', 'rE', 'tE'].forEach(k => m[k] || err(s.lie, 'sans', k)); }); });
 /* grilles : le message lu à travers les trous est bien le message annoncé, et lui seul se lit */
 D.ROOM.lettres.steps.forEach(st => {
   const W = st.texte.map(l => l.split(' ')); W.forEach((w, i) => w.length === 5 || err('lettre', st.an, 'ligne', i, w.length, 'mots'));

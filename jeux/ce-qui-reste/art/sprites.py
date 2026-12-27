@@ -16,7 +16,7 @@ LISTE = dict(
  tournee="henri |", panne="helene:a | edf impots catalogue dentiste lucie", grenier="| soulier plume ruban rond coussin ticket photo carton medaille",
  octobre="suz50 suz50:a henri54 henri54:a henri54m | manteau caf3 caf2 caf1 sucre deuxtasses unetasse eclats mot telephone",
  salon="suz82 camille claire59 | lettres carton tarte soulier medaille coussin berceau ticket valise factures lunettes mot bouquet rond photo plume ruban",
- parole="suz82 suz82:p suz82:c camille:a camille:ap camille:ac claire59 claire59:p claire59:c |")
+ parole="suz82:t suz82:tp suz82:tc suz82 suz82:p suz82:c camille:a camille:ap camille:ac claire59 claire59:p claire59:c |")
 SC = dict(edf=1.55, impots=1.55, catalogue=1.45, dentiste=1.65, lucie=1.55, soulier=1.45, plume=1.25, ruban=1.45, rond=1.6, ticket=1.55, photo=1.35, medaille=1.4, carton=1.15, coussin=1.1, alliance=1.5, limonade=1.2, tarte=1.15, mot=1.5, lunettes=1.4, factures=1.2, sucre=1.1, valise=1.1)
 PLAT = ('h1740', 'h1720', 'manteau')
 r = RIG[ROOM]; az, el, l = r.get('az', 45), r.get('el', 30), r.get('l', 6.3); a, e = math.radians(az), math.radians(el)
@@ -36,7 +36,7 @@ if ROOM == 'parole':
         if nm == 'camille': f = tissu((.40, .10, .13), sheen=.7, bump=.5); blob([cyl((p[0], p[1] + .03, .02), .33, .42, f, bev=.08)], f, .016, 4, .012, .1)
         eclairer(ROOM, False); catcher(); c = bpy.data.cameras.new('c'); c.lens = 50; c.sensor_fit = 'HORIZONTAL'; c.sensor_width = 24; o = link(bpy.data.objects.new('c', c)); o.location = (3.6, -4.6, 1.95); o.rotation_euler = (Vector((-.35, .15, .70)) - Vector(o.location)).to_track_quat('-Z', 'Y').to_euler(); s = bpy.context.scene; s.camera = o; s.render.resolution_x, s.render.resolution_y = 910, 1976; bpy.context.view_layer.update()
         from bpy_extras.object_utils import world_to_camera_view as wv; q = [wv(s, o, b.matrix_world @ Vector(k)) for b in bpy.data.objects if b.type in ('MESH', 'CURVE') and not b.is_shadow_catcher for k in b.bound_box]; x0, x1, y0, y1 = min(k.x for k in q) - .02, max(k.x for k in q) + .10, min(k.y for k in q) - .02, max(k.y for k in q) + .01
-        if v[-1:] in ('p', 'c'): y0 = y1 - (y1 - y0) * .42; x1 -= .08
+        if v[-1:] in ('p', 'c', 't'): y0 = y1 - (y1 - y0) * .42; x1 -= .08
         s.render.use_border = True; s.render.use_crop_to_border = False; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = max(0, x0), min(1, x1), max(0, y0), min(1, y1); save(f"{OUT}/parole/{n.replace(':', '+')}.png"); print("OK", n)
     sys.exit()
 for n, pers in T[K::N]:
